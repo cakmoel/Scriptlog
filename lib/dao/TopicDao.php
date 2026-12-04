@@ -64,7 +64,8 @@ class TopicDao extends Dao
                         INNER JOIN tbl_posts p ON pt.post_id = p.ID
                         WHERE pt.topic_id = t.ID
                         AND p.post_status = 'publish'
-                        AND p.post_type = 'blog') as post_count
+                        AND p.post_type = 'blog'
+                        AND p.post_visibility = 'public') as post_count
                 FROM tbl_topics t
                 WHERE t.topic_status = 'Y'
                 ORDER BY t.$sortColumn $sortDir
@@ -102,9 +103,37 @@ class TopicDao extends Dao
                         INNER JOIN tbl_posts p ON pt.post_id = p.ID
                         WHERE pt.topic_id = t.ID
                         AND p.post_status = 'publish'
-                        AND p.post_type = 'blog') as post_count
+                        AND p.post_type = 'blog'
+                        AND p.post_visibility = 'public') as post_count
                 FROM tbl_topics t
                 WHERE t.ID = ?";
+
+        $this->setSQL($sql);
+        $result = $this->findRow([(int)$topicId]);
+        return empty($result) ? false : $result;
+    }
+
+    /**
+     * Find a single active topic with its public post count.
+     *
+     * Used by public API reads so a hidden category (topic_status = 'N')
+     * cannot be retrieved by enumerating its ID. Write paths keep using
+     * findTopicWithPostCount(), which deliberately sees inactive topics.
+     *
+     * @param integer $topicId
+     * @return array|false
+     */
+    public function findActiveTopicWithPostCount($topicId)
+    {
+        $sql = "SELECT t.ID, t.topic_title, t.topic_slug, t.topic_status, t.topic_locale,
+                       (SELECT COUNT(*) FROM tbl_post_topic pt
+                        INNER JOIN tbl_posts p ON pt.post_id = p.ID
+                        WHERE pt.topic_id = t.ID
+                        AND p.post_status = 'publish'
+                        AND p.post_type = 'blog'
+                        AND p.post_visibility = 'public') as post_count
+                FROM tbl_topics t
+                WHERE t.ID = ? AND t.topic_status = 'Y'";
 
         $this->setSQL($sql);
         $result = $this->findRow([(int)$topicId]);
