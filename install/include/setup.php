@@ -124,7 +124,7 @@ function make_secure_connection($host, $username, $passwd, $dbname, $dbport, $ca
  * to create serial generation of license key with php
  *
  * @link https://stackoverflow.com/questions/3687878/serial-generation-with-php
- * @param string $suffix
+ * @param string|int|null $suffix
  * @return string
  *
  */
@@ -151,13 +151,26 @@ function generate_license($suffix = null)
 
     // Append the suffix if provided
     if (isset($suffix)) {
-        if (is_numeric($suffix)) {
+        $suffix = (string) $suffix;
+
+        // Only plain decimal integers are user IDs. is_numeric() also accepts
+        // scientific notation ("1e5"), and base_convert() then silently drops
+        // the "e" - PHP 8.5 raises a deprecation for that. The app key prefix
+        // is a random hex slice, so a value such as "123e45" used to hit this
+        // path by chance.
+        if (preg_match('/^\d+$/', $suffix) === 1) {
             // User ID provided
             $license_string .= '-' . strtoupper(base_convert($suffix, 10, 36));
         } elseif (filter_var($suffix, FILTER_VALIDATE_IP)) {
-            // Valid IP address
+            // Valid IP address; IPv6 has no ip2long() representation, so fall
+            // back to the string suffix instead of converting "false".
             $long = ip2long($suffix);
-            $license_string .= '-' . strtoupper(base_convert($long, 10, 36));
+
+            if ($long !== false) {
+                $license_string .= '-' . strtoupper(base_convert((string) $long, 10, 36));
+            } else {
+                $license_string .= '-' . strtoupper(str_replace(' ', '-', $suffix));
+            }
         } else {
             // General string suffix
             $license_string .= '-' . strtoupper(str_replace(' ', '-', $suffix));
@@ -343,6 +356,7 @@ function install_database_table($link, $protocol, $server_host, $user_login, $us
             $link->query($tblPrivacyPolicy);
             $link->query($tblDownloadLog);
             $link->query($tblApiKeys);
+            $link->query($tblApiIdempotency);
 
             // insert configuration - app_key
             $recordAppKey = $link->prepare($saveSettings);
@@ -1106,7 +1120,7 @@ function install_privacy_policy_data($link, $prefix = '')
  */
 function grab_app_key($mysqli, $key, $prefix = '')
 {
-    $sql = "SELECT ID, setting_name, setting_value 
+    $sql = "SELECT ID, setting_name, setting_value
           FROM {$prefix}tbl_settings USE INDEX(setting_value) WHERE setting_value = '$key'";
 
     $row = mysqli_fetch_assoc($mysqli->query($sql));
@@ -1231,7 +1245,7 @@ function write_config_file($protocol, $server_name, $dbhost, $dbpassword, $dbuse
         $configFile .= PHP_EOL;
         $configFile .= '    \'os\' => [' . PHP_EOL;
         $configFile .= '        \'system_software\' => $_ENV[\'SYSTEM_OS\'] ?? \'' . addslashes(check_os()['Operating_system']) . '\',' . PHP_EOL;
-        $configFile .= '        \'distrib_name\'    => $_ENV[\'DISTRIB_NAME\'] ?? \'' . trim($distro) . '\'' . PHP_EOL;
+        $configFile .= '        \'distrib_name\'    => $_ENV[\'DISTRIB_NAME\'] ?? \'' . trim($distro, " \t\n\r\0\x0B") . '\'' . PHP_EOL;
         $configFile .= '    ],' . PHP_EOL;
         $configFile .= PHP_EOL;
         $configFile .= '    \'api\' => [' . PHP_EOL;
@@ -1269,11 +1283,12 @@ function write_config_file($protocol, $server_name, $dbhost, $dbpassword, $dbuse
  * Escape value for .env file format
  * Wraps values in double quotes and properly escapes special characters
  *
- * @param string $value
+ * @param string|null $value
  * @return string
  */
 function env_escape($value)
 {
+    $value = (string) $value;
     $value = str_replace(['\\', '"', "\n", "\r", "\t"], ['\\\\', '\\"', '\\n', '\\r', '\\t'], $value);
     return '"' . $value . '"';
 }
@@ -1324,7 +1339,7 @@ function write_env_file($protocol, $server_name, $dbhost, $dbuser, $dbpass, $dbn
     $envContent .= PHP_EOL;
     $envContent .= "# --- SYSTEM ---" . PHP_EOL;
     $envContent .= "SYSTEM_OS=" . env_escape(check_os()['Operating_system']) . PHP_EOL;
-    $envContent .= "DISTRIB_NAME=\"" . trim($distro) . "\"" . PHP_EOL;
+    $envContent .= "DISTRIB_NAME=\"" . trim($distro, " \t\n\r\0\x0B") . "\"" . PHP_EOL;
     $envContent .= PHP_EOL;
     $envContent .= "# --- API SECURITY ---" . PHP_EOL;
     $envContent .= "CORS_ALLOWED_ORIGINS=" . env_escape(setup_base_url($protocol, $server_name)) . PHP_EOL;
@@ -1427,6 +1442,10 @@ function convert_memory_used($size)
  *
  * Setup base URL
  *
+ * Normalises PHP_SELF so both "…/install/index.php" and "…/install/" (some
+ * SAPIs and direct entry points report the directory form) resolve to the
+ * application base. Falls back to SCRIPT_NAME when PHP_SELF is unavailable.
+ *
  * @param string $protocol
  * @param string $server_host
  * @return string
@@ -1434,13 +1453,26 @@ function convert_memory_used($size)
  */
 function setup_base_url($protocol, $server_host)
 {
-    $base_url = $protocol . '://' . $server_host . dirname(dirname($_SERVER['PHP_SELF']));
+    $phpSelf = isset($_SERVER['PHP_SELF']) && $_SERVER['PHP_SELF'] !== ''
+        ? $_SERVER['PHP_SELF']
+        : (isset($_SERVER['SCRIPT_NAME']) ? $_SERVER['SCRIPT_NAME'] : '');
 
-    if (substr($base_url, -1) === DIRECTORY_SEPARATOR) {
-        return rtrim($base_url, DIRECTORY_SEPARATOR);
+    $phpSelf = rtrim(str_replace('\\', '/', (string) $phpSelf), '/');
+
+    if ($phpSelf === '') {
+        $basePath = '';
     } else {
-        return $base_url;
+        // "…/install/index.php" -> install directory -> application base;
+        // "…/install" (directory form) is already the install directory.
+        $installDir = (substr(basename($phpSelf), -4) === '.php') ? dirname($phpSelf) : $phpSelf;
+        $basePath = dirname($installDir);
     }
+
+    if ($basePath === '.' || $basePath === '/' || $basePath === DIRECTORY_SEPARATOR) {
+        $basePath = '';
+    }
+
+    return rtrim($protocol . '://' . $server_host . $basePath, '/');
 }
 
 /**
@@ -1658,9 +1690,9 @@ location ~ /\.git/ {
 
         $result['config_file'] = 'nginx-rewrites.conf';
         $result['instructions'] = 'Nginx detected! Please add the following to your Nginx vhost config:
-    
+
     include ' . $nginx_path . ';
-    
+
     Then restart Nginx.';
     } elseif (stripos($web_server, 'microsoft-iis') !== false) {
         # Generate web.config for IIS with URL Rewrite and security rules
@@ -1715,7 +1747,7 @@ location ~ /\.git/ {
 
                 <!-- Application routes with language prefix (e.g., /en/post/...) -->
                 <rule name="Language Routes" stopProcessing="true">
-                    <match url="^[a-z]{2}/(post|page|blog|category|archive|archives|tag|privacy|search|download|download_file)(/.*)?$" />
+                    <match url="^[a-z]{2}/(post|page|blog|category|archive|archives|tag|privacy|search|locale|download|download_file)(/.*)?$" />
                     <action type="Rewrite" url="index.php" />
                 </rule>
 
@@ -1726,7 +1758,7 @@ location ~ /\.git/ {
 
                 <!-- Application URL rewriting -->
                 <rule name="ScriptLog Rewrite" stopProcessing="true">
-                    <match url="^(post|page|blog|category|archive|archives|tag|privacy|search|download|download_file)(/.*)?$" />
+                    <match url="^(post|page|blog|category|archive|archives|tag|privacy|search|locale|download|download_file)(/.*)?$" />
                     <action type="Rewrite" url="index.php" />
                 </rule>
 
@@ -1828,11 +1860,11 @@ location ~ /\.git/ {
             file_put_contents($iis_config, $webconfig_content, LOCK_EX);
             $result['config_file'] = 'web.config';
             $result['instructions'] = 'IIS detected! A web.config file has been generated automatically.
-    
+
     The following IIS modules are required:
     - URL Rewrite Module 2.0
     - FastCGI Module (for PHP)
-    
+
     If permalinks are not working, ensure the URL Rewrite module is installed via the IIS Web Platform Installer.';
         }
     } else {
@@ -1902,6 +1934,16 @@ location ~ /\.git/ {
 # Block access to sensitive directories
 <IfModule mod_rewrite.c>
     RewriteRule ^(lib)/ - [F,L]
+    # C2: migration scripts run DDL unauthenticated over the web; they are
+    # CLI-only (each script 404s off-CLI too - defense in depth).
+    RewriteRule ^install/migrate-.*\.php$ - [F,L]
+</IfModule>
+
+# Block web access to runtime state/log directories (RCE remediation F6:
+# unlock-attempt and rate-limit state must never be web-readable).
+<IfModule mod_rewrite.c>
+    RewriteRule ^public/log/ - [F,L]
+    RewriteRule ^public/cache/ - [F,L]
 </IfModule>
 
 # =============================================
@@ -1910,20 +1952,24 @@ location ~ /\.git/ {
 # START ScriptLog
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    RewriteBase /
+    # RewriteBase is intentionally omitted. A hard-coded "/" sends rewritten
+    # requests to the document-root index.php, which breaks installs that live
+    # in a sub-directory (for example http://localhost/weblog/). Without it,
+    # relative targets resolve against the directory holding this file, which
+    # is correct for both root and sub-directory deployments.
     # Ensure all front-end UI-UX files readable
     RewriteCond %{REQUEST_FILENAME} !\.(ico|css|png|jpg|jpeg|webp|gif|js|txt|htm|html|eot|svg|ttf|woff|woff2|webm|ogg|mp4|wav|mp3|pdf)$ [NC]
     RewriteRule ^public/.*$ index.php
-    # API routes
-    RewriteCond %{REQUEST_URI} ^/api [NC]
+    # API routes (the ^api/ pattern is already scoped to this directory; do not
+    # add a root-absolute %{REQUEST_URI} ^/api condition - it fails in sub-dirs)
     RewriteRule ^api/(.*)$ api/index.php [QSA,L]
-    RewriteCond %{REQUEST_FILENAME} !-d 
-    RewriteCond %{REQUEST_FILENAME} !-f 
-    RewriteCond %{REQUEST_FILENAME} !-l 
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-l
     # Only route known application prefixes to index.php
-    RewriteRule ^(post|page|blog|category|archive|archives|tag|privacy|search|download|download_file)(/.*)?$ index.php [QSA,L]
+    RewriteRule ^(post|page|blog|category|archive|archives|tag|privacy|search|locale|download|download_file)(/.*)?$ index.php [QSA,L]
     RewriteRule ^$ index.php [QSA,L]
-    RewriteRule ^[a-z]{2}/(post|page|blog|category|archive|archives|tag|privacy|search|download|download_file)(/.*)?$ index.php [QSA,L]
+    RewriteRule ^[a-z]{2}/(post|page|blog|category|archive|archives|tag|privacy|search|locale|download|download_file)(/.*)?$ index.php [QSA,L]
     RewriteRule ^[a-z]{2}/?$ index.php [QSA,L]
 </IfModule>
 # FINISH ScriptLog
@@ -1978,7 +2024,14 @@ location ~ /\.git/ {
 ';
 
         $htaccess_path = $root_path . '/.htaccess';
-        file_put_contents($htaccess_path, $htaccess_content);
+
+        // The distributed .htaccess is the canonical rule set and already
+        // supports root and sub-directory installs. Do not overwrite it (or an
+        // operator's customisations) on install; only write the fallback copy
+        // when an extraction tool dropped the dotfile.
+        if (!is_file($htaccess_path) || filesize($htaccess_path) === 0) {
+            file_put_contents($htaccess_path, $htaccess_content, LOCK_EX);
+        }
 
         $result['config_file'] = '.htaccess';
         $result['instructions'] = '';
