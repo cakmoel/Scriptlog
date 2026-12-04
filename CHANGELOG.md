@@ -8,12 +8,75 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## Quick Links
 
-- [Latest Release](#1131---2026-11-20)
+- [Latest Release](#1140---2026-12-04)
 - [All Releases](#releases)
 
 ---
 
 ## Releases
+
+## [1.14.0] - 2026-12-04
+
+### Added
+- **Idempotent API writes**: mutating REST endpoints now accept an `Idempotency-Key` header and replay the original outcome on safe retries. Reusing a key with a different payload returns `409 Conflict`.
+- **Idempotency persistence**: new `tbl_api_idempotency` table, `ApiIdempotencyDao`, and `install/migrate-api-idempotency.php` migration for existing installations.
+- **Versioned full-page cache**: the cache key now includes a `cache_generation` setting, with `CacheVersionInterface`, `CacheVersionService`, `ConfigurationDao::bumpCacheGeneration()`, and `install/migrate-cache-generation.php`.
+- **API conditional lists**: collection ETags now include pagination, sorting, and representation filters so a cached body is never reused for a different query.
+- **Health probe**: `GET /api/v1/health` now checks database connectivity and reports it in the response.
+
+### Changed
+- **API contract version**: the service descriptor reports `1.1.2`, matching `openapi.json`.
+- **Rate-limit identity**: only API keys verified against `tbl_api_keys` receive a dedicated bucket; arbitrary header values fall back to IP accounting. Rate-limit settings are loaded through `ConfigurationService` in one prepared query.
+- **Theme cache invalidation**: theme activation and deactivation bump the cache generation in the same transaction as the theme write.
+- **Locale cache handling**: locale-bearing visitors bypass the full-page cache instead of sharing a locale-keyed entry; the early cache bootstrap also avoids starting a session for them.
+- **Search routing**: `?q=` requests use `SearchController`, so honeypot and rate-limit rules apply consistently, with `403`/`429` status propagation to the theme renderer.
+- **Public API visibility**: category post counts exclude non-public posts, and post topic lookups expose active topics only.
+- **Installer and rewrite rules**: sub-directory installs are supported across API routing, admin redirects, `.htaccess`, nginx, and IIS rules; `locale` routes are recognized, and migration scripts are blocked from web access.
+- **Theme admin actions**: activation and deactivation controls use CSP-safe event listeners instead of inline `javascript:` URLs.
+- **API error handling**: uncaught exceptions are logged server-side and return a generic client message instead of internal details.
+- **PHP 8.5/8.6 compatibility**: explicit trim masks and safer license suffix and environment value handling avoid new deprecations.
+- **Dependency refresh**: voku/anti-xss 4.1.50, php-cs-fixer 3.95.32, phpstan 2.3.7, and vlucas/phpdotenv 5.8.1.
+
+### Fixed
+- **Sub-directory API routing**: `/weblog/api/v1/...` requests now normalize to the same routes as root installations.
+- **Sub-directory admin redirects**: language switches preserve the installation base path instead of producing `/admin/weblog/admin/...`.
+- **API rate-limit settings**: missing settings fall back to safe defaults instead of failing the request or issuing one query per setting.
+- **Locale switch redirects**: absolute, protocol-relative, and backslash targets are rejected, and the install base path is handled correctly.
+- **Permalink updates**: writing `.htaccess` now replaces only the generated ScriptLog block and preserves operator rules.
+- **Hidden categories**: public category endpoints no longer return inactive topics by ID.
+- **Database prefix mapping**: `tbl_api_idempotency` participates in prefixed table-name rewriting.
+- **Health checks**: a lost database connection degrades the endpoint to `503 Service Unavailable` instead of reporting healthy.
+
+### Removed
+- None
+
+### Security
+- **Idempotency replay**: duplicate write retries cannot create duplicate resources, and key reuse with a different payload is rejected.
+- **Rate-limit spoofing**: unverified API-key headers cannot select a dedicated rate-limit bucket.
+- **Information disclosure**: API responses no longer expose exception messages or stack details.
+- **Migration scripts**: DDL migrations reject non-CLI execution and are denied by the generated web-server rules.
+- **Locale cache isolation**: visitor-specific locale state bypasses the shared page cache instead of relying on key partitioning.
+- **Hidden content**: public API reads filter non-public posts and inactive categories.
+
+### Deprecated
+- None
+
+### Notes
+This minor release adds backward-compatible API retry safety, versioned page-cache invalidation, database-aware health reporting, and sub-directory routing fixes. Existing installations should run:
+
+```bash
+php install/migrate-cache-generation.php
+php install/migrate-api-idempotency.php
+```
+
+### Codename
+**Maleo Senkawor** (retained) – Honoring *Macrocephalon maleo*, the critically endangered megapode endemic to Sulawesi, Indonesia.
+
+### Comparison
+- **Previous release**: v1.13.1
+- **Full comparison**: `v1.13.1...v1.14.0`
+
+---
 
 ## [1.13.1] - 2026-11-20
 
@@ -1330,6 +1393,7 @@ This patch addresses security vulnerabilities detected by Dependabot and removes
 
 | Version | Date | Status |
 |---------|------|--------|
+| 1.14.0 | 2026-12-04 | Stable |
 | 1.13.1 | 2026-11-20 | Stable |
 | 1.13.0 | 2026-11-20 | Stable |
 | 1.12.0 | 2026-11-09 | Stable |
