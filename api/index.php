@@ -54,7 +54,7 @@ if (in_array($request_origin, $allowed_list, true)) {
 }
 
 header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, PATCH, QUERY, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization, X-API-Key, X-Requested-With, X-CSRF-Token');
+header('Access-Control-Allow-Headers: Content-Type, Authorization, X-API-Key, X-Requested-With, X-CSRF-Token, Idempotency-Key');
 header('Access-Control-Max-Age: 3600');
 header('Timing-Allow-Origin: *');
 header('Link: <' . ($config['app']['url'] ?? '') . '>; rel="preconnect"');
@@ -70,6 +70,12 @@ ob_start();
 
 // Load required core files
 require __DIR__ . '/../lib/main.php';
+
+// lib/main.php exports $app only when config.php is present. Normalize that
+// optional dependency here so static analysis sees a defined variable on every
+// path; at runtime this is a no-op and the no-config path stays null-safe.
+/** @var \Scriptlog\Core\AppContext|null $app Application context exported by the bootstrap */
+$app = isset($app) ? $app : null;
 
 // Ensure sessions are properly started for API requests that need authentication
 // This is needed for endpoints like media upload which require admin session.
@@ -127,6 +133,17 @@ try {
     $method = $_SERVER['REQUEST_METHOD'];
     $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 
+    // Normalise the request path relative to the install base before removing
+    // the API prefix, so sub-directory installs (/weblog/api/v1/posts) route
+    // exactly like root installs (/api/v1/posts).
+    if (function_exists('scriptlog_request_path_relative_to_front_controller')) {
+        $uri = scriptlog_request_path_relative_to_front_controller(
+            $_SERVER['REQUEST_URI'],
+            isset($_SERVER['SCRIPT_NAME']) ? $_SERVER['SCRIPT_NAME'] : '/api/index.php',
+            dirname(__DIR__)
+        );
+    }
+
     // Remove base path from URI
     $uri = str_replace(API_BASE_PATH, '', $uri);
     $uri = trim($uri, '/');
@@ -137,50 +154,43 @@ try {
     // Initialize API Router
     $router = new ApiRouter();
 
-    // Apply rate limiting before dispatching
-    // Read settings from database or use defaults
-    $rateLimitEnabled = true;
-    $readLimit = ApiResponse::RATE_LIMIT;
-    $writeLimit = 20;
+    // Apply rate limiting before dispatching. Settings are optional: a failed
+    // lookup keeps the safe defaults below and is logged for operators.
+    $defaults = [
+        'enabled' => true,
+        'read' => ApiResponse::RATE_LIMIT,
+        'write' => 20
+    ];
 
     try {
-        $dbc = Registry::get('dbc');
+        $configService = $app->configService ?? null;
 
-        // Check if rate limiting is enabled
-        $stmt = $dbc->prepare("SELECT setting_value FROM tbl_settings WHERE setting_name = 'api_rate_limit_enabled' LIMIT 1");
-        $stmt->execute();
-        $enabledRow = $stmt->fetch(PDO::FETCH_ASSOC);
-        if ($enabledRow) {
-            $rateLimitEnabled = ((int)$enabledRow['setting_value'] === 1);
+        if ($configService === null || !method_exists($configService, 'getApiRateLimitSettings')) {
+            throw new \RuntimeException('API rate-limit settings service is unavailable');
         }
 
-        // Read rate limit
-        $stmt = $dbc->prepare("SELECT setting_value FROM tbl_settings WHERE setting_name = 'api_rate_limit_read' LIMIT 1");
-        $stmt->execute();
-        $readRow = $stmt->fetch(PDO::FETCH_ASSOC);
-        if ($readRow) {
-            $readLimit = max(1, (int)$readRow['setting_value']);
-        }
-
-        // Write rate limit
-        $stmt = $dbc->prepare("SELECT setting_value FROM tbl_settings WHERE setting_name = 'api_rate_limit_write' LIMIT 1");
-        $stmt->execute();
-        $writeRow = $stmt->fetch(PDO::FETCH_ASSOC);
-        if ($writeRow) {
-            $writeLimit = max(1, (int)$writeRow['setting_value']);
-        }
+        $settings = $configService->getApiRateLimitSettings($defaults);
     } catch (\Throwable $e) {
-        // Fall back to defaults if database is unavailable
+        ApiResponse::logException($e, 'RATE_LIMIT_SETTINGS_FALLBACK', 'api/index.php rate-limit settings');
+        $settings = $defaults;
     }
+
+    $rateLimitEnabled = $settings['enabled'];
+    $readLimit = $settings['read'];
+    $writeLimit = $settings['write'];
 
     if ($rateLimitEnabled) {
         $rateLimiter = new \Scriptlog\Core\RateLimiter();
 
+        // Verified API keys get their own bucket; arbitrary header values and
+        // unauthenticated callers fall back to IP-based accounting.
+        $rateKey = \Scriptlog\Core\ApiAuth::getRateLimitIdentity();
+
         // Use stricter limits for write operations (QUERY is safe/idempotent per RFC 10008)
         if (in_array($method, ['POST', 'PUT', 'DELETE', 'PATCH'])) {
-            $rateResult = $rateLimiter->check(null, $writeLimit, ApiResponse::RATE_WINDOW, 'write');
+            $rateResult = $rateLimiter->check($rateKey, $writeLimit, ApiResponse::RATE_WINDOW, 'write');
         } else {
-            $rateResult = $rateLimiter->check(null, $readLimit, ApiResponse::RATE_WINDOW, 'read');
+            $rateResult = $rateLimiter->check($rateKey, $readLimit, ApiResponse::RATE_WINDOW, 'read');
         }
 
         // Store rate result for response headers BEFORE the rejection
@@ -272,10 +282,36 @@ try {
 
     // Health check endpoint
     $router->get('health', function () {
+        // Probe database connectivity so load balancers stop routing to an
+        // instance that lost its database. A failed probe degrades the whole
+        // response to 503 instead of reporting a static "healthy" status.
+        $database = 'disconnected';
+
+        if (class_exists('Scriptlog\\Core\\Registry') && \Scriptlog\Core\Registry::isKeySet('dbc')) {
+            $dbc = \Scriptlog\Core\Registry::get('dbc');
+
+            if (is_object($dbc)) {
+                try {
+                    $statement = $dbc->prepare('SELECT 1');
+                    $statement->execute();
+                    $database = ((int)$statement->fetchColumn() === 1) ? 'connected' : 'disconnected';
+                } catch (\Throwable $e) {
+                    error_log('API health check database probe failed: ' . $e->getMessage());
+                    $database = 'disconnected';
+                }
+            }
+        }
+
+        if ($database !== 'connected') {
+            ApiResponse::error('Service temporarily unavailable', ApiResponse::HTTP_SERVICE_UNAVAILABLE, 'SERVICE_UNAVAILABLE');
+            return;
+        }
+
         ApiResponse::success([
             'status' => 'healthy',
             'timestamp' => date('Y-m-d H:i:s'),
-            'php_version' => PHP_VERSION
+            'php_version' => PHP_VERSION,
+            'database' => $database
         ], 200, 'API is operational');
     });
 
@@ -343,7 +379,7 @@ try {
     $router->dispatch($method, $uri, $queryParams);
 } catch (\Throwable $e) {
     // Handle any uncaught exceptions
-    ApiResponse::error($e->getMessage(), 500, 'INTERNAL_SERVER_ERROR');
+    ApiResponse::serverError('The server encountered an unexpected condition', 'INTERNAL_SERVER_ERROR', $e, 'api/index.php dispatch');
 }
 
 // Flush output buffer
