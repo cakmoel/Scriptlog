@@ -9,13 +9,26 @@ defined('SCRIPTLOG') || die("Direct access not permitted");
 
 use Scriptlog\Controller\ApiController;
 use Scriptlog\Core\ApiAuth;
+use Scriptlog\Core\ApiHateoas;
 use Scriptlog\Core\ApiResponse;
 use Scriptlog\Core\ScriptlogCryptonize;
+use Scriptlog\Dao\ApiIdempotencyDao;
 use Scriptlog\Dao\MediaDao;
 use Scriptlog\Dao\UserDao;
 
 final class MediaApiController extends ApiController
 {
+    /**
+     * Upload authentication is enforced per action, not by the base gate.
+     *
+     * A browser/Summernote client authenticates with an admin session while a
+     * mobile authoring client presents an API key or Bearer token. Both are
+     * valid, so upload() decides instead of the constructor's blanket 401.
+     *
+     * @var bool
+     */
+    protected $requiresAuth = false;
+
     /**
      * @var MediaDao
      */
@@ -50,9 +63,10 @@ final class MediaApiController extends ApiController
      */
     public function upload()
     {
-        // Authenticate via admin session/cookie
-        if (!$this->authenticateAdminSession()) {
-            ApiResponse::unauthorized('Admin authentication required');
+        // Accept either a browser admin session (Summernote) or an API-key /
+        // Bearer identity (mobile authoring clients).
+        if (!$this->authenticateRequest()) {
+            ApiResponse::unauthorized('Authentication required: admin session, API key, or Bearer token');
             return;
         }
 
@@ -65,6 +79,26 @@ final class MediaApiController extends ApiController
 
         // CSRF validation via ApiAuth
         ApiAuth::validateCsrfForWrite();
+
+        // Idempotency-Key: replay the original upload outcome on safe retries,
+        // or reject the retry when the payload differs from the stored one.
+        $idempotencyKey = $this->getIdempotencyKey();
+
+        if ($idempotencyKey !== null) {
+            $createFingerprint = ApiIdempotencyDao::computeFingerprint($this->method, $this->requestData);
+            $storedCreateRecord = $this->findIdempotencyRecord($idempotencyKey);
+            $action = $this->evaluateIdempotency($storedCreateRecord, $createFingerprint);
+
+            if ($action === 'replay') {
+                $this->replayIdempotentCreate($storedCreateRecord);
+                return;
+            }
+
+            if ($action === 'conflict') {
+                ApiResponse::conflict('Idempotency-Key was already used with a different request payload');
+                return;
+            }
+        }
 
         // Get post_id if provided (for linking image to post)
         $postId = isset($_POST['post_id']) ? (int)$_POST['post_id'] : null;
@@ -127,13 +161,64 @@ final class MediaApiController extends ApiController
 
         // Return direct filesystem URL for fast loading
         $imageUrl = app_url() . '/public/files/pictures/' . $newFilename;
-
-        ApiResponse::created([
+        $createdPayload = [
             'url' => $imageUrl,
             'filename' => $newFilename,
             'media_id' => $mediaId,
             'post_id' => $postId
-        ], 'Image uploaded successfully');
+        ];
+
+        // Persist the upload outcome so safe retries can replay it.
+        if ($idempotencyKey !== null) {
+            $createFingerprint = ApiIdempotencyDao::computeFingerprint($this->method, $this->requestData);
+            $idempotencyDao = $this->getIdempotencyDao();
+            $idempotencyRecordId = $idempotencyDao->createIdempotencyRecord($this->getIdempotencyUserId(), $idempotencyKey, $createFingerprint);
+            $idempotencyDao->updateIdempotencyOutcome($idempotencyRecordId, ApiResponse::HTTP_CREATED, json_encode($createdPayload), $mediaId);
+        }
+
+        $hateoas = new ApiHateoas($this->getAppUrl());
+        ApiResponse::created($createdPayload, 'Image uploaded successfully', $hateoas->rootLinks());
+    }
+
+    /**
+     * Allow multipart/form-data uploads.
+     *
+     * The base controller only accepts JSON and urlencoded bodies; image
+     * uploads are multipart by definition, so this endpoint adds that content
+     * type and delegates everything else to the base rules.
+     *
+     * {@inheritDoc}
+     * @see ApiController::validateContentType()
+     *
+     * @return void
+     */
+    protected function validateContentType()
+    {
+        $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
+
+        if (stripos($contentType, 'multipart/form-data') !== false) {
+            return;
+        }
+
+        parent::validateContentType();
+    }
+
+    /**
+     * Authenticate an upload request from any supported credential.
+     *
+     * The base controller already resolved an API-key or Bearer identity when
+     * one was presented, so that identity is accepted as-is. Otherwise the
+     * browser path (admin session or encrypted auth cookie) is tried.
+     *
+     * @return bool True when the request carries a usable identity
+     */
+    private function authenticateRequest()
+    {
+        if ($this->isAuthenticated()) {
+            return true;
+        }
+
+        return $this->authenticateAdminSession();
     }
 
     /**
