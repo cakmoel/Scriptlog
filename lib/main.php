@@ -22,10 +22,34 @@ if (function_exists('scriptlog_apply_error_display_policy')) {
  * This significantly reduces 404 response time from ~500ms to <50ms.
  *
  * Supports both SEO-friendly URLs and query string URLs (permalinks disabled).
+ *
+ * Sub-directory installs (e.g. http://localhost/weblog) keep the install base
+ * path in REQUEST_URI, while the patterns below are rooted at the application
+ * base. The bootstrap-safe helper (normally loaded by index.php) strips that
+ * base so the same rules work for root and sub-directory deployments, and for
+ * entry points such as admin/login.php that include main.php directly.
  */
+require_once __DIR__ . DIRECTORY_SEPARATOR . 'utility' . DIRECTORY_SEPARATOR . 'api-request.php';
+
 $requestUri = $_SERVER['REQUEST_URI'] ?? '/';
 $requestPath = parse_url($requestUri, PHP_URL_PATH);
 $queryString = parse_url($requestUri, PHP_URL_QUERY);
+$basePath = '';
+
+if (function_exists('scriptlog_install_base_path') && is_string($requestPath)) {
+    $basePath = scriptlog_install_base_path(
+        isset($_SERVER['DOCUMENT_ROOT']) ? $_SERVER['DOCUMENT_ROOT'] : '',
+        APP_ROOT
+    );
+
+    if ($basePath !== '') {
+        if ($requestPath === $basePath) {
+            $requestPath = '/';
+        } elseif (strpos($requestPath, $basePath . '/') === 0) {
+            $requestPath = substr($requestPath, strlen($basePath));
+        }
+    }
+}
 
 $knownQueryParams = ['p', 'pg', 'cat', 'tag', 'a', 'search', 'q'];
 
@@ -42,12 +66,12 @@ if (!empty($queryString)) {
     }
 } elseif (!empty($requestPath) && $requestPath !== '/') {
     $knownPatterns = [
-        '/^$/D', '/^\/admin/i', '/^\/api/i', '/^\/install/i',
+        '/^$/D', '/^\/index\.php\/?$/i', '/^\/admin/i', '/^\/api/i', '/^\/install/i',
         '/^\/category\/[\w\-]+$/D', '/^\/archive(\/[\d]{2}\/[\d]{4})?$/D',
         '/^\/archives$/D', '/^\/blog(\/page\/[\d]+)?$/D',
         '/^\/page\/[\w\-]+$/D', '/^\/post\/[\d]+\/[\w\-]+$/D',
         '/^\/tag\/[\w\-\s]+$/D', '/^\/privacy$/D', '/^\/search$/D',
-        '/^\/download\/[a-f0-9\-]+(\/file)?$/D',
+        '/^\/locale\/?$/D', '/^\/download\/[a-f0-9\-]+(\/file)?$/D',
         '/^\/themes/i', '/^\/files/i', '/^\/rss\.php$/i', '/^\/atom\.php$/i',
     ];
     $isValidRoute = false;
@@ -171,7 +195,7 @@ if (class_exists('Autoloader')) {
 
 if (!file_exists(APP_ROOT . 'config.php')) {
     if (is_dir(APP_ROOT . 'install')) {
-        header("Location: " . APP_PROTOCOL . "://" . APP_HOSTNAME . dirname(dirname(htmlspecialchars($_SERVER['PHP_SELF'], ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401))) . DS . 'install');
+        header("Location: " . APP_PROTOCOL . '://' . APP_HOSTNAME . $basePath . '/install');
         exit();
     }
 } else {
@@ -203,7 +227,7 @@ if (!file_exists(APP_ROOT . 'config.php')) {
 $switchLang = isset($_GET['switch-lang']) ? $_GET['switch-lang'] : null;
 
 if (is_string($switchLang)) {
-    $langCode = strtolower(trim($switchLang));
+    $langCode = strtolower(trim($switchLang, " \t\n\r\0\x0B"));
     $validLocales = ['en', 'ar', 'zh', 'fr', 'ru', 'es', 'id'];
 
     if (preg_match('/^[a-z]{2}$/', $langCode) && in_array($langCode, $validLocales, true)) {
@@ -211,7 +235,8 @@ if (is_string($switchLang)) {
         setcookie('scriptlog_locale', $langCode, time() + (86400 * 365), '/');
 
         // Redirect to remove switch-lang from URL
-        $redirectUrl = $_GET['redirect'] ?? '/';
+        $homePath = ($basePath !== '') ? $basePath . '/' : '/';
+
         if (!empty($_GET['redirect'])) {
             // H3: allow relative paths only. An absolute URL, protocol-
             // relative URL, or backslash path would turn the language
@@ -220,7 +245,7 @@ if (is_string($switchLang)) {
             if (strpos($redirect, '/') === 0 && strpos($redirect, '//') !== 0 && strpos($redirect, "\\") === false && preg_match('/^[\x20-\x7E]*$/', $redirect)) {
                 header("Location: " . $redirect);
             } else {
-                header("Location: /");
+                header("Location: " . $homePath);
             }
         } else {
             // Remove switch-lang param and redirect to same page
