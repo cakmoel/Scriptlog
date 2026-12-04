@@ -109,6 +109,41 @@ class ConfigurationService
         return $this->configDao->findConfigByName($setting_name, $this->sanitizer);
     }
 
+    /**
+     * Resolve API rate-limit settings with safe defaults.
+     *
+     * @param array{enabled: bool, read: int, write: int} $defaults Values used when a setting is absent
+     * @return array{enabled: bool, read: int, write: int} Normalized settings
+     */
+    public function getApiRateLimitSettings(array $defaults): array
+    {
+        $stored = $this->configDao->findSettingsByNames(
+            ['api_rate_limit_enabled', 'api_rate_limit_read', 'api_rate_limit_write'],
+            $this->sanitizer
+        );
+
+        $enabled = $defaults['enabled'];
+        if (array_key_exists('api_rate_limit_enabled', $stored)) {
+            $enabled = ((int)$stored['api_rate_limit_enabled'] === 1);
+        }
+
+        $read = $defaults['read'];
+        if (array_key_exists('api_rate_limit_read', $stored)) {
+            $read = max(1, (int)$stored['api_rate_limit_read']);
+        }
+
+        $write = $defaults['write'];
+        if (array_key_exists('api_rate_limit_write', $stored)) {
+            $write = max(1, (int)$stored['api_rate_limit_write']);
+        }
+
+        return [
+            'enabled' => (bool)$enabled,
+            'read' => (int)$read,
+            'write' => (int)$write
+        ];
+    }
+
     public function grabSetting($id)
     {
         return $this->configDao->findConfig($id, $this->sanitizer);
