@@ -59,6 +59,18 @@ class ApiAuth
     private static $isAuthenticated = false;
 
     /**
+     * Cached result of the most recent API-key lookup.
+     *
+     * Rate-limit identity resolution and controller authentication happen in
+     * the same request; caching the verified record avoids verifying the same
+     * bcrypt hash twice. The fingerprint ensures a changed header never reuses
+     * a previous result.
+     *
+     * @var array{fingerprint: string, record: array|null}|null
+     */
+    private static $apiKeyLookup = null;
+
+    /**
      * Initialize and authenticate the request
      *
      * @return bool Whether authentication was successful
@@ -100,14 +112,57 @@ class ApiAuth
             return false;
         }
 
+        $row = self::findValidApiKeyRecord($apiKey);
+
+        if ($row === null) {
+            self::logAccess(0, false);
+            return false;
+        }
+
+        self::$user = $row;
+        self::$authType = self::AUTH_API_KEY;
+        self::$isAuthenticated = true;
+
+        try {
+            $dbc = Registry::get('dbc');
+            $updateSql = "UPDATE tbl_api_keys SET last_used_at = NOW() WHERE id = ?";
+            $updateStmt = $dbc->prepare($updateSql);
+            $updateStmt->execute([$row['id']]);
+        } catch (\Throwable $e) {
+            // Bookkeeping failure must not invalidate a verified credential
+        }
+
+        // Log successful authentication
+        self::logAccess($row['ID'], true);
+
+        return true;
+    }
+
+    /**
+     * Find the active API-key record matching a presented key.
+     *
+     * Verification is shared with rate-limit identity resolution so that an
+     * unverified header value can never select a dedicated bucket. The result
+     * is cached per key fingerprint for the duration of the request.
+     *
+     * @param string $apiKey The API key
+     * @return array|null Matching key/user row, or null when invalid
+     */
+    private static function findValidApiKeyRecord($apiKey)
+    {
+        $fingerprint = hash('sha256', $apiKey);
+
+        if (self::$apiKeyLookup !== null && self::$apiKeyLookup['fingerprint'] === $fingerprint) {
+            return self::$apiKeyLookup['record'];
+        }
+
+        $record = null;
+
         try {
             $dbc = Registry::get('dbc');
 
-            // Look up every non-revoked, unexpired key for the user. bcrypt
-            // hashes cannot be searched by value, so all active keys are
-            // fetched and each is verified with password_verify() until one
-            // matches. (Previously ORDER BY id DESC LIMIT 1 made every key
-            // except the newest unverifiable.)
+            // bcrypt hashes cannot be searched by value, so all active keys
+            // are fetched and each is verified until one matches.
             $sql = "SELECT k.id, k.user_id, k.key_hash, k.is_revoked,
                            u.ID, u.user_login, u.user_email, u.user_level,
                            u.user_banned, u.user_locked_until
@@ -120,45 +175,56 @@ class ApiAuth
             $stmt->execute();
             $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
 
-            // Verify the key against each stored hash
             foreach ($rows as $row) {
-                $isValid = false;
-
-                // Try password_verify() first (for hashed keys)
-                if (password_verify($apiKey, $row['key_hash'])) {
-                    $isValid = true;
-                } elseif (hash_equals($row['key_hash'], $apiKey)) {
-                    // Legacy fallback: constant-time comparison for plaintext keys
-                    $isValid = true;
-                }
+                $isValid = password_verify($apiKey, $row['key_hash'])
+                    || hash_equals($row['key_hash'], $apiKey);
 
                 if (
                     $isValid
                     && !$row['user_banned']
                     && self::isAccountLocked($row) === false
                 ) {
-                    self::$user = $row;
-                    self::$authType = self::AUTH_API_KEY;
-                    self::$isAuthenticated = true;
-
-                    // Update last_used_at
-                    $updateSql = "UPDATE tbl_api_keys SET last_used_at = NOW() WHERE id = ?";
-                    $updateStmt = $dbc->prepare($updateSql);
-                    $updateStmt->execute([$row['id']]);
-
-                    // Log successful authentication
-                    self::logAccess($row['ID'], true);
-
-                    return true;
+                    $record = $row;
+                    break;
                 }
             }
-
-            self::logAccess(0, false);
-            return false;
         } catch (\Throwable $e) {
             // Log error but don't expose details
-            return false;
+            $record = null;
         }
+
+        self::$apiKeyLookup = [
+            'fingerprint' => $fingerprint,
+            'record' => $record
+        ];
+
+        return $record;
+    }
+
+    /**
+     * Identity to use for per-key rate-limit accounting.
+     *
+     * Only a key verified against tbl_api_keys yields a dedicated bucket.
+     * Arbitrary header values fall back to the caller's IP so clients cannot
+     * bypass the limit by rotating the header.
+     *
+     * @return string|null Stable identity, or null for IP-based accounting
+     */
+    public static function getRateLimitIdentity()
+    {
+        $apiKey = self::getApiKey();
+
+        if ($apiKey === null || strlen($apiKey) < 32) {
+            return null;
+        }
+
+        $record = self::findValidApiKeyRecord($apiKey);
+
+        if ($record === null) {
+            return null;
+        }
+
+        return self::AUTH_API_KEY . ':' . (int)$record['id'];
     }
 
     /**
