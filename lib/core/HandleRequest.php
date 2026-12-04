@@ -21,6 +21,7 @@ defined('SCRIPTLOG') || die("Direct access not permitted");
  *
  */
 use Scriptlog\Controller\DownloadController;
+use Scriptlog\Controller\SearchController;
 use Scriptlog\Dao\MediaDao;
 use Scriptlog\Handler\HandlerRegistry;
 use Scriptlog\Model\DownloadModel;
@@ -286,13 +287,18 @@ final class HandleRequest
     /**
      * deliverQuerySearch
      *
-     * Render the search template. When the keyword is too short the search
-     * globals are emptied; otherwise a SearchFinder query is run and its
-     * results exposed through $GLOBALS for the theme template.
+     * Legacy fallback renderer for `?q=` requests. It is retained for
+     * bootstrap contexts where SearchController is unavailable; web requests
+     * use SearchController so honeypot and rate-limit rules apply consistently.
+     * When the keyword is too short the search globals are emptied; otherwise
+     * a SearchFinder query is run and its results exposed through $GLOBALS for
+     * the theme template.
      */
     private static function deliverQuerySearch()
     {
-        $keyword = isset($_GET['q']) ? trim($_GET['q']) : '';
+        // Explicit character mask keeps 7.4 and 8.6 behaviour identical (8.6
+        // adds form feed to trim()'s default mask).
+        $keyword = isset($_GET['q']) ? trim($_GET['q'], " \n\r\t\v\0") : '';
         if (empty($keyword) || mb_strlen($keyword, 'UTF-8') < 2) {
             $GLOBALS['search_results'] = [];
             $GLOBALS['search_keyword'] = '';
@@ -434,6 +440,16 @@ final class HandleRequest
                 self::deliverQueryDownload();
                 break;
             case 'q':
+                // SearchController owns the honeypot and rate-limit checks for
+                // every search entry point. The legacy renderer below is kept
+                // only as a fallback for bootstrap contexts without the
+                // controller class.
+                if (class_exists(SearchController::class)) {
+                    $searchController = new SearchController(self::$themeRenderer);
+                    $searchController->search();
+                    break;
+                }
+
                 self::deliverQuerySearch();
                 break;
             default:
