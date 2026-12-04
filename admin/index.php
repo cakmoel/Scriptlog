@@ -37,14 +37,20 @@ if (file_exists(__DIR__ . '/../config.php') && is_file(__DIR__ . '/../config.php
             $_SESSION['admin_locale'] = $langCode;
         }
 
-        // Redirect back to current page without lang param
-        $currentUrl = $_SERVER['REQUEST_URI'] ?? '/admin/index.php?load=dashboard';
-        $currentUrl = preg_replace('/[?&]lang=[^&]*/', '', $currentUrl);
-        $currentUrl = empty($currentUrl) ? '/admin/index.php?load=dashboard' : $currentUrl;
+        // Redirect back to current page without lang param. Preserve the
+        // install base path: a sub-directory URL starts with /weblog/admin/,
+        // so blindly prefixing /admin/ would produce /admin/weblog/admin/...
+        $currentUrl = isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '';
 
-        // Ensure proper path
-        if (!preg_match('#^/admin/#', $currentUrl)) {
-            $currentUrl = '/admin/' . ltrim($currentUrl, '/');
+        if (class_exists('Scriptlog\\Core\\Util')) {
+            $currentUrl = \Scriptlog\Core\Util::remove_query_arg('lang', $currentUrl);
+        } else {
+            $currentUrl = preg_replace('/[?&]lang=[^&]*/', '', $currentUrl);
+        }
+
+        if ($currentUrl === '' || strpos($currentUrl, '/') !== 0) {
+            $scriptName = isset($_SERVER['SCRIPT_NAME']) ? $_SERVER['SCRIPT_NAME'] : '/admin/index.php';
+            $currentUrl = rtrim(dirname($scriptName), '/') . '/index.php?load=dashboard';
         }
 
         header('Location: ' . $currentUrl);
