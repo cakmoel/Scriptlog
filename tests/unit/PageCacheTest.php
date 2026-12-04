@@ -44,6 +44,10 @@ class PageCacheTest extends TestCase
             unset($_SESSION);
         }
 
+        if (function_exists('reset_app_settings_cache')) {
+            reset_app_settings_cache();
+        }
+
         // Cleanup any generated test cache files
         if (defined('APP_CACHE_DIR') && is_dir(APP_CACHE_DIR)) {
             $files = glob(APP_CACHE_DIR . '*.html');
@@ -69,25 +73,26 @@ class PageCacheTest extends TestCase
         $this->assertNotEquals($key1, $key2, 'HTTPS should generate a different key');
     }
 
-    public function testPageCacheKeyIncludesActiveLocale()
+    public function testPageCacheKeyIncludesCacheGeneration()
     {
         $_SERVER['REQUEST_URI'] = '/localized-page';
         $_SERVER['HTTP_HOST'] = 'localhost';
         unset($_SERVER['HTTPS'], $_SESSION['scriptlog_locale'], $_COOKIE['scriptlog_locale']);
 
-        $neutralKey = page_cache_key();
+        $settings = &app_settings_cache();
+        $settings = [];
 
+        $firstGenerationKey = page_cache_key();
+
+        $settings['cache_generation'] = '2';
+        $secondGenerationKey = page_cache_key();
+        $this->assertNotEquals($firstGenerationKey, $secondGenerationKey, 'Cache generation should generate a different key');
+
+        // Locale-specific responses bypass the full-page cache entirely
+        // (page_cache_is_anonymous()), so the locale must not fork the key.
         $_COOKIE['scriptlog_locale'] = 'ar';
-        $cookieKey = page_cache_key();
-        $this->assertNotEquals($neutralKey, $cookieKey, 'Cookie locale should generate a different key');
-
-        $_SESSION['scriptlog_locale'] = 'fr';
-        $sessionKey = page_cache_key();
-        $this->assertNotEquals($cookieKey, $sessionKey, 'Session locale should take precedence');
-
-        unset($_COOKIE['scriptlog_locale']);
-        $_SESSION['scriptlog_locale'] = ['invalid'];
-        $this->assertSame($neutralKey, page_cache_key(), 'Invalid locale values must be ignored');
+        $this->assertSame($secondGenerationKey, page_cache_key(), 'Locale must not fork the page cache key');
+        $this->assertFalse(page_cache_is_anonymous(), 'Locale visitors must bypass the page cache');
     }
 
     public function testPageCachePath()
