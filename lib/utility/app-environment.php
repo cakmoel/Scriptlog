@@ -256,7 +256,7 @@ function scriptlog_resolve_env_path()
  * @author   M.Noermoehammad
  * @license  MIT
  * @version  1.0.0
- * @since    1.13.0
+ * @since    1.12.0
  * @param string      $key     Environment variable name
  * @param string|null $envPath Optional explicit .env path
  * @return string|null Raw value, or null when the key/file is absent
@@ -354,7 +354,7 @@ function scriptlog_env_file_value($key, $envPath = null)
  * @author   M.Noermoehammad
  * @license  MIT
  * @version  1.0.0
- * @since    1.13.0
+ * @since    1.12.0
  * @param string|null $envPath Optional explicit .env path
  * @return bool True when SCRIPTLOG_STRICT_PHP_SECURITY is truthy
  */
@@ -393,7 +393,7 @@ function scriptlog_php_security_is_strict($envPath = null)
  * @author   M.Noermoehammad
  * @license  MIT
  * @version  1.0.0
- * @since    1.13.0
+ * @since    1.12.0
  * @param bool|null $isDevelopment Override for tests; null resolves APP_DEVELOPMENT
  * @return bool True when display_errors is left enabled
  */
