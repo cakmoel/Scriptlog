@@ -75,6 +75,13 @@ if (!function_exists('scriptlog_page_cache_early_applies')) {
             return false;
         }
 
+        // A persisted locale choice changes <html lang>, dir and translated
+        // strings. Do not even start the session for these visitors; the full
+        // bootstrap resolves the locale before rendering the response.
+        if (isset($_COOKIE['scriptlog_locale'])) {
+            return false;
+        }
+
         $requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 
         if (is_string($requestPath) && preg_match('#/search/?$#', $requestPath)) {
@@ -254,11 +261,13 @@ if (!function_exists('scriptlog_serve_page_cache_early')) {
             // Cheap pre-session check. A cache miss must not start a session:
             // Bootstrap::createSession() owns that, and starting it here would
             // make its SessionMaker constructor warn about an active session.
-            // page_cache_ttl() memoizes app_settings(), so the full bootstrap
-            // reuses this read instead of issuing a second query.
+            // Read the TTL first so app_settings() (and therefore the cache
+            // generation used by page_cache_key()) is memoized before the key
+            // is computed. The full bootstrap reuses that same read.
+            $cacheTtl = page_cache_ttl();
             $cachePath = page_cache_path(page_cache_key());
 
-            if (!is_file($cachePath) || (time() - filemtime($cachePath)) >= page_cache_ttl()) {
+            if (!is_file($cachePath) || (time() - filemtime($cachePath)) >= $cacheTtl) {
                 return false;
             }
 
