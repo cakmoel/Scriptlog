@@ -25,6 +25,7 @@ use Scriptlog\Core\ApiHateoas;
 use Scriptlog\Core\ApiResponse;
 use Scriptlog\Core\FormValidator;
 use Scriptlog\Core\Sanitize;
+use Scriptlog\Dao\ApiIdempotencyDao;
 use Scriptlog\Dao\TopicDao;
 use Scriptlog\Dto\Api\PostApiDto;
 use Scriptlog\Dto\Api\TopicApiDto;
@@ -101,12 +102,22 @@ final class CategoriesApiController extends ApiController
             // Transform topics
             $transformedTopics = TopicApiDto::transformCollection($topics, $this->getAppUrl());
 
+            // Include sorting in the validator so cached bodies are not reused
+            // for a different sort order.
+            $etag = $this->listEtag($total, $pagination, $sorting);
+            ApiResponse::withEtag($etag);
+
+            if (ApiResponse::checkEtagMatch($etag)) {
+                ApiResponse::notModified();
+                return;
+            }
+
             // Generate HATEOAS pagination links
             $hateoasLinks = $this->hateoas->paginationLinks('categories', $pagination['page'], $pagination['per_page'], $total);
 
             ApiResponse::paginated($transformedTopics, $pagination['page'], $pagination['per_page'], $total, $hateoasLinks);
         } catch (\Throwable $e) {
-            ApiResponse::error('Failed to fetch categories: ' . $e->getMessage(), 500, 'FETCH_ERROR');
+            ApiResponse::serverError('Failed to fetch categories', 'FETCH_ERROR', $e, __METHOD__);
         }
     }
 
@@ -129,7 +140,7 @@ final class CategoriesApiController extends ApiController
         }
 
         try {
-            $topic = $this->topicService->getTopicApi($topicId);
+            $topic = $this->topicService->getActiveTopicApi($topicId);
 
             if (!$topic) {
                 ApiResponse::notFound('Category not found');
@@ -138,7 +149,7 @@ final class CategoriesApiController extends ApiController
 
             ApiResponse::success(TopicApiDto::transform($topic, $this->getAppUrl()), 200, null, $this->hateoas->categoryLinks($topicId, $topic['topic_slug']));
         } catch (\Throwable $e) {
-            ApiResponse::error('Failed to fetch category: ' . $e->getMessage(), 500, 'FETCH_ERROR');
+            ApiResponse::serverError('Failed to fetch category', 'FETCH_ERROR', $e, __METHOD__);
         }
     }
 
@@ -167,7 +178,7 @@ final class CategoriesApiController extends ApiController
         $sorting = $this->getSorting($params, ['ID', 'post_date', 'post_modified', 'post_title']);
 
         try {
-            $category = $this->topicService->getTopicApi($topicId);
+            $category = $this->topicService->getActiveTopicApi($topicId);
 
             if (!$category) {
                 ApiResponse::notFound('Category not found');
@@ -206,7 +217,7 @@ final class CategoriesApiController extends ApiController
 
             ApiResponse::paginated($response, $pagination['page'], $pagination['per_page'], $total, $hateoasLinks);
         } catch (\Throwable $e) {
-            ApiResponse::error('Failed to fetch category posts: ' . $e->getMessage(), 500, 'FETCH_ERROR');
+            ApiResponse::serverError('Failed to fetch category posts', 'FETCH_ERROR', $e, __METHOD__);
         }
     }
 
@@ -256,7 +267,7 @@ final class CategoriesApiController extends ApiController
 
             ApiResponse::created(TopicApiDto::transform($createdTopic, $this->getAppUrl()), 'Category created successfully', $this->hateoas->categoryLinks($topicId, $slug), $this->getAppUrl() . '/api/v1/categories/' . $topicId);
         } catch (\Throwable $e) {
-            ApiResponse::error('Failed to create category: ' . $e->getMessage(), 500, 'CREATE_ERROR');
+            ApiResponse::serverError('Failed to create category', 'CREATE_ERROR', $e, __METHOD__);
         }
     }
 
@@ -314,9 +325,14 @@ final class CategoriesApiController extends ApiController
 
             $updatedTopic = $this->topicService->getTopicApi($topicId);
 
-            ApiResponse::success(TopicApiDto::transform($updatedTopic, $this->getAppUrl()), 200, 'Category updated successfully');
+            ApiResponse::success(
+                TopicApiDto::transform($updatedTopic, $this->getAppUrl()),
+                200,
+                'Category updated successfully',
+                $this->hateoas->categoryLinks($topicId, (string)($updatedTopic['topic_slug'] ?? ''))
+            );
         } catch (\Throwable $e) {
-            ApiResponse::error('Failed to update category: ' . $e->getMessage(), 500, 'UPDATE_ERROR');
+            ApiResponse::serverError('Failed to update category', 'UPDATE_ERROR', $e, __METHOD__);
         }
     }
 
@@ -346,6 +362,25 @@ final class CategoriesApiController extends ApiController
             return;
         }
 
+        // Idempotency-Key: replay a previously applied delete outcome on safe retries.
+        $idempotencyKey = $this->getIdempotencyKey();
+        $createFingerprint = ApiIdempotencyDao::computeFingerprint($this->method, ['id' => $topicId]);
+
+        if ($idempotencyKey !== null) {
+            $storedCreateRecord = $this->findIdempotencyRecord($idempotencyKey);
+            $action = $this->evaluateIdempotency($storedCreateRecord, $createFingerprint);
+
+            if ($action === 'replay') {
+                $this->replayIdempotentDelete($storedCreateRecord);
+                return;
+            }
+
+            if ($action === 'conflict') {
+                ApiResponse::conflict('Idempotency-Key was already used with a different request payload');
+                return;
+            }
+        }
+
         try {
             $topic = $this->topicService->getTopicApi($topicId);
 
@@ -356,9 +391,16 @@ final class CategoriesApiController extends ApiController
 
             $this->topicService->removeTopicApi($topicId);
 
+            // Persist the delete outcome so safe retries can replay it.
+            if ($idempotencyKey !== null) {
+                $idempotencyDao = $this->getIdempotencyDao();
+                $idempotencyRecordId = $idempotencyDao->createIdempotencyRecord($this->getIdempotencyUserId(), $idempotencyKey, $createFingerprint);
+                $idempotencyDao->updateIdempotencyOutcome($idempotencyRecordId, ApiResponse::HTTP_NO_CONTENT, json_encode(['id' => $topicId]), $topicId);
+            }
+
             ApiResponse::noContent();
         } catch (\Throwable $e) {
-            ApiResponse::error('Failed to delete category: ' . $e->getMessage(), 500, 'DELETE_ERROR');
+            ApiResponse::serverError('Failed to delete category', 'DELETE_ERROR', $e, __METHOD__);
         }
     }
 
@@ -372,7 +414,7 @@ final class CategoriesApiController extends ApiController
      */
     private function generateSlug($title)
     {
-        $slug = strtolower(trim(preg_replace('/[^a-zA-Z0-9-]+/', '-', $title)));
+        $slug = strtolower(trim(preg_replace('/[^a-zA-Z0-9-]+/', '-', $title), " \n\r\t\v\x00"));
         return preg_replace('/-+/', '-', $slug);
     }
 }
