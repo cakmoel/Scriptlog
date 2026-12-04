@@ -1,6 +1,6 @@
 # Database Schema Guide
 
-**Version:** 1.13.1 | **Last Updated:** November 2026
+**Version:** 1.14.0 | **Last Updated:** December 2026
 
 This guide documents every table in the Scriptlog database. It is written for developers of all levels, from beginners setting up their first installation to senior developers extending the schema.
 
@@ -21,7 +21,7 @@ install/include/dbtable.php
 
 The function `get_table_definitions($prefix)` in that file returns every `CREATE TABLE` statement plus a few seed inserts. The installer runs these statements in order. If you change the schema, change this file, never a live database by hand. See the section "Changing the schema" at the end.
 
-> Note: the installer creates all 23 tables, including `tbl_theme_licenses`. Installations created before that table was added to the installer get it by running `install/migrate-theme-license.php`.
+> Note: the installer creates all 24 tables, including `tbl_theme_licenses` and `tbl_api_idempotency`. Installations created before those tables were added to the installer get them by running `install/migrate-theme-license.php` and `install/migrate-api-idempotency.php` respectively.
 >
 > Note (S10 hot-filter indexes, `plan/PERFORMANCE_PLAN_SEPTEMBER2026.md` §S10): the installer also creates `idx_post_date` and `idx_post_type_status` on `tbl_posts`, `idx_post_topic_topic` on `tbl_post_topic`, and `idx_comment_post_status` on `tbl_comments`. Installations created before these indexes were added get them by running `install/migrate-hot-filter-indexes.php` (CLI only; idempotent per-index `SHOW INDEX` guard, safe to run twice).
 
@@ -42,7 +42,7 @@ The function `get_table_definitions($prefix)` in that file returns every `CREATE
 
 ## Table count
 
-Scriptlog has 23 tables. The list below is the complete set.
+Scriptlog has 24 tables. The list below is the complete set.
 
 | # | Table | Purpose |
 |---|-------|---------|
@@ -69,6 +69,7 @@ Scriptlog has 23 tables. The list below is the complete set.
 | 21 | `tbl_privacy_policies` | Localized privacy policy content |
 | 22 | `tbl_languages` | Supported languages |
 | 23 | `tbl_translations` | UI translation strings per language |
+| 24 | `tbl_api_idempotency` | Replay state for `Idempotency-Key` API writes |
 
 ---
 
@@ -143,6 +144,24 @@ REST API keys issued to users. The raw key is shown once at creation; only its h
 Indexes: PRIMARY KEY (`id`), KEY `idx_user_id` (`user_id`), KEY `idx_key_hash` (`key_hash`(191)).
 
 Relationships: `CONSTRAINT fk_api_keys_user FOREIGN KEY (user_id) REFERENCES tbl_users(ID) ON DELETE CASCADE`. This is the only real foreign key in the database.
+
+### tbl_api_idempotency
+
+Replay state for mutating API requests that carry an `Idempotency-Key` header. Each row fingerprints the original request payload and records the response so a safe retry can be replayed without executing the write again.
+
+| Column | Attributes | Description |
+|--------|------------|-------------|
+| `id` | BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT, PRIMARY KEY | Replay record identifier |
+| `user_id` | BIGINT(20) UNSIGNED NOT NULL | Owner scope; `0` for anonymous writes |
+| `idempotency_key` | VARCHAR(255) NOT NULL | Normalized client-supplied key |
+| `request_fingerprint` | VARCHAR(64) NOT NULL | SHA-256 of method plus canonical request payload |
+| `response_code` | SMALLINT UNSIGNED DEFAULT NULL | Recorded HTTP status of the original outcome |
+| `response_body` | TEXT DEFAULT NULL | Recorded JSON body of the original outcome |
+| `resource_id` | BIGINT(20) UNSIGNED DEFAULT NULL | Resource created or deleted by the outcome |
+| `expires_at` | DATETIME DEFAULT NULL | Optional expiry used by cleanup |
+| `created_at` | DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP | Creation time |
+
+Indexes: PRIMARY KEY (`id`), UNIQUE `uk_user_idempotency_key` (`user_id`, `idempotency_key`), KEY `idx_user_idempotency_key` (`user_id`, `idempotency_key`).
 
 ---
 
@@ -322,6 +341,8 @@ Key-value configuration store. Application settings that are not hard-coded live
 
 Indexes: PRIMARY KEY (`ID`), KEY `setting_name` (`setting_name`(191)), KEY `setting_value` (`setting_value`(191)).
 
+Full-page caching is controlled by three settings: `cache_enabled` (`1` or `0`), `cache_lifetime` (seconds), and `cache_generation` (a monotonically increasing namespace token). Bumping `cache_generation` invalidates every stored page without deleting cache files.
+
 ### tbl_plugin
 
 Registered plugins.
@@ -498,7 +519,7 @@ The unique key on (`lang_id`, `translation_key`) prevents the same key being def
 
 ## DAO coverage
 
-Not every table has its own DAO class. These 19 DAOs live in `lib/dao/`:
+Not every table has its own DAO class. These 20 DAOs live in `lib/dao/`:
 
 | DAO | Tables it works with |
 |-----|---------------------|
@@ -521,6 +542,7 @@ Not every table has its own DAO class. These 19 DAOs live in `lib/dao/`:
 | `PrivacyPolicyDao` | `tbl_privacy_policies` |
 | `LanguageDao` | `tbl_languages` |
 | `TranslationDao` | `tbl_translations` |
+| `ApiIdempotencyDao` | `tbl_api_idempotency` |
 
 The remaining tables are accessed through services or utility functions rather than a dedicated DAO:
 
