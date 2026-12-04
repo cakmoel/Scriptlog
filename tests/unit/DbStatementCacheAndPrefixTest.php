@@ -72,6 +72,8 @@ class DbStatementCacheAndPrefixTest extends TestCase
             "SELECT user_login FROM tpglkl_tbl_users WHERE ID = 1",
             "SELECT 1 FROM tbl_privacy_policies WHERE is_default = 1",
             "SELECT * FROM tbl_translations WHERE lang_code = ?",
+            "SELECT * FROM tbl_api_idempotency WHERE user_id = ? AND idempotency_key = ?",
+            "DELETE FROM tbl_api_idempotency WHERE expires_at IS NOT NULL AND expires_at < NOW()",
         ];
     }
 
