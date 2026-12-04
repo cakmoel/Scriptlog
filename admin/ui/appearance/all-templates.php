@@ -128,15 +128,15 @@
                        <td>
                             <?php if ($theme['theme_status'] == 'N') : ?>
                                 <?php if ($isPremium) : ?>
-                                    <a href="javascript:activatePremiumTheme('<?= abs((int)$theme['ID']); ?>', '<?= safe_html($theme['theme_title']); ?>')" class="btn btn-success" title="Activate theme with license key">
-                                    <i class="fa fa-check fa-fw"></i> </a>
+                                    <button type="button" class="btn btn-success" data-theme-action="activate-premium" data-theme-id="<?= abs((int)$theme['ID']); ?>" data-theme-title="<?= safe_html($theme['theme_title']); ?>" title="Activate theme with license key">
+                                    <i class="fa fa-check fa-fw"></i> </button>
                                 <?php else : ?>
-                                    <a href="javascript:activateTheme('<?= abs((int)$theme['ID']); ?>', '<?= safe_html($theme['theme_title']); ?>')" class="btn btn-success" title="Activate theme">
-                                    <i class="fa fa-check fa-fw"></i> </a>
+                                    <button type="button" class="btn btn-success" data-theme-action="activate" data-theme-id="<?= abs((int)$theme['ID']); ?>" data-theme-title="<?= safe_html($theme['theme_title']); ?>" title="Activate theme">
+                                    <i class="fa fa-check fa-fw"></i> </button>
                                 <?php endif; ?>
                             <?php else : ?>
-                       <a href="javascript:deactivateTheme('<?= abs((int)$theme['ID']); ?>', '<?= safe_html($theme['theme_title']); ?>')" class="btn btn-danger" title="Deactivate theme">
-                       <i class="fa fa-times-circle fa-fw"></i> </a>
+                       <button type="button" class="btn btn-danger" data-theme-action="deactivate" data-theme-id="<?= abs((int)$theme['ID']); ?>" data-theme-title="<?= safe_html($theme['theme_title']); ?>" title="Deactivate theme">
+                       <i class="fa fa-times-circle fa-fw"></i> </button>
                             <?php endif; ?>
                        </td>
                     
@@ -174,29 +174,48 @@
   </div>
   <!-- /.content-wrapper -->
 <script type="text/javascript" nonce="<?= defined('CSP_NONCE') ? CSP_NONCE : ''; ?>">
-function activateTheme(id, theme)
-  {
-      if (confirm("Are you sure want to activate Theme '" + theme + "'"))
+(function () {
+    function activateTheme(id, theme)
       {
-        window.location.href = 'index.php?load=templates&action=activateTheme&Id=' + id;
+          if (confirm("Are you sure want to activate Theme '" + theme + "'"))
+          {
+            window.location.href = 'index.php?load=templates&action=activateTheme&Id=' + id;
+          }
       }
-  }
 
-  function activatePremiumTheme(id, theme)
-  {
-      var licenseKey = window.prompt("This is a premium theme. Enter your license key to activate '" + theme + "':");
-      if (licenseKey === null || licenseKey.trim() === '')
+    function activatePremiumTheme(id, theme)
       {
-        return false;
+          var licenseKey = window.prompt("This is a premium theme. Enter your license key to activate '" + theme + "':");
+          if (licenseKey === null || licenseKey.trim() === '')
+          {
+            return false;
+          }
+          window.location.href = 'index.php?load=templates&action=activateTheme&Id=' + id + '&license_key=' + encodeURIComponent(licenseKey.trim());
       }
-      window.location.href = 'index.php?load=templates&action=activateTheme&Id=' + id + '&license_key=' + encodeURIComponent(licenseKey.trim());
-  }
 
-  function deactivateTheme(id, theme)
-  {
-      if (confirm("Are you sure want to deactivate theme '" + theme + "'"))
+    function deactivateTheme(id, theme)
       {
-        window.location.href = 'index.php?load=templates&action=deactivateTheme&Id=' + id;
+          if (confirm("Are you sure want to deactivate theme '" + theme + "'"))
+          {
+            window.location.href = 'index.php?load=templates&action=deactivateTheme&Id=' + id;
+          }
       }
-  }
+
+    var buttons = document.querySelectorAll('[data-theme-action]');
+
+    for (var i = 0; i < buttons.length; i++) {
+        buttons[i].addEventListener('click', function () {
+            var id = this.getAttribute('data-theme-id');
+            var theme = this.getAttribute('data-theme-title');
+
+            if (this.getAttribute('data-theme-action') === 'activate') {
+                activateTheme(id, theme);
+            } else if (this.getAttribute('data-theme-action') === 'activate-premium') {
+                activatePremiumTheme(id, theme);
+            } else if (this.getAttribute('data-theme-action') === 'deactivate') {
+                deactivateTheme(id, theme);
+            }
+        });
+    }
+}());
 </script>
