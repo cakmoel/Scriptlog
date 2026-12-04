@@ -19,7 +19,7 @@ defined('SCRIPTLOG') || die('Direct access not permitted');
 // lib/utility/ and is normally loaded by lib/utility-loader.php; the guard
 // covers contexts where this file is loaded standalone.
 if (!function_exists('theme_escape_html')) {
-    require_once dirname(__DIR__, 3) . '/lib/utility/theme-escape.php';
+    require dirname(__DIR__, 3) . '/lib/utility/theme-escape.php';
 }
 
 // Load the shared ViewModel layer (Phase 2 remediation). prepare_post_card()
@@ -31,8 +31,8 @@ if (!class_exists('Scriptlog\Core\Theme\PostViewModel', false)) {
 }
 
 // Domain-specific helper modules (each keeps its own function_exists() guards).
-require_once dirname(__FILE__) . '/functions-i18n.php';
-require_once dirname(__FILE__) . '/functions-nav.php';
-require_once dirname(__FILE__) . '/functions-post.php';
-require_once dirname(__FILE__) . '/functions-media.php';
-require_once dirname(__FILE__) . '/functions-comments.php';
+require dirname(__FILE__) . '/functions-i18n.php';
+require dirname(__FILE__) . '/functions-nav.php';
+require dirname(__FILE__) . '/functions-post.php';
+require dirname(__FILE__) . '/functions-media.php';
+require dirname(__FILE__) . '/functions-comments.php';
