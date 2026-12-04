@@ -16,6 +16,7 @@ defined('SCRIPTLOG') || die("Direct access not permitted");
  */
 
 use Scriptlog\Core\Dao;
+use Scriptlog\Core\Sanitize;
 
 class ConfigurationDao extends Dao
 {
@@ -169,6 +170,48 @@ class ConfigurationDao extends Dao
     }
 
     /**
+     * Load several configuration values in one prepared query.
+     *
+     * @param array<int, string> $settingNames Setting names to load
+     * @param Sanitize $sanitize Sanitizer used for each name
+     * @return array<string, string> Map of setting name to stored value
+     */
+    public function findSettingsByNames(array $settingNames, Sanitize $sanitize): array
+    {
+        $names = [];
+
+        foreach ($settingNames as $name) {
+            if (!is_string($name) || trim($name, " \n\r\t\v\x00") === '') {
+                continue;
+            }
+
+            $names[] = $this->filteringId($sanitize, $name, 'xss');
+        }
+
+        if ($names === []) {
+            return [];
+        }
+
+        $placeholders = implode(', ', array_fill(0, count($names), '?'));
+        $this->setSQL(
+            "SELECT setting_name, setting_value FROM tbl_settings WHERE setting_name IN ({$placeholders})"
+        );
+
+        $rows = $this->findAll($names, \PDO::FETCH_ASSOC);
+        $settings = [];
+
+        foreach ($rows as $row) {
+            if (!is_array($row) || !isset($row['setting_name'])) {
+                continue;
+            }
+
+            $settings[(string)$row['setting_name']] = (string)($row['setting_value'] ?? '');
+        }
+
+        return $settings;
+    }
+
+    /**
      * Check configuration Id
      *
      * @method public checkConfigId()
@@ -290,5 +333,34 @@ class ConfigurationDao extends Dao
         }
 
         return false;
+    }
+
+    /**
+     * Atomically increment the full-page cache generation.
+     *
+     * The increment is a single SQL statement, so concurrent admin actions
+     * cannot lose a bump. If the setting row is missing (for example on an
+     * install that has not run the migration yet), it is created with value 2
+     * so the next request uses a fresh cache namespace.
+     *
+     * @return bool True when the generation was incremented or created
+     */
+    public function bumpCacheGeneration()
+    {
+        $sql = "UPDATE tbl_settings SET setting_value = CAST(setting_value AS UNSIGNED) + 1 WHERE setting_name = ?";
+
+        $this->setSQL($sql);
+        $statement = $this->dbc->dbQuery($sql, ['cache_generation']);
+
+        if ($statement->rowCount() > 0) {
+            return true;
+        }
+
+        $this->create("tbl_settings", [
+          'setting_name' => 'cache_generation',
+          'setting_value' => '2'
+        ]);
+
+        return true;
     }
 }
