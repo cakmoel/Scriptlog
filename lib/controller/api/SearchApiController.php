@@ -134,7 +134,7 @@ final class SearchApiController extends ApiController
 
             ApiResponse::success($responseData);
         } catch (\Throwable $e) {
-            ApiResponse::error('Search failed: ' . $e->getMessage(), 500, 'SEARCH_ERROR');
+            ApiResponse::serverError('Search failed', 'SEARCH_ERROR', $e, __METHOD__);
         }
     }
 
