@@ -88,7 +88,7 @@ final class SearchController
             $GLOBALS['search_pagination'] = [];
             $GLOBALS['search_rate_limited'] = false;
             if ($this->themeRenderer) {
-                $this->themeRenderer->render('search');
+                $this->themeRenderer->render('search', 403);
                 return;
             }
             call_theme_header();
@@ -108,7 +108,7 @@ final class SearchController
             $GLOBALS['search_pagination'] = [];
             $GLOBALS['search_rate_limited'] = true;
             if ($this->themeRenderer) {
-                $this->themeRenderer->render('search');
+                $this->themeRenderer->render('search', 429);
                 return;
             }
             http_response_code(429);
@@ -117,7 +117,9 @@ final class SearchController
             call_theme_footer();
             return;
         }
-        $keyword = isset($_GET['q']) ? trim($_GET['q']) : (isset($_GET['keyword']) ? trim($_GET['keyword']) : '');
+        // Explicit mask keeps 7.4/8.6 behaviour identical (8.6 adds \f).
+        $trimMask = " \n\r\t\v\0";
+        $keyword = isset($_GET['q']) ? trim($_GET['q'], $trimMask) : (isset($_GET['keyword']) ? trim($_GET['keyword'], $trimMask) : '');
         $type = isset($_GET['type']) ? $_GET['type'] : 'all';
         $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
 
@@ -211,6 +213,21 @@ final class SearchController
     }
 
     /**
+     * Resolve a frontend translation key when theme helpers are available.
+     *
+     * Pagination markup is built before ThemeRenderer loads the active theme's
+     * header (which defines t()), so a direct t() call would fatal on the
+     * multi-page search path. Fall back to the key itself in that window.
+     *
+     * @param string $key Translation key.
+     * @return string
+     */
+    private function translateLabel(string $key): string
+    {
+        return function_exists('t') ? \t($key) : $key;
+    }
+
+    /**
      * Render pagination HTML matching existing theme pattern.
      *
      * @param int $currentPage
@@ -226,12 +243,12 @@ final class SearchController
 
         $path = htmlspecialchars($path, ENT_QUOTES, 'UTF-8');
 
-        $html = '<nav aria-label="' . htmlspecialchars(t('search.pagination_navigation'), ENT_QUOTES, 'UTF-8') . '">';
+        $html = '<nav aria-label="' . htmlspecialchars($this->translateLabel('search.pagination_navigation'), ENT_QUOTES, 'UTF-8') . '">';
         $html .= '<ul class="pagination pagination-template d-flex justify-content-center">';
 
         if ($currentPage > 1) {
             $prevUrl = $path . 'page=' . ($currentPage - 1);
-            $html .= '<li class="page-item"><a class="page-link" href="' . $prevUrl . '"><i class="fa fa-angle-left" aria-hidden="true"></i><span class="sr-only">' . htmlspecialchars(t('search.page_prev'), ENT_QUOTES, 'UTF-8') . '</span></a></li>';
+            $html .= '<li class="page-item"><a class="page-link" href="' . $prevUrl . '"><i class="fa fa-angle-left" aria-hidden="true"></i><span class="sr-only">' . htmlspecialchars($this->translateLabel('search.page_prev'), ENT_QUOTES, 'UTF-8') . '</span></a></li>';
         }
 
         $maxLinks = 7;
@@ -266,7 +283,7 @@ final class SearchController
 
         if ($currentPage < $totalPages) {
             $nextUrl = $path . 'page=' . ($currentPage + 1);
-            $html .= '<li class="page-item"><a class="page-link" href="' . $nextUrl . '"><span class="sr-only">' . htmlspecialchars(t('search.page_next'), ENT_QUOTES, 'UTF-8') . '</span><i class="fa fa-angle-right" aria-hidden="true"></i></a></li>';
+            $html .= '<li class="page-item"><a class="page-link" href="' . $nextUrl . '"><span class="sr-only">' . htmlspecialchars($this->translateLabel('search.page_next'), ENT_QUOTES, 'UTF-8') . '</span><i class="fa fa-angle-right" aria-hidden="true"></i></a></li>';
         }
 
         $html .= '</ul>';
