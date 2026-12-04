@@ -22,9 +22,27 @@ use Scriptlog\Core\ApiAuth;
 use Scriptlog\Core\ApiHelper;
 use Scriptlog\Core\ApiHateoas;
 use Scriptlog\Core\ApiResponse;
+use Scriptlog\Dao\ApiIdempotencyDao;
 
 class ApiController
 {
+    /**
+     * API contract version reported by the service descriptor.
+     *
+     * Must stay in sync with `info.version` in openapi.json (asserted by
+     * ApiEntryPointTest::testRuntimeVersionMatchesOpenApiSpecification()).
+     *
+     * @var string
+     */
+    public const API_VERSION = '1.1.2';
+
+    /**
+     * HTTP methods that accept an Idempotency-Key (idempotent writes).
+     *
+     * @var array
+     */
+    private const IDEMPOTENCY_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
+
     /**
      * @var array Request data (GET, POST, PUT, PATCH)
      */
@@ -51,6 +69,13 @@ class ApiController
      * @var bool|array Required authentication for endpoints
      */
     protected $requiresAuth = true;
+
+    /**
+     * Idempotency replay-state DAO for the current request (lazily created).
+     *
+     * @var \Scriptlog\Dao\ApiIdempotencyDao|null
+     */
+    private $idempotencyDao = null;
 
     /**
      * Constructor
@@ -93,6 +118,208 @@ class ApiController
         }
 
         return $headers;
+    }
+
+    /**
+     * Get the validated Idempotency-Key for the current mutating request.
+     *
+     * Reads the normalized `Idempotency-Key` request header, trims the value
+     * and rejects blank or over-long keys. Read-only methods never expose a
+     * key so idempotency machinery is only engaged on writes.
+     *
+     * @return string|null Normalized idempotency key, or null when unavailable
+     */
+    public function getIdempotencyKey()
+    {
+        $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+
+        if (!in_array($method, self::IDEMPOTENCY_METHODS, true)) {
+            return null;
+        }
+
+        $rawKey = $_SERVER['HTTP_IDEMPOTENCY_KEY'] ?? '';
+        $key = trim($rawKey, " \n\r\t\v\x00");
+
+        if ($key === '' || strlen($key) > ApiResponse::IDEMPOTENCY_MAX_KEY_LENGTH) {
+            return null;
+        }
+
+        return $key;
+    }
+
+    /**
+     * Get the authenticated user ID used as the idempotency replay scope.
+     *
+     * Anonymous writes (public comment submission, GDPR consent) are scoped
+     * to user id 0.
+     *
+     * @return int User ID, or 0 when the caller is anonymous
+     */
+    public function getIdempotencyUserId(): int
+    {
+        $user = $this->getUser();
+
+        if (is_array($user) && isset($user['ID'])) {
+            return (int)$user['ID'];
+        }
+
+        return 0;
+    }
+
+    /**
+     * Find the stored idempotency replay state for a key within the user scope.
+     *
+     * @param string $idempotencyKey Normalized Idempotency-Key value
+     * @return array|null Stored replay record or null when absent
+     */
+    public function findIdempotencyRecord(string $idempotencyKey): ?array
+    {
+        if ($idempotencyKey === '') {
+            return null;
+        }
+
+        // ApiIdempotencyDao::findByUserAndKey() already normalizes PDO's
+        // "no row" false return to null, so its documented ?array contract is
+        // returned as-is instead of re-checking for false here.
+        return $this->getIdempotencyDao()
+            ->findByUserAndKey($this->getIdempotencyUserId(), $idempotencyKey);
+    }
+
+    /**
+     * Evaluate the idempotency action for a write against stored replay state.
+     *
+     * @param array|null $stored Stored replay record, or null when none exists
+     * @param string $requestFingerprint Fingerprint of the current write
+     * @return string Idempotency action: 'new', 'replay', or 'conflict'
+     */
+    public function evaluateIdempotency(?array $stored, string $requestFingerprint): string
+    {
+        if ($stored === null) {
+            return 'new';
+        }
+
+        if ((string)$stored['request_fingerprint'] === $requestFingerprint) {
+            return 'replay';
+        }
+
+        return 'conflict';
+    }
+
+    /**
+     * Replay a stored idempotent create outcome without re-executing the write.
+     *
+     * Sends the originally recorded response status/body and restores the
+     * create Location header when the stored outcome was a 201. Stored bodies
+     * predating the HATEOAS response contract are normalized into the standard
+     * envelope so every successful create response carries `_links`.
+     *
+     * @param array $stored Stored idempotency replay record
+     * @param string|null $locationUrl Location URL to restore for create outcomes
+     * @return void
+     */
+    public function replayIdempotentCreate(array $stored, ?string $locationUrl = null): void
+    {
+        $statusCode = (int)($stored['response_code'] ?? ApiResponse::HTTP_CREATED);
+
+        if ($statusCode === ApiResponse::HTTP_NO_CONTENT) {
+            ApiResponse::noContent();
+            return;
+        }
+
+        http_response_code($statusCode);
+
+        if ($statusCode === ApiResponse::HTTP_CREATED && $locationUrl !== null) {
+            header('Location: ' . $locationUrl);
+        }
+
+        $responseBody = (string)($stored['response_body'] ?? '');
+        if ($responseBody !== '') {
+            $responseBody = $this->addReplayLinks($responseBody, $statusCode);
+            header('Content-Type: application/json; charset=utf-8');
+            echo $responseBody;
+            exit;
+        }
+
+        ApiResponse::success(
+            ['id' => (int)$stored['resource_id']],
+            $statusCode,
+            'Resource created successfully',
+            (new ApiHateoas($this->getAppUrl()))->rootLinks(),
+            ApiResponse::CACHE_TTL
+        );
+    }
+
+    /**
+     * Add HATEOAS links to a stored replay body when they are absent.
+     *
+     * @param string $responseBody Stored JSON response body
+     * @param int $statusCode Original response status
+     * @return string JSON body carrying a `_links` object
+     */
+    private function addReplayLinks(string $responseBody, int $statusCode): string
+    {
+        $decoded = json_decode($responseBody, true);
+
+        if (!is_array($decoded)) {
+            return $responseBody;
+        }
+
+        $links = (new ApiHateoas($this->getAppUrl()))->rootLinks();
+
+        if (isset($decoded['_links'])) {
+            return $responseBody;
+        }
+
+        if (isset($decoded['success'])) {
+            $decoded['_links'] = $links;
+        } else {
+            $decoded = [
+                'success' => true,
+                'status' => $statusCode,
+                'message' => 'Resource created successfully',
+                'data' => $decoded,
+                '_links' => $links
+            ];
+        }
+
+        $encoded = json_encode($decoded, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+        return $encoded === false ? $responseBody : $encoded;
+    }
+
+    /**
+     * Replay a stored idempotent delete outcome without re-executing the delete.
+     *
+     * Successful deletes record a 204 outcome; safe retries replay that outcome
+     * instead of hitting the database again.
+     *
+     * @param array $stored Stored replay record
+     * @return void
+     */
+    public function replayIdempotentDelete(array $stored): void
+    {
+        $statusCode = (int)($stored['response_code'] ?? ApiResponse::HTTP_NO_CONTENT);
+
+        if ($statusCode === ApiResponse::HTTP_NO_CONTENT) {
+            ApiResponse::noContent();
+            return;
+        }
+
+        ApiResponse::success(['id' => (int)$stored['resource_id']], $statusCode, 'Resource deleted successfully', [], ApiResponse::CACHE_TTL);
+    }
+
+    /**
+     * Get the idempotency replay-state DAO for the current request.
+     *
+     * @return ApiIdempotencyDao
+     */
+    protected function getIdempotencyDao(): ApiIdempotencyDao
+    {
+        if ($this->idempotencyDao === null) {
+            $this->idempotencyDao = new ApiIdempotencyDao();
+        }
+
+        return $this->idempotencyDao;
     }
 
     /**
@@ -312,7 +539,7 @@ class ApiController
             return array_map([$this, 'sanitize'], $value);
         }
 
-        return htmlspecialchars(strip_tags(trim($value)), ENT_QUOTES, 'UTF-8');
+        return htmlspecialchars(strip_tags(trim($value, " \n\r\t\v\x00")), ENT_QUOTES, 'UTF-8');
     }
 
     /**
@@ -361,6 +588,35 @@ class ApiController
     }
 
     /**
+     * Build an ETag for a list representation.
+     *
+     * The validator includes pagination, sorting and any representation
+     * filters so a cached body is never reused for a different query.
+     *
+     * @param int $total Total number of matching items
+     * @param array{page: int|string, per_page: int|string} $pagination Pagination parameters
+     * @param array{sort_by: string, sort_order: string} $sorting Sorting parameters
+     * @param array<int, mixed> $filters Additional representation filters (optional)
+     * @return string MD5 validator, safe for ApiResponse::withEtag()
+     */
+    protected function listEtag($total, array $pagination, array $sorting, array $filters = [])
+    {
+        $parts = [
+            (string)$total,
+            (string)$pagination['page'],
+            (string)$pagination['per_page'],
+            (string)str_replace('`', '', $sorting['sort_by']),
+            (string)$sorting['sort_order']
+        ];
+
+        foreach ($filters as $filter) {
+            $parts[] = (string)$filter;
+        }
+
+        return md5(implode('_', $parts));
+    }
+
+    /**
      * API info endpoint
      *
      * @return void
@@ -373,7 +629,7 @@ class ApiController
 
         $apiInfo = [
             'name' => 'Blogware RESTful API',
-            'version' => '1.1.1',
+            'version' => self::API_VERSION,
             'description' => 'RESTful API for Blogware content management system',
             'base_url' => '/api/v1',
             'authentication' => [
