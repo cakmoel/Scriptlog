@@ -3,7 +3,7 @@
 defined('SCRIPTLOG') || die("Direct access not permitted");
 /**
  * File authenticator.php - Refactored for AppContext
- *
+ * 
  * @category authenticator.php checking whether cookies or session exists or not
  * @author M.Noermoehammad
  * @author Vincy vincy@gmail.com
@@ -14,7 +14,7 @@ defined('SCRIPTLOG') || die("Direct access not permitted");
  * @see https://paragonie.com/blog/2015/04/secure-authentication-php-with-long-term-persistence
  * @see https://en.wikibooks.org/wiki/PHP_Programming/Sessions#Avoiding_Session_Fixation
  * @see https://stackoverflow.com/a/17266448/6667699
- *
+ * 
  */
 
 use Scriptlog\Core\Authentication;
