@@ -394,7 +394,10 @@ class HandleRequestTest extends TestCase
 
         HandleRequest::deliverQueryString();
 
-        $this->assertSame([], $GLOBALS['search_results']);
+        // SearchController owns the search entry point: it exposes the
+        // structured result envelope consumed by the theme template.
+        $this->assertSame([], $GLOBALS['search_results']['results']);
+        $this->assertSame(0, $GLOBALS['search_results']['totalRows']);
         $this->assertSame('', $GLOBALS['search_keyword']);
     }
 
@@ -409,7 +412,8 @@ class HandleRequestTest extends TestCase
 
         HandleRequest::deliverQueryString();
 
-        $this->assertSame([], $GLOBALS['search_results']);
+        $this->assertSame([], $GLOBALS['search_results']['results']);
+        $this->assertSame(0, $GLOBALS['search_results']['totalRows']);
     }
 
     public function testDeliverQuerySearchRunsFinderForLongKeyword(): void
