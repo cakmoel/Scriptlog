@@ -26,7 +26,14 @@ function page_cache_generation()
         return '1';
     }
 
-    $generation = (string) app_setting('cache_generation', '1');
+    try {
+        $generation = (string) app_setting('cache_generation', '1');
+    } catch (\Throwable $e) {
+        // No configuration or an unreachable settings database must not make
+        // cache key derivation fatal; the default namespace keeps pages usable
+        // and still expires under the normal TTL.
+        $generation = '1';
+    }
 
     return ($generation === '') ? '1' : $generation;
 }
