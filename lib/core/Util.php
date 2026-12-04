@@ -647,7 +647,7 @@ class Util
             return $data;
         }
 
-        $data = trim($data);
+        $data = trim($data, " \t\n\r\0\x0B");
 
         // Is it the serialized NULL value?
         if ($data === 'N;') {
@@ -699,7 +699,7 @@ class Util
             return false;
         }
 
-        $data = trim($data);
+        $data = trim($data, " \t\n\r\0\x0B");
 
         // Is it the serialized NULL value?
         if ($data === 'N;') {
@@ -922,7 +922,7 @@ class Util
 
         foreach ($keys as $key) {
             $strip = 'HTTP_URL_STRIP_' . strtoupper($key);
-            if ($flags & constant('utilphp\\util::' . $strip)) {
+            if ($flags & constant(self::class . '::' . $strip)) {
                 unset($url[$key]);
             }
         }
@@ -1315,7 +1315,7 @@ class Util
             $text = self::number_to_word($text[0]) . ' ' . $text[1];
         }
 
-        return trim($text) . $suffix;
+        return trim($text, " \t\n\r\0\x0B") . $suffix;
     }
 
     /**
@@ -2018,7 +2018,7 @@ class Util
             return $string;
         }
 
-        return rtrim(mb_substr($string, 0, $limit, 'UTF-8')) . $append;
+        return rtrim(mb_substr($string, 0, $limit, 'UTF-8'), " \t\n\r\0\x0B") . $append;
     }
 
     /**
@@ -2037,7 +2037,7 @@ class Util
             return $string;
         }
 
-        return rtrim($matches[0]) . $append;
+        return rtrim($matches[0], " \t\n\r\0\x0B") . $append;
     }
 
     /**
