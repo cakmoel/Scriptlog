@@ -198,6 +198,7 @@ function check_table()
         is_table_exists('tbl_user_token') &&
         is_table_exists('tbl_login_attempt') &&
         is_table_exists('tbl_api_keys') &&
+        is_table_exists('tbl_api_idempotency') &&
         is_table_exists('tbl_posts') &&
         is_table_exists('tbl_topics') &&
         is_table_exists('tbl_post_topic') &&
