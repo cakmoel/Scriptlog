@@ -899,14 +899,17 @@ class PostService
     }
 
     /**
-     * Get topics for a post.
+     * Get active topics for a post.
+     *
+     * Public API reads must not expose hidden categories, so this delegates to
+     * the same active-only lookup used by the frontend themes.
      *
      * @param int $postId
      * @return array
      */
     public function getPostTopicsApi($postId)
     {
-        return $this->postDao->findTopicsByPostId($postId);
+        return $this->postDao->findActiveTopicsByPostId((int)$postId);
     }
 
     /**
