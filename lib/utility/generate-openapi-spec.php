@@ -15,6 +15,14 @@ defined('SCRIPTLOG') || die("Direct access not permitted");
  *
  */
 
+/**
+ * Serve the OpenAPI specification with runtime-specific URLs substituted.
+ *
+ * The on-disk openapi.json remains the contract source: reusable parameters
+ * and responses are passed through unchanged.
+ *
+ * @return void
+ */
 function generate_openapi_spec(): void
 {
     $specFile = __DIR__ . '/../../openapi.json';
