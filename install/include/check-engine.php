@@ -52,19 +52,27 @@ function check_mysql_version($link, $min)
  *
  * Checking Operating System
  *
+ * @return array{Operating_system: string}
  */
 function check_os()
 {
     $os = new Os();
+    $name = $os->getName();
 
-    if (
-        ($os->getName() === Os::LINUX) || ($os->getName() === Os::FREEBSD) ||
-        ($os->getName() === Os::NETBSD) || ($os->getName() === Os::OPENBSD) ||
-        ($os->getName() === Os::OPENSOLARIS) || ($os->getName() === Os::CHROME_OS) ||
-        ($os->getName() === Os::WINDOWS) || ($os->getName() === Os::OSX)
-    ) {
-        return array("Operating_system" => $os->getName());
+    // BrowserDetector returns null when it cannot classify the user agent
+    // (curl, bots, some hosts). Callers embed the value in generated config
+    // files, so always hand back a usable name instead of null - passing null
+    // to addslashes()/str_replace() is deprecated as of PHP 8.1 and produced
+    // notices during installation on those hosts.
+    if (!is_string($name) || $name === '') {
+        $name = defined('PHP_OS_FAMILY') ? PHP_OS_FAMILY : PHP_OS;
     }
+
+    if (!is_string($name) || $name === '') {
+        $name = 'Unknown';
+    }
+
+    return array("Operating_system" => $name);
 }
 
 /**
