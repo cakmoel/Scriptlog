@@ -67,7 +67,7 @@ function install_footer($stylePath)
     ?>
     <footer class="my-5 pt-5 text-muted text-center text-small" role="contentinfo">
         <div class="container border-top pt-4">
-            <p class="mb-1">&copy; 
+            <p class="mb-1">&copy;
                 <?php
                     $starYear = 2018;
                 $thisYear = date("Y");
