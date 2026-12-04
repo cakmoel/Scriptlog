@@ -1,6 +1,6 @@
 # Database Schema Guide
 
-**Version:** 1.14.1 | **Last Updated:** December 2026
+**Version:** 1.14.2 | **Last Updated:** December 2026
 
 This guide documents every table in the Scriptlog database. It is written for developers of all levels, from beginners setting up their first installation to senior developers extending the schema.
 
