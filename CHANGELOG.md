@@ -8,12 +8,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## Quick Links
 
-- [Latest Release](#1140---2026-12-04)
+- [Latest Release](#1141---2026-12-04)
 - [All Releases](#releases)
 
 ---
 
 ## Releases
+
+## [1.14.1] - 2026-12-04
+
+### Fixed
+- **Page cache resilience**: `page_cache_generation()` now falls back to the default generation when the settings store is unavailable, so cache key derivation never fails in degraded or database-less environments.
+- **Test isolation**: the unit suite no longer needs a database connection to derive page cache keys, restoring green CI runs without MySQL.
+
+### Notes
+Patch release for v1.14.0. No schema or API changes.
+
+### Codename
+**Maleo Senkawor** (retained)
+
+### Comparison
+- **Previous release**: v1.14.0
+- **Full comparison**: `v1.14.0...v1.14.1`
+
+---
 
 ## [1.14.0] - 2026-12-04
 
@@ -1393,6 +1411,7 @@ This patch addresses security vulnerabilities detected by Dependabot and removes
 
 | Version | Date | Status |
 |---------|------|--------|
+| 1.14.1 | 2026-12-04 | Stable |
 | 1.14.0 | 2026-12-04 | Stable |
 | 1.13.1 | 2026-11-20 | Stable |
 | 1.13.0 | 2026-11-20 | Stable |
