@@ -17,6 +17,7 @@ defined('SCRIPTLOG') || die("Direct access not permitted");
 
 use Scriptlog\Core\FormValidator;
 use Scriptlog\Core\Sanitize;
+use Scriptlog\Dao\ConfigurationDao;
 use Scriptlog\Dao\ThemeDao;
 use Scriptlog\Service\ThemeLicenseService;
 
@@ -84,19 +85,43 @@ final class ThemeService
     /** @var ThemeLicenseService|null License validation client for premium themes */
     private $licenseService;
 
+    /** @var CacheVersionInterface Cache generation invalidator */
+    private $cacheVersion;
+
     /**
      * Constructor
      *
      * @param ThemeDao $themeDao
      * @param FormValidator $validator
      * @param Sanitize $sanitize
+     * @param CacheVersionInterface|null $cacheVersion Injected cache invalidator
      */
-    public function __construct(ThemeDao $themeDao, FormValidator $validator, Sanitize $sanitize)
-    {
+    public function __construct(
+        ThemeDao $themeDao,
+        FormValidator $validator,
+        Sanitize $sanitize,
+        ?CacheVersionInterface $cacheVersion = null
+    ) {
         $this->themeDao = $themeDao;
         $this->validator = $validator;
         $this->sanitize = $sanitize;
         $this->licenseService = (class_exists('ThemeLicenseService')) ? new ThemeLicenseService() : null;
+        $this->cacheVersion = $cacheVersion ?? new CacheVersionService(new ConfigurationDao());
+    }
+
+    /**
+     * Run a theme status change atomically with a cache generation bump.
+     *
+     * Both operations use the shared Db connection, so the new theme state and
+     * the new cache namespace commit together. A failure in either operation
+     * rolls back both, preventing stale HTML under a mismatched key.
+     *
+     * @param callable $work Theme status writes to run after the bump
+     * @return bool True when both the bump and the theme writes committed
+     */
+    private function runWithCacheGeneration(callable $work): bool
+    {
+        return $this->cacheVersion->bumpWithin($work) !== false;
     }
 
     /**
@@ -235,7 +260,12 @@ final class ThemeService
     public function activateInstalledTheme()
     {
         $this->validator->sanitize($this->theme_id, 'int');
-        return $this->themeDao->activateTheme($this->theme_id, $this->sanitize);
+
+        return $this->runWithCacheGeneration(function () {
+            $result = $this->themeDao->activateTheme($this->theme_id, $this->sanitize);
+
+            return $result !== false;
+        });
     }
 
     /**
@@ -270,14 +300,22 @@ final class ThemeService
 
         // Free themes do not require a license key
         if ($themeType !== 'premium') {
-            $this->themeDao->saveLicense($this->theme_id, [
-                'license_key' => null,
-                'license_status' => null,
-                'license_expires_at' => null,
-                'theme_type' => 'free',
-            ]);
-            $this->themeDao->activateTheme($this->theme_id, $this->sanitize);
-            return ['success' => true, 'message' => 'Theme activated.'];
+            $activated = $this->runWithCacheGeneration(function () {
+                $this->themeDao->saveLicense($this->theme_id, [
+                    'license_key' => null,
+                    'license_status' => null,
+                    'license_expires_at' => null,
+                    'theme_type' => 'free',
+                ]);
+
+                $result = $this->themeDao->activateTheme($this->theme_id, $this->sanitize);
+
+                return $result !== false;
+            });
+
+            return $activated
+                ? ['success' => true, 'message' => 'Theme activated.']
+                : ['success' => false, 'message' => 'Unable to activate theme.'];
         }
 
         // Premium themes require a license key
@@ -322,13 +360,6 @@ final class ThemeService
             $expiresAt = $activationData['expires_at'];
         }
 
-        $this->themeDao->saveLicense($this->theme_id, [
-            'license_key' => (string)$licenseKey,
-            'license_status' => 'active',
-            'license_expires_at' => $expiresAt,
-            'theme_type' => 'premium',
-        ]);
-
         // Record the activation in tbl_theme_licenses
         $remoteLicenseId = null;
         if (isset($activationData['data']['attributes']['license_id'])) {
@@ -339,18 +370,31 @@ final class ThemeService
             $remoteLicenseId = (int)$activationData['license_id'];
         }
 
-        $this->themeDao->insertThemeLicense([
-            'theme_id' => $this->theme_id,
-            'license_key' => (string)$licenseKey,
-            'license_status' => 'active',
-            'domain' => $domain,
-            'remote_license_id' => $remoteLicenseId,
-            'expires_at' => $expiresAt,
-        ]);
+        $activated = $this->runWithCacheGeneration(function () use ($licenseKey, $expiresAt, $domain, $remoteLicenseId) {
+            $this->themeDao->saveLicense($this->theme_id, [
+                'license_key' => (string)$licenseKey,
+                'license_status' => 'active',
+                'license_expires_at' => $expiresAt,
+                'theme_type' => 'premium',
+            ]);
 
-        $this->themeDao->activateTheme($this->theme_id, $this->sanitize);
+            $this->themeDao->insertThemeLicense([
+                'theme_id' => $this->theme_id,
+                'license_key' => (string)$licenseKey,
+                'license_status' => 'active',
+                'domain' => $domain,
+                'remote_license_id' => $remoteLicenseId,
+                'expires_at' => $expiresAt,
+            ]);
 
-        return ['success' => true, 'message' => 'Premium theme activated with a valid license.'];
+            $result = $this->themeDao->activateTheme($this->theme_id, $this->sanitize);
+
+            return $result !== false;
+        });
+
+        return $activated
+            ? ['success' => true, 'message' => 'Premium theme activated with a valid license.']
+            : ['success' => false, 'message' => 'Unable to activate theme.'];
     }
 
     /**
@@ -367,7 +411,11 @@ final class ThemeService
         // but never block the local (DB) deactivation on network/server failure.
         $this->deactivateThemeLicense($theme);
 
-        return $this->themeDao->deactivateTheme($this->theme_id, $this->sanitize);
+        return $this->runWithCacheGeneration(function () {
+            $result = $this->themeDao->deactivateTheme($this->theme_id, $this->sanitize);
+
+            return $result !== false;
+        });
     }
 
     /**
