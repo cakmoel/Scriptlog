@@ -152,12 +152,20 @@ final class SearchController
                 break;
         }
 
+        // SearchFinder strips FULLTEXT operators and angle brackets from the
+        // keyword before querying. Render that sanitized value rather than the
+        // raw request input so the search field cannot reflect HTML payloads.
+        $displayKeyword = $keyword;
+        if (is_array($results) && isset($results['keyword']) && is_string($results['keyword'])) {
+            $displayKeyword = $results['keyword'];
+        }
+
         $items = [];
-        $pagination = ['page' => $page, 'perPage' => $this->perPage, 'totalPages' => 0, 'totalRows' => 0, 'keyword' => $keyword, 'html' => ''];
+        $pagination = ['page' => $page, 'perPage' => $this->perPage, 'totalPages' => 0, 'totalRows' => 0, 'keyword' => $displayKeyword, 'html' => ''];
         if (is_array($results)) {
             if (!isset($results['error'])) {
                 $items = $results;
-                $pagination = $this->buildPagination($results, $keyword);
+                $pagination = $this->buildPagination($results, $displayKeyword);
             } else {
                 error_log('Search error [code: ' . md5($results['error']) . ']: ' . substr($results['error'], 0, 200));
                 $items = $results;
@@ -167,11 +175,11 @@ final class SearchController
         }
 
         if (is_htmx_request()) {
-            render_htmx_fragment('search-results', array_merge($items, ['pagination' => $pagination, 'keyword' => $keyword]));
+            render_htmx_fragment('search-results', array_merge($items, ['pagination' => $pagination, 'keyword' => $displayKeyword]));
             return;
         }
 
-        $this->renderFullSearch($items, $keyword, $pagination);
+        $this->renderFullSearch($items, $displayKeyword, $pagination);
     }
 
     /**
