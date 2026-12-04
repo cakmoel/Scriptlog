@@ -103,7 +103,7 @@ final class ArchivesApiController extends ApiController
                 'total_years' => count($archives)
             ], 200, null, $hateoasLinks);
         } catch (\Throwable $e) {
-            ApiResponse::error('Failed to fetch archives: ' . $e->getMessage(), 500, 'FETCH_ERROR');
+            ApiResponse::serverError('Failed to fetch archives', 'FETCH_ERROR', $e, __METHOD__);
         }
     }
 
@@ -165,7 +165,7 @@ final class ArchivesApiController extends ApiController
 
             ApiResponse::paginated($response, $pagination['page'], $pagination['per_page'], $total, $hateoasLinks);
         } catch (\Throwable $e) {
-            ApiResponse::error('Failed to fetch year archives: ' . $e->getMessage(), 500, 'FETCH_ERROR');
+            ApiResponse::serverError('Failed to fetch year archives', 'FETCH_ERROR', $e, __METHOD__);
         }
     }
 
@@ -236,7 +236,7 @@ final class ArchivesApiController extends ApiController
 
             ApiResponse::paginated($response, $pagination['page'], $pagination['per_page'], $total, $hateoasLinks);
         } catch (\Throwable $e) {
-            ApiResponse::error('Failed to fetch month archives: ' . $e->getMessage(), 500, 'FETCH_ERROR');
+            ApiResponse::serverError('Failed to fetch month archives', 'FETCH_ERROR', $e, __METHOD__);
         }
     }
 
