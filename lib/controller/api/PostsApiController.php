@@ -25,6 +25,7 @@ use Scriptlog\Core\FormValidator;
 use Scriptlog\Core\Sanitize;
 use Scriptlog\Dao\CommentDao;
 use Scriptlog\Dao\MediaDao;
+use Scriptlog\Dao\ApiIdempotencyDao;
 use Scriptlog\Dao\PostDao;
 use Scriptlog\Dao\TopicDao;
 use Scriptlog\Dto\Api\CommentApiDto;
@@ -145,8 +146,9 @@ final class PostsApiController extends ApiController
             // Transform posts for API response
             $transformedPosts = PostApiDto::transformCollection($posts, $this->getAppUrl());
 
-            // Generate ETag from post count and page for cache validation
-            $etag = md5($total . '_' . $pagination['page'] . '_' . $pagination['per_page']);
+            // Include sorting in the validator so cached bodies are not reused
+            // for a different sort order.
+            $etag = $this->listEtag($total, $pagination, $sorting);
             ApiResponse::withEtag($etag);
 
             // Check conditional request
@@ -161,7 +163,7 @@ final class PostsApiController extends ApiController
             // Return paginated response with HATEOAS links
             ApiResponse::paginated($transformedPosts, $pagination['page'], $pagination['per_page'], $total, $hateoasLinks);
         } catch (\Throwable $e) {
-            ApiResponse::error('Failed to fetch posts: ' . $e->getMessage(), 500, 'FETCH_ERROR');
+            ApiResponse::serverError('Failed to fetch posts', 'FETCH_ERROR', $e, __METHOD__);
         }
     }
 
@@ -222,7 +224,7 @@ final class PostsApiController extends ApiController
 
             ApiResponse::success($transformedPost, 200, null, $hateoasLinks);
         } catch (\Throwable $e) {
-            ApiResponse::error('Failed to fetch post: ' . $e->getMessage(), 500, 'FETCH_ERROR');
+            ApiResponse::serverError('Failed to fetch post', 'FETCH_ERROR', $e, __METHOD__);
         }
     }
 
@@ -274,7 +276,7 @@ final class PostsApiController extends ApiController
 
             ApiResponse::paginated($transformedComments, $pagination['page'], $pagination['per_page'], $total, $hateoasLinks);
         } catch (\Throwable $e) {
-            ApiResponse::error('Failed to fetch comments: ' . $e->getMessage(), 500, 'FETCH_ERROR');
+            ApiResponse::serverError('Failed to fetch comments', 'FETCH_ERROR', $e, __METHOD__);
         }
     }
 
@@ -306,6 +308,26 @@ final class PostsApiController extends ApiController
             return;
         }
 
+        // Idempotency-Key: replay the original create outcome on safe retries,
+        // or reject the retry when the payload differs from the stored one.
+        $idempotencyKey = $this->getIdempotencyKey();
+
+        if ($idempotencyKey !== null) {
+            $createFingerprint = ApiIdempotencyDao::computeFingerprint($this->method, $this->requestData);
+            $storedCreateRecord = $this->findIdempotencyRecord($idempotencyKey);
+            $action = $this->evaluateIdempotency($storedCreateRecord, $createFingerprint);
+
+            if ($action === 'replay') {
+                $this->replayIdempotentCreate($storedCreateRecord, $this->getAppUrl() . '/api/v1/posts/' . (int)$storedCreateRecord['resource_id']);
+                return;
+            }
+
+            if ($action === 'conflict') {
+                ApiResponse::conflict('Idempotency-Key was already used with a different request payload');
+                return;
+            }
+        }
+
         try {
             $slug = $this->generateSlug($this->requestData['post_title']);
             $userId = ApiAuth::getUserId();
@@ -331,10 +353,19 @@ final class PostsApiController extends ApiController
             }
 
             $createdPost = $this->postService->getPostByIdApi($postId);
+            $createdPayload = PostApiDto::transform($createdPost, $this->getAppUrl());
 
-            ApiResponse::created(PostApiDto::transform($createdPost, $this->getAppUrl()), 'Post created successfully', $this->hateoas->postLinks($postId, $slug), $this->getAppUrl() . '/api/v1/posts/' . $postId);
+            // Persist the create outcome so safe retries can replay it.
+            if ($idempotencyKey !== null) {
+                $createFingerprint = ApiIdempotencyDao::computeFingerprint($this->method, $this->requestData);
+                $idempotencyDao = $this->getIdempotencyDao();
+                $idempotencyRecordId = $idempotencyDao->createIdempotencyRecord($this->getIdempotencyUserId(), $idempotencyKey, $createFingerprint);
+                $idempotencyDao->updateIdempotencyOutcome($idempotencyRecordId, ApiResponse::HTTP_CREATED, json_encode($createdPayload), $postId);
+            }
+
+            ApiResponse::created($createdPayload, 'Post created successfully', $this->hateoas->postLinks($postId, $slug), $this->getAppUrl() . '/api/v1/posts/' . $postId);
         } catch (\Throwable $e) {
-            ApiResponse::error('Failed to create post: ' . $e->getMessage(), 500, 'CREATE_ERROR');
+            ApiResponse::serverError('Failed to create post', 'CREATE_ERROR', $e, __METHOD__);
         }
     }
 
@@ -413,9 +444,17 @@ final class PostsApiController extends ApiController
 
             $updatedPost = $this->postService->getPostByIdApi($postId);
 
-            ApiResponse::success(PostApiDto::transform($updatedPost, $this->getAppUrl()), 200, 'Post updated successfully');
+            $updatedPostId = (int)$updatedPost['ID'];
+            $updatedSlug = (string)($updatedPost['post_slug'] ?? '');
+
+            ApiResponse::success(
+                PostApiDto::transform($updatedPost, $this->getAppUrl()),
+                200,
+                'Post updated successfully',
+                $this->hateoas->postLinks($updatedPostId, $updatedSlug)
+            );
         } catch (\Throwable $e) {
-            ApiResponse::error('Failed to update post: ' . $e->getMessage(), 500, 'UPDATE_ERROR');
+            ApiResponse::serverError('Failed to update post', 'UPDATE_ERROR', $e, __METHOD__);
         }
     }
 
@@ -445,6 +484,25 @@ final class PostsApiController extends ApiController
             return;
         }
 
+        // Idempotency-Key: replay a previously applied delete outcome on safe retries.
+        $idempotencyKey = $this->getIdempotencyKey();
+        $createFingerprint = ApiIdempotencyDao::computeFingerprint($this->method, ['id' => $postId]);
+
+        if ($idempotencyKey !== null) {
+            $storedCreateRecord = $this->findIdempotencyRecord($idempotencyKey);
+            $action = $this->evaluateIdempotency($storedCreateRecord, $createFingerprint);
+
+            if ($action === 'replay') {
+                $this->replayIdempotentDelete($storedCreateRecord);
+                return;
+            }
+
+            if ($action === 'conflict') {
+                ApiResponse::conflict('Idempotency-Key was already used with a different request payload');
+                return;
+            }
+        }
+
         try {
             $post = $this->postService->getPostByIdApi($postId);
 
@@ -455,9 +513,16 @@ final class PostsApiController extends ApiController
 
             $this->postService->removePostApi($postId);
 
+            // Persist the delete outcome so safe retries can replay it.
+            if ($idempotencyKey !== null) {
+                $idempotencyDao = $this->getIdempotencyDao();
+                $idempotencyRecordId = $idempotencyDao->createIdempotencyRecord($this->getIdempotencyUserId(), $idempotencyKey, $createFingerprint);
+                $idempotencyDao->updateIdempotencyOutcome($idempotencyRecordId, ApiResponse::HTTP_NO_CONTENT, json_encode(['id' => $postId]), $postId);
+            }
+
             ApiResponse::noContent();
         } catch (\Throwable $e) {
-            ApiResponse::error('Failed to delete post: ' . $e->getMessage(), 500, 'DELETE_ERROR');
+            ApiResponse::serverError('Failed to delete post', 'DELETE_ERROR', $e, __METHOD__);
         }
     }
 
@@ -471,7 +536,7 @@ final class PostsApiController extends ApiController
      */
     private function generateSlug($title)
     {
-        $slug = strtolower(trim(preg_replace('/[^a-zA-Z0-9-]+/', '-', $title)));
+        $slug = strtolower(trim(preg_replace('/[^a-zA-Z0-9-]+/', '-', $title), " \n\r\t\v\x00"));
         return preg_replace('/-+/', '-', $slug);
     }
 }
