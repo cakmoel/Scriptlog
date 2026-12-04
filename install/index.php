@@ -250,7 +250,7 @@ install_header($current_path);
             <form method="post" action="<?= $installation_path; ?>" class="needs-validation" id="installForm" novalidate>
                 <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token']; ?>">
                 <input type="hidden" id="install_step_reached" value="<?= $_SESSION['install_step_reached']; ?>">
-                
+
                 <!-- Step 1: Requirements Dashboard -->
                 <div class="install-step" id="step-1">
                     <div class="card border-0 shadow-sm">
@@ -274,7 +274,7 @@ install_header($current_path);
                                     <?= check_dir_file(); ?>
                                 </div>
                             </div>
-                            
+
                             <div class="alert alert-info mt-4 border-0" style="background: rgba(0, 0, 128, 0.05); color: var(--primary);">
                                 <small><i class="fa fa-info-circle mr-2"></i> If any item above is marked in red, please fix it before proceeding to ensure a stable installation.</small>
                             </div>
@@ -421,7 +421,7 @@ install_header($current_path);
                                     <input type="password" class="form-control form-control-lg" name="user_pass2" id="pass2" placeholder="••••••••" required>
                                 </div>
                             </div>
-                            
+
                             <div class="alert alert-info py-3 mb-4 rounded-lg d-flex align-items-center" style="background: var(--info-bg); color: var(--info-color); border: 1px solid var(--info-border);">
                                 <i class="fa fa-shield mr-3 fa-lg" style="color: var(--info-icon);"></i>
                                 <small><strong>Password Tip:</strong> Strong passwords improve your site security. Aim for 8+ characters with a mix of letters, numbers, and special characters.</small>
@@ -470,7 +470,7 @@ function goToStep(step) {
     // Client-side Gatekeeper: Prevent skipping steps
     const reachedInput = document.getElementById('install_step_reached');
     let reached = parseInt(reachedInput.value);
-    
+
     if (step > reached + 1) {
         alert("Please complete the previous steps first.");
         return;
@@ -483,7 +483,7 @@ function goToStep(step) {
         target.classList.remove('d-none');
         target.classList.add('fade-in');
     }
-    
+
     // Update progress state if moving forward (but Step 3 requires AJAX validation separately)
     if (step > reached && step < 4) {
         reachedInput.value = step;
@@ -497,19 +497,19 @@ function goToStep(step) {
         if(i === step) marker.classList.add('active');
         if(i > reached + 1) marker.classList.add('blocked');
     }
-    
+
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 async function validateDatabaseStep() {
     const btn = document.getElementById('btn-validate-db');
     const originalText = btn.innerHTML;
-    
+
     // Hard Error: Check if fields are empty before AJAX
     const host = document.getElementById('databaseHost').value.trim();
     const name = document.getElementById('databaseName').value.trim();
     const user = document.getElementById('databaseUser').value.trim();
-    
+
     if (!host || !name || !user) {
         alert("Hard Error: Database Host, Name, and Username are required.");
         return;
