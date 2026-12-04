@@ -55,17 +55,17 @@ function get_table_definitions($prefix = '')
   post_modified datetime DEFAULT NULL,
   post_title tinytext NOT NULL,
   post_slug VARCHAR(255) NOT NULL,
-  post_content longtext NOT NULL,    
+  post_content longtext NOT NULL,
   post_summary mediumtext DEFAULT NULL,
   post_keyword text DEFAULT NULL,
   post_status varchar(20) NOT NULL DEFAULT 'publish',
   post_visibility varchar(20) NOT NULL DEFAULT 'public',
   post_password varchar(255) DEFAULT NULL,
-  post_tags text DEFAULT NULL, 
+  post_tags text DEFAULT NULL,
   post_headlines INT(5) NOT NULL DEFAULT '0',
-  post_sticky INT(5) NOT NULL DEFAULT '0',   
+  post_sticky INT(5) NOT NULL DEFAULT '0',
   post_type varchar(120) NOT NULL DEFAULT 'blog',
-  post_locale VARCHAR(10) NOT NULL DEFAULT 'en',   
+  post_locale VARCHAR(10) NOT NULL DEFAULT 'en',
   comment_status varchar(20) NOT NULL DEFAULT 'open',
   passphrase varchar(255) DEFAULT NULL,
   PRIMARY KEY (ID),
@@ -79,23 +79,23 @@ function get_table_definitions($prefix = '')
   FULLTEXT KEY (post_tags, post_title, post_content)
   )Engine=InnoDB DEFAULT CHARSET=utf8mb4";
 
-    $tblMedia = "CREATE TABLE IF NOT EXISTS {$prefix}tbl_media (    
-  ID BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,   
-  media_filename VARCHAR(200) DEFAULT NULL,    
-  media_caption VARCHAR(200) DEFAULT NULL,    
-  media_type VARCHAR(90) NOT NULL,    
-  media_target VARCHAR(20) NOT NULL DEFAULT 'blog',    
-  media_user VARCHAR(20) NOT NULL,    
-  media_access VARCHAR(10) NOT NULL DEFAULT 'public',    
+    $tblMedia = "CREATE TABLE IF NOT EXISTS {$prefix}tbl_media (
+  ID BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  media_filename VARCHAR(200) DEFAULT NULL,
+  media_caption VARCHAR(200) DEFAULT NULL,
+  media_type VARCHAR(90) NOT NULL,
+  media_target VARCHAR(20) NOT NULL DEFAULT 'blog',
+  media_user VARCHAR(20) NOT NULL,
+  media_access VARCHAR(10) NOT NULL DEFAULT 'public',
   media_status INT(11) NOT NULL DEFAULT '0',
   PRIMARY KEY (ID)
   )Engine=InnoDB DEFAULT CHARSET=utf8mb4";
 
     $tblMediaMeta = "CREATE TABLE IF NOT EXISTS {$prefix}tbl_mediameta (
-  ID BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,    
-  media_id BIGINT(20) UNSIGNED NOT NULL DEFAULT '0', 
-  meta_key VARCHAR(255) NOT NULL,    
-  meta_value LONGTEXT DEFAULT NULL,    
+  ID BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  media_id BIGINT(20) UNSIGNED NOT NULL DEFAULT '0',
+  meta_key VARCHAR(255) NOT NULL,
+  meta_value LONGTEXT DEFAULT NULL,
   PRIMARY KEY (ID),
   KEY media_id(media_id),
   KEY meta_key(meta_key(191))
@@ -114,9 +114,9 @@ function get_table_definitions($prefix = '')
   )Engine=InnoDB DEFAULT CHARSET=utf8mb4";
 
     $tblTopic = "CREATE TABLE IF NOT EXISTS {$prefix}tbl_topics (
-  ID BIGINT(20) unsigned NOT NULL auto_increment,  
-  topic_title varchar(255) NOT NULL,    
-  topic_slug varchar(255) NOT NULL,    
+  ID BIGINT(20) unsigned NOT NULL auto_increment,
+  topic_title varchar(255) NOT NULL,
+  topic_slug varchar(255) NOT NULL,
   topic_status enum('Y','N') NOT NULL DEFAULT 'Y',
   topic_locale VARCHAR(10) NOT NULL DEFAULT 'en',
   PRIMARY KEY (ID),
@@ -124,8 +124,8 @@ function get_table_definitions($prefix = '')
   KEY idx_topic_locale(topic_locale)
   )Engine=InnoDB DEFAULT CHARSET=utf8mb4";
 
-    $tblPostTopic = "CREATE TABLE IF NOT EXISTS {$prefix}tbl_post_topic ( 
-  post_id BIGINT(20) unsigned NOT NULL,    
+    $tblPostTopic = "CREATE TABLE IF NOT EXISTS {$prefix}tbl_post_topic (
+  post_id BIGINT(20) unsigned NOT NULL,
   topic_id BIGINT(20) unsigned NOT NULL,
   PRIMARY KEY(post_id, topic_id),
   KEY idx_post_topic_topic(topic_id)
@@ -327,6 +327,20 @@ function get_table_definitions($prefix = '')
     CONSTRAINT fk_api_keys_user FOREIGN KEY (user_id) REFERENCES {$prefix}tbl_users (ID) ON DELETE CASCADE
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
 
+    $tblApiIdempotency = "CREATE TABLE IF NOT EXISTS `{$prefix}tbl_api_idempotency` (
+        `id` BIGINT(20) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        `user_id` BIGINT(20) UNSIGNED NOT NULL,
+        `idempotency_key` VARCHAR(255) NOT NULL,
+        `request_fingerprint` VARCHAR(64) NOT NULL,
+        `response_code` SMALLINT UNSIGNED DEFAULT NULL,
+        `response_body` TEXT DEFAULT NULL,
+        `resource_id` BIGINT(20) UNSIGNED DEFAULT NULL,
+        `expires_at` DATETIME DEFAULT NULL,
+        `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX `idx_user_idempotency_key` (`user_id`, `idempotency_key`),
+        UNIQUE KEY `uk_user_idempotency_key` (`user_id`, `idempotency_key`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
+
     $saveAdmin    = "INSERT INTO {$prefix}tbl_users (user_login, user_email, user_pass, user_level, user_registered, `user_session`) VALUES (?, ?, ?, ?, ?, ?)";
     $saveSettings = "INSERT INTO {$prefix}tbl_settings (setting_name, setting_value) VALUES(?, ?)";
     $saveTheme   = "INSERT INTO {$prefix}tbl_themes (theme_title, theme_desc, theme_designer, theme_directory, theme_status) VALUES (?, ?, ?, ?, ?)";
@@ -336,7 +350,7 @@ function get_table_definitions($prefix = '')
 
     $insertLangSettings = "INSERT INTO {$prefix}tbl_settings (setting_name, setting_value) VALUES ('lang_default', 'en'), ('lang_available', 'en,ar,zh,fr,ru,es,id'), ('lang_auto_detect', '1'), ('lang_prefix_required', '1')";
 
-    $insertCacheSettings = "INSERT INTO {$prefix}tbl_settings (setting_name, setting_value) VALUES ('cache_enabled', '0'), ('cache_lifetime', '3600')";
+    $insertCacheSettings = "INSERT INTO {$prefix}tbl_settings (setting_name, setting_value) VALUES ('cache_enabled', '0'), ('cache_lifetime', '3600'), ('cache_generation', '1')";
 
     $alterPostLocale = "ALTER TABLE {$prefix}tbl_posts ADD COLUMN post_locale VARCHAR(10) NOT NULL DEFAULT 'en' AFTER post_type, ADD INDEX idx_post_locale (post_locale)";
 
@@ -378,5 +392,6 @@ function get_table_definitions($prefix = '')
       'alterMenuLocale' => $alterMenuLocale,
       'tblApiKeys' => $tblApiKeys,
       'tblPrivacyPolicy' => $tblPrivacyPolicy,
+      'tblApiIdempotency' => $tblApiIdempotency,
     ];
 }
