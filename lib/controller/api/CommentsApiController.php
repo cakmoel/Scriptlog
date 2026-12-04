@@ -26,6 +26,7 @@ use Scriptlog\Core\ApiResponse;
 use Scriptlog\Core\FormValidator;
 use Scriptlog\Core\Sanitize;
 use Scriptlog\Dao\CommentDao;
+use Scriptlog\Dao\ApiIdempotencyDao;
 use Scriptlog\Dto\Api\CommentApiDto;
 use Scriptlog\Service\CommentService;
 
@@ -104,6 +105,16 @@ final class CommentsApiController extends ApiController
             // Transform comments
             $transformedComments = CommentApiDto::transformCollection($comments, $this->getAppUrl());
 
+            // Include sorting and the post filter in the validator so a cached
+            // representation is never reused for a different query.
+            $etag = $this->listEtag($total, $pagination, $sorting, [$postIdFilter]);
+            ApiResponse::withEtag($etag);
+
+            if (ApiResponse::checkEtagMatch($etag)) {
+                ApiResponse::notModified();
+                return;
+            }
+
             // Generate HATEOAS pagination links
             $hateoasLinks = $this->hateoas->paginationLinks('comments', $pagination['page'], $pagination['per_page'], $total);
 
@@ -118,7 +129,7 @@ final class CommentsApiController extends ApiController
 
             ApiResponse::paginated($transformedComments, $pagination['page'], $pagination['per_page'], $total, $hateoasLinks);
         } catch (\Throwable $e) {
-            ApiResponse::error('Failed to fetch comments: ' . $e->getMessage(), 500, 'FETCH_ERROR');
+            ApiResponse::serverError('Failed to fetch comments', 'FETCH_ERROR', $e, __METHOD__);
         }
     }
 
@@ -160,7 +171,7 @@ final class CommentsApiController extends ApiController
 
             ApiResponse::success($responseData, 200, null, $links);
         } catch (\Throwable $e) {
-            ApiResponse::error('Failed to fetch comment: ' . $e->getMessage(), 500, 'FETCH_ERROR');
+            ApiResponse::serverError('Failed to fetch comment', 'FETCH_ERROR', $e, __METHOD__);
         }
     }
 
@@ -193,6 +204,26 @@ final class CommentsApiController extends ApiController
         }
 
         try {
+            // Idempotency-Key: replay the original create outcome on safe retries,
+            // or reject the retry when the payload differs from the stored one.
+            $idempotencyKey = $this->getIdempotencyKey();
+
+            if ($idempotencyKey !== null) {
+                $createFingerprint = ApiIdempotencyDao::computeFingerprint($this->method, $this->requestData);
+                $storedCreateRecord = $this->findIdempotencyRecord($idempotencyKey);
+                $action = $this->evaluateIdempotency($storedCreateRecord, $createFingerprint);
+
+                if ($action === 'replay') {
+                    $this->replayIdempotentCreate($storedCreateRecord, $this->getAppUrl() . '/api/v1/comments/' . (int)$storedCreateRecord['resource_id']);
+                    return;
+                }
+
+                if ($action === 'conflict') {
+                    ApiResponse::conflict('Idempotency-Key was already used with a different request payload');
+                    return;
+                }
+            }
+
             $commentStatus = $this->commentService->checkPostAcceptsComments($postId);
 
             if ($commentStatus === null) {
@@ -227,15 +258,24 @@ final class CommentsApiController extends ApiController
             ]);
 
             $createdComment = $this->commentService->getCommentApi($commentId);
+            $createdCommentPayload = CommentApiDto::transform($createdComment, $this->getAppUrl());
+
+            // Persist the create outcome so safe retries can replay it.
+            if ($idempotencyKey !== null) {
+                $createFingerprint = ApiIdempotencyDao::computeFingerprint($this->method, $this->requestData);
+                $idempotencyDao = $this->getIdempotencyDao();
+                $idempotencyRecordId = $idempotencyDao->createIdempotencyRecord($this->getIdempotencyUserId(), $idempotencyKey, $createFingerprint);
+                $idempotencyDao->updateIdempotencyOutcome($idempotencyRecordId, ApiResponse::HTTP_CREATED, json_encode($createdCommentPayload), $commentId);
+            }
 
             ApiResponse::created(
-                CommentApiDto::transform($createdComment, $this->getAppUrl()),
+                $createdCommentPayload,
                 'Comment submitted successfully. It will be visible after moderation.',
                 $this->hateoas->commentLinks($commentId, $postId),
                 $this->getAppUrl() . '/api/v1/comments/' . $commentId
             );
         } catch (\Throwable $e) {
-            ApiResponse::error('Failed to create comment: ' . $e->getMessage(), 500, 'CREATE_ERROR');
+            ApiResponse::serverError('Failed to create comment', 'CREATE_ERROR', $e, __METHOD__);
         }
     }
 
@@ -298,9 +338,14 @@ final class CommentsApiController extends ApiController
 
             $updatedComment = $this->commentService->getCommentApi($commentId);
 
-            ApiResponse::success(CommentApiDto::transform($updatedComment, $this->getAppUrl()), 200, 'Comment updated successfully');
+            ApiResponse::success(
+                CommentApiDto::transform($updatedComment, $this->getAppUrl()),
+                200,
+                'Comment updated successfully',
+                $this->hateoas->commentLinks($commentId, (int)($updatedComment['comment_post_id'] ?? 0))
+            );
         } catch (\Throwable $e) {
-            ApiResponse::error('Failed to update comment: ' . $e->getMessage(), 500, 'UPDATE_ERROR');
+            ApiResponse::serverError('Failed to update comment', 'UPDATE_ERROR', $e, __METHOD__);
         }
     }
 
@@ -330,6 +375,25 @@ final class CommentsApiController extends ApiController
             return;
         }
 
+        // Idempotency-Key: replay a previously applied delete outcome on safe retries.
+        $idempotencyKey = $this->getIdempotencyKey();
+        $createFingerprint = ApiIdempotencyDao::computeFingerprint($this->method, ['id' => $commentId]);
+
+        if ($idempotencyKey !== null) {
+            $storedCreateRecord = $this->findIdempotencyRecord($idempotencyKey);
+            $action = $this->evaluateIdempotency($storedCreateRecord, $createFingerprint);
+
+            if ($action === 'replay') {
+                $this->replayIdempotentDelete($storedCreateRecord);
+                return;
+            }
+
+            if ($action === 'conflict') {
+                ApiResponse::conflict('Idempotency-Key was already used with a different request payload');
+                return;
+            }
+        }
+
         try {
             $existing = $this->commentService->getCommentApi($commentId);
 
@@ -340,9 +404,16 @@ final class CommentsApiController extends ApiController
 
             $this->commentService->removeCommentApi($commentId);
 
+            // Persist the delete outcome so safe retries can replay it.
+            if ($idempotencyKey !== null) {
+                $idempotencyDao = $this->getIdempotencyDao();
+                $idempotencyRecordId = $idempotencyDao->createIdempotencyRecord($this->getIdempotencyUserId(), $idempotencyKey, $createFingerprint);
+                $idempotencyDao->updateIdempotencyOutcome($idempotencyRecordId, ApiResponse::HTTP_NO_CONTENT, json_encode(['id' => $commentId]), $commentId);
+            }
+
             ApiResponse::noContent();
         } catch (\Throwable $e) {
-            ApiResponse::error('Failed to delete comment: ' . $e->getMessage(), 500, 'DELETE_ERROR');
+            ApiResponse::serverError('Failed to delete comment', 'DELETE_ERROR', $e, __METHOD__);
         }
     }
 
@@ -363,7 +434,7 @@ final class CommentsApiController extends ApiController
             if (isset($_SERVER[$key])) {
                 $ip = $_SERVER[$key];
                 if (strpos($ip, ',') !== false) {
-                    $ip = trim(explode(',', $ip)[0]);
+                    $ip = trim(explode(',', $ip)[0], " \n\r\t\v\x00");
                 }
                 if (filter_var($ip, FILTER_VALIDATE_IP)) {
                     return $ip;
