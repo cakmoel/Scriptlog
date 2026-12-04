@@ -370,4 +370,34 @@ class SearchControllerTest extends TestCase
         $this->assertSame([], $GLOBALS['search_results']['results']);
         unset($GLOBALS['search_results'], $GLOBALS['search_keyword'], $GLOBALS['search_pagination'], $GLOBALS['search_rate_limited']);
     }
+
+    public function testSearchRendersSanitizedKeyword(): void
+    {
+        $_GET = ['q' => '<img src=x onerror=alert(1)>'];
+
+        $finder = $this->getMockBuilder('Scriptlog\Core\SearchFinder')
+            ->onlyMethods(['searchAll'])
+            ->getMock();
+
+        $finder->expects($this->once())
+            ->method('searchAll')
+            ->willReturn([
+                'results' => [],
+                'totalRows' => 0,
+                'page' => 1,
+                'perPage' => 10,
+                'totalPages' => 0,
+                'keyword' => 'img src=x onerror=alert 1'
+            ]);
+
+        $renderer = $this->createMock('Scriptlog\Core\ThemeRendererInterface');
+        $controller = new Scriptlog\Controller\SearchController($renderer, $finder);
+        $controller->search();
+
+        $this->assertSame('img src=x onerror=alert 1', $GLOBALS['search_keyword']);
+        $this->assertSame('img src=x onerror=alert 1', $GLOBALS['search_pagination']['keyword']);
+        $this->assertStringNotContainsString('<', $GLOBALS['search_keyword']);
+        $this->assertStringNotContainsString('>', $GLOBALS['search_keyword']);
+        unset($GLOBALS['search_results'], $GLOBALS['search_keyword'], $GLOBALS['search_pagination'], $GLOBALS['search_rate_limited']);
+    }
 }
