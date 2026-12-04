@@ -52,6 +52,18 @@ class ApiResponse
     public const RATE_WINDOW = 60;
 
     /**
+     * Name of the Idempotency-Key request header accepted on mutating API
+     * operations (safe retry semantics).
+     */
+    public const IDEMPOTENCY_KEY_HEADER = 'Idempotency-Key';
+
+    /**
+     * Maximum accepted Idempotency-Key length in characters. Longer values
+     * are treated as absent so the key never reaches fingerprinting.
+     */
+    public const IDEMPOTENCY_MAX_KEY_LENGTH = 255;
+
+    /**
      * Default cache TTL for GET responses (seconds)
      */
     public const CACHE_TTL = 300;
@@ -347,6 +359,67 @@ class ApiResponse
     }
 
     /**
+     * Send a 500 response with a fixed client message and server-side exception log.
+     *
+     * Exception details never enter the response body. They are recorded through
+     * error_log() so operators retain the diagnostic information needed to debug
+     * the failure.
+     *
+     * @param string $clientMessage Generic message safe to return to clients
+     * @param string|null $errorCode Machine-readable error code
+     * @param \Throwable|null $exception Exception to log, if available
+     * @param string|null $context Controller/action context for the log entry
+     * @return void
+     */
+    public static function serverError(
+        $clientMessage = 'An internal error occurred',
+        $errorCode = 'INTERNAL_SERVER_ERROR',
+        ?\Throwable $exception = null,
+        $context = null
+    ) {
+        if ($exception !== null) {
+            self::logException($exception, $errorCode, $context);
+        }
+
+        self::error($clientMessage, self::HTTP_INTERNAL_SERVER_ERROR, $errorCode);
+    }
+
+    /**
+     * Write API exception details to the server error log.
+     *
+     * @param \Throwable $exception Exception to record
+     * @param string|null $errorCode Machine-readable error code
+     * @param string|null $context Controller/action context
+     * @return void
+     */
+    public static function logException(\Throwable $exception, $errorCode = null, $context = null)
+    {
+        $details = [
+            'api_error' => $errorCode === null ? 'INTERNAL_SERVER_ERROR' : $errorCode,
+            'context' => $context === null ? 'unknown' : $context,
+            'exception' => get_class($exception),
+            'code' => $exception->getCode(),
+            'message' => $exception->getMessage(),
+            'file' => $exception->getFile(),
+            'line' => $exception->getLine(),
+            'trace' => $exception->getTraceAsString()
+        ];
+
+        $encoded = json_encode($details, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+        if ($encoded === false) {
+            $encoded = sprintf(
+                '%s in %s:%d',
+                $exception->getMessage(),
+                $exception->getFile(),
+                $exception->getLine()
+            );
+        }
+
+        error_log('[API] ' . $encoded);
+    }
+
+    /**
      * Send a 400 Bad Request error
      *
      * @param string $message Error message
@@ -616,7 +689,7 @@ class ApiResponse
     {
         header('Access-Control-Allow-Origin: ' . $origin);
         header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, PATCH, OPTIONS');
-        header('Access-Control-Allow-Headers: Content-Type, Authorization, X-API-Key, X-Requested-With, If-None-Match, If-Modified-Since');
+        header('Access-Control-Allow-Headers: Content-Type, Authorization, X-API-Key, X-Requested-With, Idempotency-Key, If-None-Match, If-Modified-Since');
         header('Access-Control-Max-Age: 3600');
         header('Access-Control-Expose-Headers: X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, ETag, Last-Modified, Location');
     }
