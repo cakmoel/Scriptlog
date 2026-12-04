@@ -12,7 +12,31 @@ defined('SCRIPTLOG') || die("Direct access not permitted");
  */
 
 /**
+ * Get the current full-page cache generation.
+ *
+ * The value lives in tbl_settings and is loaded once per request by
+ * app_settings(), so including it in the key costs no extra query. The default
+ * keeps pre-migration installs and isolated unit tests working.
+ *
+ * @return string Cache generation token
+ */
+function page_cache_generation()
+{
+    if (!function_exists('app_setting')) {
+        return '1';
+    }
+
+    $generation = (string) app_setting('cache_generation', '1');
+
+    return ($generation === '') ? '1' : $generation;
+}
+
+/**
  * Generate a cache key for the current request.
+ *
+ * The generation component is a logical namespace: bumping it makes every
+ * stored page unreachable without a filesystem purge. Old files expire under
+ * the existing TTL.
  *
  * @return string
  */
@@ -22,20 +46,7 @@ function page_cache_key()
     $protocol = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') ? 'https' : 'http';
     $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
 
-    // Cached HTML is locale-specific: it carries <html lang/dir>, translated
-    // strings and locale-aware links. Include the active locale so a cached
-    // English page can never be served to an Arabic visitor (or vice versa).
-    $locale = '';
-    $sessionLocale = $_SESSION['scriptlog_locale'] ?? '';
-    $cookieLocale = $_COOKIE['scriptlog_locale'] ?? '';
-
-    if (is_string($sessionLocale) && preg_match('/^[a-z]{2}$/', $sessionLocale)) {
-        $locale = $sessionLocale;
-    } elseif (is_string($cookieLocale) && preg_match('/^[a-z]{2}$/', $cookieLocale)) {
-        $locale = $cookieLocale;
-    }
-
-    return md5($protocol . $host . $uri . '|locale:' . $locale);
+    return md5($protocol . $host . $uri . '|g=' . page_cache_generation());
 }
 
 /**
@@ -95,16 +106,33 @@ function page_cache_ttl()
  * Any of these marks an authenticated user whose responses must never be
  * cached under a URI key shared with anonymous visitors.
  *
+ * Locale choice and password-protected post unlocks are equally visitor-specific:
+ * the theme renders `<html lang>`, RTL assets, translated strings and decrypted
+ * post bodies from these values. A cache key of protocol+host+URI cannot
+ * distinguish them, so a visitor carrying either state must bypass the full-page
+ * cache entirely (both serving and storing).
+ *
  * @return bool
  */
 function page_cache_is_anonymous()
 {
-    if (isset($_COOKIE['scriptlog_auth']) || isset($_COOKIE['scriptlog_validator']) || isset($_COOKIE['scriptlog_selector'])) {
+    if (
+        isset($_COOKIE['scriptlog_auth'])
+        || isset($_COOKIE['scriptlog_validator'])
+        || isset($_COOKIE['scriptlog_selector'])
+        || isset($_COOKIE['scriptlog_locale'])
+    ) {
         return false;
     }
 
-    if (session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['scriptlog_session_id'])) {
-        return false;
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        if (!empty($_SESSION['scriptlog_session_id'])) {
+            return false;
+        }
+
+        if (isset($_SESSION['scriptlog_locale']) || !empty($_SESSION['unlocked_posts'])) {
+            return false;
+        }
     }
 
     return true;
