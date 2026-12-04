@@ -199,6 +199,21 @@ final class TopicService
     }
 
     /**
+     * Get a single active topic for public API reads.
+     *
+     * Hidden topics (topic_status = 'N') are treated as not found so public
+     * callers cannot enumerate them by ID. Authenticated write paths continue
+     * to use getTopicApi(), which can see inactive topics.
+     *
+     * @param integer $topicId
+     * @return array|false
+     */
+    public function getActiveTopicApi($topicId)
+    {
+        return $this->topicDao->findActiveTopicWithPostCount($topicId);
+    }
+
+    /**
      * Get paginated posts by topic for API
      *
      * @param integer $topicId
