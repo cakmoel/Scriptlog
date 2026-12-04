@@ -8,12 +8,33 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## Quick Links
 
-- [Latest Release](#1141---2026-12-04)
+- [Latest Release](#1142---2026-12-04)
 - [All Releases](#releases)
 
 ---
 
 ## Releases
+
+## [1.14.2] - 2026-12-04
+
+### Fixed
+- **Search reflection hardening**: the search results page now renders the sanitized keyword returned by `SearchFinder`, so HTML payloads such as `<img src=x onerror=alert(1)>` cannot be reflected into the search input. Angle brackets and FULLTEXT operators are stripped server-side.
+- **Regression coverage**: added a controller test asserting that the sanitized keyword is exposed to the theme.
+
+### Security
+- **Reflected XSS**: prevent raw user input from being reflected in the search field value.
+
+### Notes
+Patch release for v1.14.1. No schema or API changes.
+
+### Codename
+**Maleo Senkawor** (retained)
+
+### Comparison
+- **Previous release**: v1.14.1
+- **Full comparison**: `v1.14.1...v1.14.2`
+
+---
 
 ## [1.14.1] - 2026-12-04
 
@@ -1411,6 +1432,7 @@ This patch addresses security vulnerabilities detected by Dependabot and removes
 
 | Version | Date | Status |
 |---------|------|--------|
+| 1.14.2 | 2026-12-04 | Stable |
 | 1.14.1 | 2026-12-04 | Stable |
 | 1.14.0 | 2026-12-04 | Stable |
 | 1.13.1 | 2026-11-20 | Stable |
