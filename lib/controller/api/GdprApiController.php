@@ -23,6 +23,7 @@ defined('SCRIPTLOG') || die("Direct access not permitted");
 use Scriptlog\Controller\ApiController;
 use Scriptlog\Core\ApiHateoas;
 use Scriptlog\Core\ApiResponse;
+use Scriptlog\Dao\ApiIdempotencyDao;
 use Scriptlog\Dao\ConsentDao;
 use Scriptlog\Service\ConsentService;
 
@@ -94,6 +95,26 @@ final class GdprApiController extends ApiController
         $ipAddress = $this->getClientIp();
         $userAgent = $_SERVER['HTTP_USER_AGENT'] ?? null;
 
+        // Idempotency-Key: replay the original write outcome on safe retries,
+        // or reject the retry when the payload differs from the stored one.
+        $idempotencyKey = $this->getIdempotencyKey();
+
+        if ($idempotencyKey !== null) {
+            $createFingerprint = ApiIdempotencyDao::computeFingerprint($this->method, $this->requestData);
+            $storedCreateRecord = $this->findIdempotencyRecord($idempotencyKey);
+            $action = $this->evaluateIdempotency($storedCreateRecord, $createFingerprint);
+
+            if ($action === 'replay') {
+                $this->replayIdempotentCreate($storedCreateRecord);
+                return;
+            }
+
+            if ($action === 'conflict') {
+                ApiResponse::conflict('Idempotency-Key was already used with a different request payload');
+                return;
+            }
+        }
+
         try {
             if ($this->consentService) {
                 $this->consentService->recordConsent('cookie', $status, $ipAddress, $userAgent);
@@ -101,13 +122,28 @@ final class GdprApiController extends ApiController
 
             $links = $this->hateoas->rootLinks();
 
-            ApiResponse::success([
+            $responsePayload = [
                 'status' => $status,
                 'message' => 'Consent recorded successfully',
                 'timestamp' => date('Y-m-d H:i:s')
-            ], 200, 'Consent recorded', $links);
+            ];
+
+            // Persist the write outcome so safe retries can replay it.
+            if ($idempotencyKey !== null) {
+                $createFingerprint = ApiIdempotencyDao::computeFingerprint($this->method, $this->requestData);
+                $idempotencyDao = $this->getIdempotencyDao();
+                $idempotencyRecordId = $idempotencyDao->createIdempotencyRecord($this->getIdempotencyUserId(), $idempotencyKey, $createFingerprint);
+                $idempotencyDao->updateIdempotencyOutcome($idempotencyRecordId, ApiResponse::HTTP_OK, json_encode($responsePayload), null);
+            }
+
+            ApiResponse::success(
+                $responsePayload,
+                200,
+                'Consent recorded',
+                $links
+            );
         } catch (\Throwable $e) {
-            ApiResponse::error('Failed to record consent: ' . $e->getMessage(), 500, 'CONSENT_FAILED');
+            ApiResponse::serverError('Failed to record consent', 'CONSENT_FAILED', $e, __METHOD__);
         }
     }
 
@@ -140,7 +176,7 @@ final class GdprApiController extends ApiController
                 'consent_type' => $consentType
             ], 200, null, $links);
         } catch (\Throwable $e) {
-            ApiResponse::error('Failed to get consent status: ' . $e->getMessage(), 500, 'CONSENT_STATUS_FAILED');
+            ApiResponse::serverError('Failed to get consent status', 'CONSENT_STATUS_FAILED', $e, __METHOD__);
         }
     }
 
