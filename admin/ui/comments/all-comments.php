@@ -146,7 +146,7 @@ function deleteComment(id, name)
   {
       if (confirm("Are you sure want to delete comment from '" + name + "'"))
       {
-        window.location.href = 'index.php?load=comments&action=deleteComment&Id=' + id;
+        window.location.href = 'index.php?load=comments&action=deleteComment&Id=' + id + '&csrfToken=<?= rawurlencode(admin_action_token()) ?>';
       }
   }
   
@@ -154,7 +154,7 @@ function deleteComment(id, name)
   {
       if (confirm("Are you sure want to delete reply from '" + name + "'"))
       {
-        window.location.href = 'index.php?load=reply&action=deleteReply&Id=' + id;
+        window.location.href = 'index.php?load=reply&action=deleteReply&Id=' + id + '&csrfToken=<?= rawurlencode(admin_action_token()) ?>';
       }
   }
 </script>
