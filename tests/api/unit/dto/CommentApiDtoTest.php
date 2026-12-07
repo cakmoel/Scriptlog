@@ -6,7 +6,8 @@
  *
  * The transform() output contract (verified against the implementation in
  * lib/dto/api/CommentApiDto.php) emits: id, post_id, parent_id,
- * author{name, email}, content, status, date. When the source row carries
+ * author{name}, content, status, date. The author email is never exposed.
+ * When the source row carries
  * post context (post_title) a nested "post" object is added. CommentApiDto
  * does not emit per-item _links nor a "replies" collection (nested replies
  * are surfaced via the parent_id field).
@@ -81,7 +82,7 @@ class CommentApiDtoTest extends ApiTestCase
         $this->assertSame(7, $output['post_id']);
         $this->assertSame(0, $output['parent_id']);
         $this->assertSame('Alice', $output['author']['name']);
-        $this->assertSame('alice@example.com', $output['author']['email']);
+        $this->assertArrayNotHasKey('email', $output['author']);
         $this->assertSame('Nice post.', $output['content']);
         $this->assertSame('approved', $output['status']);
         $this->assertSame('2026-01-03 09:00:00', $output['date']);
@@ -150,7 +151,7 @@ class CommentApiDtoTest extends ApiTestCase
 
         $this->assertSame(0, $output['parent_id']);
         $this->assertSame('', $output['author']['name']);
-        $this->assertSame('', $output['author']['email']);
+        $this->assertArrayNotHasKey('email', $output['author']);
         $this->assertSame('', $output['content']);
         $this->assertSame('pending', $output['status']);
         $this->assertSame('', $output['date']);
