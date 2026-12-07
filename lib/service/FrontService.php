@@ -348,6 +348,7 @@ class FrontService
                     ON p.post_author = u.ID
                 WHERE p.ID = ?
                   AND p.post_status = 'publish'
+                  AND p.post_visibility IN ('public', 'protected')
                   AND p.post_type = 'blog'
                 LIMIT 1";
 
@@ -519,7 +520,7 @@ class FrontService
         foreach ($rows as $row) {
             $parts = explode(',', $row['postTags']);
             foreach ($parts as $part) {
-                $tagArrays[] = trim($part);
+                $tagArrays[] = trim($part, " \n\r\t\v\x00");
             }
         }
 
