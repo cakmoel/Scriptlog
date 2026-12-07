@@ -20,7 +20,7 @@
 // real out-of-band SSRF detection needs a collaborator server - both are
 // documented as out of E2E reach in the plan instead of faked here.
 
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import {
   BASE_URL,
   adminLogin,
@@ -96,6 +96,24 @@ function themeState(): Record<string, string> {
       `SELECT license_key FROM tbl_themes WHERE theme_directory = 'restoblog'`,
     ),
   };
+}
+
+/**
+ * Read a fresh admin action token from the theme manager.
+ *
+ * Destructive admin GET actions require the per-session token embedded in
+ * the admin action links, and verification consumes it, so every direct
+ * navigation needs a token read from a freshly rendered page.
+ *
+ * @param page Logged-in admin page.
+ * @returns The URL-encoded token exactly as rendered into the action links.
+ */
+async function adminActionToken(page: Page): Promise<string> {
+  await page.goto(`${BASE_URL}/admin/index.php?load=templates`);
+  const html = await page.content();
+  const match = html.match(/csrfToken=([^&'"\s]+)/);
+  expect(match, 'the theme manager must render an admin action token').not.toBeNull();
+  return match?.[1] ?? '';
 }
 
 test.describe.serial('security: SSRF boundaries (SMTP primitive, license)', () => {
@@ -225,8 +243,10 @@ test.describe.serial('security: SSRF boundaries (SMTP primitive, license)', () =
       void dialog.dismiss().catch(() => undefined);
     });
 
+    const token = await adminActionToken(page);
+
     await page.goto(
-      `${BASE_URL}/admin/index.php?load=templates&action=activateTheme&Id=${premiumId}&license_key=${FAKE_LICENSE_KEY}`,
+      `${BASE_URL}/admin/index.php?load=templates&action=activateTheme&Id=${premiumId}&license_key=${FAKE_LICENSE_KEY}&csrfToken=${token}`,
       { waitUntil: 'networkidle', timeout: 30_000 },
     );
 
@@ -264,9 +284,11 @@ test.describe.serial('security: SSRF boundaries (SMTP primitive, license)', () =
       void dialog.dismiss().catch(() => undefined);
     });
 
+    const token = await adminActionToken(page);
+
     // No license_key parameter - the controller returns before any HTTP call.
     await page.goto(
-      `${BASE_URL}/admin/index.php?load=templates&action=activateTheme&Id=${premiumId}`,
+      `${BASE_URL}/admin/index.php?load=templates&action=activateTheme&Id=${premiumId}&csrfToken=${token}`,
       { waitUntil: 'networkidle', timeout: 30_000 },
     );
 
