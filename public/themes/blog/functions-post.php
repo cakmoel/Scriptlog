@@ -497,7 +497,7 @@ if (!function_exists('prepare_page')) {
         }
 
         $page_content = (isset($entry['post_content']) && $entry['post_content'] !== '')
-            ? html_entity_decode(htmLawed(html($entry['post_content'])), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401)
+            ? htmLawed(html_entity_decode($entry['post_content'], ENT_QUOTES | ENT_SUBSTITUTE, ENT_HTML401), array('safe' => 1))
             : '';
 
         return ThemeHelper::factory()->makePageFromPrepared(array(
@@ -646,7 +646,7 @@ if (!function_exists('format_topics')) {
         $links = [];
 
         foreach ($topics as $topic) {
-            $topic = trim($topic);
+            $topic = trim($topic, " \n\r\t\v\x00");
 
             if ($topic === '') {
                 continue;
