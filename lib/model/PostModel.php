@@ -172,6 +172,7 @@ class PostModel extends BaseModel
           LEFT JOIN tbl_users u ON p.post_author = u.ID
           WHERE p.ID = :ID 
           AND p.post_status = 'publish'
+          AND p.post_visibility IN ('public', 'protected')
           AND p.post_type = 'blog'";
 
         $sanitizeid = Sanitize::severeSanitizer($id);
