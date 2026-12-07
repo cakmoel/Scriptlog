@@ -146,7 +146,7 @@
                         <a href="index.php?load=downloads&action=history&mediaId=<?= (int)$download['media_id']; ?>" class="btn btn-info btn-xs" title="View History">
                           <i class="fa fa-history"></i>
                         </a>
-                        <a href="index.php?load=downloads&action=expire&identifier=<?= safe_html($download['media_identifier']); ?>" class="btn btn-warning btn-xs" title="Expire">
+                        <a href="index.php?load=downloads&action=expire&identifier=<?= safe_html($download['media_identifier']); ?>&csrfToken=<?= rawurlencode(admin_action_token()) ?>" class="btn btn-warning btn-xs" title="Expire">
                           <i class="fa fa-clock-o"></i>
                         </a>
                         <a href="javascript:deleteDownload('<?= safe_html($download['media_identifier']); ?>', '<?= safe_html($download['media_caption'] ?? $download['media_filename']); ?>')" class="btn btn-danger btn-xs" title="Delete">
@@ -275,7 +275,7 @@ function showCopyNotification(message) {
 <script type="text/javascript" nonce="<?= defined('CSP_NONCE') ? CSP_NONCE : ''; ?>">
   function deleteDownload(identifier, filename) {
     if (confirm("Are you sure you want to delete download '" + filename + "'?")) {
-      window.location.href = 'index.php?load=downloads&action=deleteDownload&identifier=' + identifier;
+      window.location.href = 'index.php?load=downloads&action=deleteDownload&identifier=' + identifier + '&csrfToken=<?= rawurlencode(admin_action_token()) ?>';
     }
   }
 </script>
