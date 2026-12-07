@@ -71,7 +71,7 @@
                                                 <?php if ($lang['lang_is_default']) : ?>
                                                     <span class="label label-success">Default</span>
                                                 <?php else : ?>
-                                                    <a href="index.php?load=languages&action=setDefault&Id=<?= (int)$lang['ID']; ?>" class="btn btn-xs btn-default">Set Default</a>
+                                                    <a href="index.php?load=languages&action=setDefault&Id=<?= (int)$lang['ID']; ?>&csrfToken=<?= rawurlencode(admin_action_token()) ?>" class="btn btn-xs btn-default">Set Default</a>
                                                 <?php endif; ?>
                                             </td>
                                             <td>
@@ -87,7 +87,7 @@
                                                     <i class="fa fa-edit"></i> Edit
                                                 </a>
                                                 <?php if (!$lang['lang_is_default']) : ?>
-                                                    <a href="index.php?load=languages&action=<?= ActionConst::DELETELANGUAGE; ?>&Id=<?= (int)$lang['ID']; ?>" class="btn btn-xs btn-danger" data-confirm="Are you sure you want to delete this language?">
+                                                    <a href="index.php?load=languages&action=<?= ActionConst::DELETELANGUAGE; ?>&Id=<?= (int)$lang['ID']; ?>&csrfToken=<?= rawurlencode(admin_action_token()) ?>" class="btn btn-xs btn-danger" data-confirm="Are you sure you want to delete this language?">
                                                         <i class="fa fa-trash"></i> Delete
                                                     </a>
                                                 <?php endif; ?>
