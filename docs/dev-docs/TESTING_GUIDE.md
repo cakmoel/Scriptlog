@@ -1,6 +1,6 @@
 # Testing Guide - Scriptlog
 
-**Version:** 1.14.2 | **Last Updated:** December 2026
+**Version:** 1.15.0 | **Last Updated:** December 2026
 
 ---
 
@@ -703,4 +703,4 @@ Do not bypass with `git commit --no-verify`.
 
 ---
 
-*Last Updated: December 2026 | Version 1.14.2*
+*Last Updated: December 2026 | Version 1.15.0*
