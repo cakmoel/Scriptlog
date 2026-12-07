@@ -42,7 +42,8 @@ class I18nManager
 
         $this->detector = new LocaleDetector();
         $this->loader = new TranslationLoader();
-        $this->router = new LocaleRouter();
+        // Reuse the detector so the language settings are read once, not twice.
+        $this->router = new LocaleRouter([], $this->detector);
 
         $this->locale = $this->detector->detect();
         $this->translations = $this->loader->load($this->locale);
@@ -58,7 +59,9 @@ class I18nManager
 
         $this->detector = new LocaleDetector($settings);
         $this->loader = new TranslationLoader();
-        $this->router = new LocaleRouter();
+        // Reuse the detector so supplied settings are honoured by the router
+        // without a second settings lookup.
+        $this->router = new LocaleRouter([], $this->detector);
 
         $this->locale = $this->detector->detect();
         $this->translations = $this->loader->load($this->locale);
