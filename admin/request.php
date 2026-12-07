@@ -41,6 +41,27 @@ try {
                 throw new AppException("403 - Forbidden");
             }
 
+            // Destructive actions dispatched over GET must carry the
+            // per-session admin action token. SameSite=Lax still sends the
+            // session cookie on top-level cross-site navigations, so the
+            // capability check alone is not CSRF protection.
+            $adminAction = isset($_GET['action']) ? (string) $_GET['action'] : '';
+            $destructiveGetActions = array(
+                'deletePost', 'deleteComment', 'deleteReply', 'deleteMedia',
+                'deleteTopic', 'deleteMenu', 'deletePage', 'deleteTheme',
+                'activateTheme', 'deactivateTheme', 'deleteDownload',
+                'expire', 'regenerate', 'bulkExpire', 'bulkRegenerate',
+                'bulkDelete', 'createLink', 'deleteLanguage', 'setDefault',
+                'regenerateCache', 'regenerate-cache'
+            );
+
+            if ($current_request === 'GET'
+                && in_array($adminAction, $destructiveGetActions, true)
+                && !verify_admin_action_token($_GET)) {
+                http_response_code(403);
+                throw new AppException("403 - Forbidden");
+            }
+
             if (block_request_type($current_request, $method_allowed)) {
                 http_response_code(405);
                 throw new AppException("405 - Method Not Allowed");
