@@ -13,6 +13,8 @@
     "test:e2e:chromium": "playwright test --project=chromium",
     "test:e2e:tb": "playwright test --config=playwright.tastybites.config.ts",
     "test:e2e:tb:chromium": "playwright test --config=playwright.tastybites.config.ts --project=chromium",
-    "test:e2e:tb:typecheck": "tsc --noEmit"
+    "test:e2e:tb:typecheck": "tsc --noEmit",
+    "test:e2e:install": "playwright test --config=playwright.installer.config.ts",
+    "test:e2e:install:chromium": "playwright test --config=playwright.installer.config.ts --project=chromium"
   }
 }

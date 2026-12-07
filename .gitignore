@@ -96,6 +96,9 @@ sess_*
 /*.cache
 
 # --- Playwright ---
+# Installer e2e scratch copies (rebuilt on every run) and their reports
+/.playwright-installer/
+/playwright-report/installer/
 /test-results/
 /playwright-report/
 /blob-report/
