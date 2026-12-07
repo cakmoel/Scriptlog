@@ -4,15 +4,27 @@ namespace Scriptlog\Core;
 
 defined('SCRIPTLOG') || die("Direct access not permitted");
 
+/**
+ * Class LocaleRouter
+ *
+ * Matches locale-prefixed paths and builds locale-aware URLs.
+ *
+ * @category Core Class
+ * @license  MIT
+ */
 class LocaleRouter
 {
     private $routes = [];
     private $detector;
     private $availableLocales = [];
 
-    public function __construct(array $detectorSettings = [])
+    /**
+     * @param array<string, mixed>  $detectorSettings Settings for a detector created internally
+     * @param LocaleDetector|null   $detector         Existing detector to reuse instead
+     */
+    public function __construct(array $detectorSettings = [], ?LocaleDetector $detector = null)
     {
-        $this->detector = new LocaleDetector($detectorSettings);
+        $this->detector = $detector ?? new LocaleDetector($detectorSettings);
         $this->availableLocales = $this->detector->getAvailableLocales();
         $this->registerDefaultRoutes();
     }
