@@ -43,7 +43,7 @@ $required_tables = [
     $prefix . 'tbl_comments', $prefix . 'tbl_login_attempt', $prefix . 'tbl_consents',
     $prefix . 'tbl_data_requests', $prefix . 'tbl_privacy_logs', $prefix . 'tbl_languages',
     $prefix . 'tbl_translations', $prefix . 'tbl_download_log', $prefix . 'tbl_privacy_policies',
-    $prefix . 'tbl_api_keys'
+    $prefix . 'tbl_api_keys', $prefix . 'tbl_api_idempotency'
 ];
 
 $all_tables_exist = true;
@@ -190,6 +190,22 @@ if ($setup === 'install') {
 
     if (false === check_plugin_dir()) {
         $errors['errorInstall'] = 'requires plugin directory writeable';
+    }
+
+    if (empty($errors['errorInstall']) === true) {
+        // Defense in depth: never mint a new administrator while any user
+        // account already exists, even if the table check is bypassed.
+        $usersTable = preg_replace('/[^A-Za-z0-9_]/', '', $prefix . 'tbl_users');
+
+        if (is_table_exists($dbconnect, $usersTable)) {
+            $existingUsers = $dbconnect->query("SELECT COUNT(*) AS total FROM `" . $usersTable . "`");
+            $existingRow = ($existingUsers) ? $existingUsers->fetch_assoc() : null;
+            $userTotal = (is_array($existingRow) && isset($existingRow['total'])) ? (int) $existingRow['total'] : 0;
+
+            if ($userTotal > 0) {
+                $errors['errorInstall'] = 'An administrator account already exists. Delete or rename config.php to reinstall.';
+            }
+        }
     }
 
     if (empty($errors['errorInstall']) === true) {
