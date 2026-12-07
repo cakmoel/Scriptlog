@@ -96,6 +96,7 @@ function sanitize_post_content_uncached($content)
 
     if (function_exists('htmLawed')) {
         return htmLawed($clean, array(
+            'safe' => 1,
             'deny_attribute' => implode(',', post_content_deny_attributes()),
             'keep_bad' => 0
         ));
