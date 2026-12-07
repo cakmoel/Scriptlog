@@ -166,7 +166,7 @@ function deleteReply(id, name)
   {
       if (confirm("Are you sure want to delete reply from '" + name + "'"))
       {
-        window.location.href = 'index.php?load=reply&action=deleteReply&Id=' + id;
+        window.location.href = 'index.php?load=reply&action=deleteReply&Id=' + id + '&csrfToken=<?= rawurlencode(admin_action_token()) ?>';
       }
   }
 </script>
