@@ -25,10 +25,22 @@ function paragraph_l2br($content)
 /**
  * paragraph_trim()
  *
- * @param string $content
- * @param integer $limit
- * @param string $schr
- * @param integer $scnt
+ * Build a short plain-text excerpt from post content.
+ *
+ * The text is entity-decoded and stripped of markup, then cut to $limit
+ * characters at a word boundary. Because the excerpt is tag-free at that
+ * point, HTMLPurifier only runs when a literal "<" survives (for example
+ * "5 < 10" or a malformed fragment). This keeps the purifier off the full
+ * post body on every excerpt, which is the common case in listings and
+ * search results. Callers must still escape the returned text for output
+ * (for example with safe_html()).
+ *
+ * @category Function
+ * @param string  $content Raw post content
+ * @param integer $limit   Maximum excerpt length in characters
+ * @param string  $schr    Line separator used to find the cut point
+ * @param integer $scnt    Number of line separators to allow before cutting
+ * @return string Plain-text excerpt, with an ellipsis when it was cut
  *
  */
 function paragraph_trim($content, $limit = 200, $schr = PHP_EOL, $scnt = 2)
@@ -51,7 +63,6 @@ function paragraph_trim($content, $limit = 200, $schr = PHP_EOL, $scnt = 2)
 
     $entry = html_entity_decode($content, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401);
     $entry = strip_tags($entry);
-    $entry = purify_dirty_html($entry);
     $content = substr($entry, 0, $post);
 
     if (strlen($content) >= $limit) {
@@ -60,11 +71,18 @@ function paragraph_trim($content, $limit = 200, $schr = PHP_EOL, $scnt = 2)
         $trimmed = true;
     }
 
+    // Purify the short excerpt, not the whole post body. strip_tags() has
+    // already removed markup, so only text that still contains "<" can
+    // carry a tag-like fragment into the output.
+    if (strpos($content, '<') !== false) {
+        $content = purify_dirty_html($content);
+    }
+
     if ($trimmed) {
         $content .= "...";
     }
 
-    return $content;
+    return is_string($content) ? $content : '';
 }
 
 /**
