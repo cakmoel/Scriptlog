@@ -152,7 +152,7 @@ function deleteMedia(id, level)
   {
       if (confirm("Are you sure want to delete media belongs to '" + level + "'"))
       {
-        window.location.href = 'index.php?load=medialib&action=deleteMedia&Id=' + id;
+        window.location.href = 'index.php?load=medialib&action=deleteMedia&Id=' + id + '&csrfToken=<?= rawurlencode(admin_action_token()) ?>';
       }
   }
 </script>
