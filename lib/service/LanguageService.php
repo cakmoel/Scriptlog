@@ -71,6 +71,26 @@ final class LanguageService
             unset($data['lang_is_default']);
         }
 
+        // Only known columns may reach the query builder: Db::dbUpdate()
+        // interpolates array keys as SQL identifiers, so request-supplied
+        // keys must never pass through. Values must be scalars.
+        $allowedColumns = [
+            'lang_code', 'lang_name', 'lang_native', 'lang_locale',
+            'lang_direction', 'lang_sort', 'lang_is_active'
+        ];
+
+        $data = array_intersect_key($data, array_flip($allowedColumns));
+
+        foreach ($data as $column => $value) {
+            if (!is_scalar($value) && $value !== null) {
+                unset($data[$column]);
+            }
+        }
+
+        if (empty($data)) {
+            return;
+        }
+
         $this->languageDao->updateLanguage($id, $data);
     }
 
