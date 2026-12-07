@@ -158,6 +158,8 @@ final class PostController extends BaseApp
             direct_page('index.php?load=posts&error=postNotFound', 404);
         }
 
+        $this->assertPostMutationAllowed($getPost);
+
         $data_post = array(
           'ID' => $getPost['ID'],
           'media_id' => $getPost['media_id'],
@@ -239,6 +241,8 @@ final class PostController extends BaseApp
             return;
         }
 
+        $this->assertPostMutationAllowed($getPost);
+
         try {
             $this->postService->setPostId($id);
             $this->postService->removePost();
@@ -251,6 +255,30 @@ final class PostController extends BaseApp
     }
 
     // ─── Security ──────────────────────────────────────────────
+
+    /**
+     * Enforce object-level authorization for post mutations.
+     *
+     * Administrators may mutate any post. Every other role is limited to
+     * posts it authored, mirroring the author-scoped post listing.
+     *
+     * @param array $post Post row loaded from the database
+     * @return void
+     */
+    private function assertPostMutationAllowed(array $post)
+    {
+        if ($this->postService->postAuthorLevel() === 'administrator') {
+            return;
+        }
+
+        $authorId = (int) $this->postService->postAuthorId();
+        $postAuthorId = isset($post['post_author']) ? (int) $post['post_author'] : 0;
+
+        if ($authorId <= 0 || $postAuthorId !== $authorId) {
+            $_SESSION['error'] = "forbiddenAccess";
+            direct_page('index.php?load=403&forbidden=' . forbidden_id(), 403);
+        }
+    }
 
     private function checkPostCsrf()
     {
