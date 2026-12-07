@@ -584,8 +584,7 @@ final class UserController extends BaseApp
             'user_pass' => FILTER_SANITIZE_FULL_SPECIAL_CHARS,
             'user_pass2' => FILTER_SANITIZE_FULL_SPECIAL_CHARS,
             'current_pwd' => FILTER_SANITIZE_FULL_SPECIAL_CHARS,
-            'user_url' => FILTER_SANITIZE_URL,
-            'user_id' => FILTER_SANITIZE_NUMBER_INT
+            'user_url' => FILTER_SANITIZE_URL
         ];
 
         try {
@@ -678,7 +677,10 @@ final class UserController extends BaseApp
         $this->userService->setUserEmail(distill_post_request($filters)['user_email']);
         $this->userService->setUserFullname((isset($_POST['user_fullname']) ? purify_dirty_html(distill_post_request($filters)['user_fullname']) : ""));
         $this->userService->setUserUrl((isset($_POST['user_url']) ? escape_html(distill_post_request($filters)['user_url'], 'url') : ""));
-        $this->userService->setUserId((isset($_POST['user_id']) ? abs((int)distill_post_request($filters)['user_id']) : 0));
+        // The self-service editor may only update the authenticated profile.
+        // Never take the target user ID from the request: a hidden POST field
+        // is client-controlled and would allow editing another account.
+        $this->userService->setUserId((int) $getProfile['ID']);
 
         if (!empty($_POST['user_pass'])) {
             $this->userService->setUserPass(purify_dirty_html(distill_post_request($filters)['user_pass']));
@@ -821,12 +823,6 @@ final class UserController extends BaseApp
             return $this->view->render();
         }
 
-        $filters = [
-            'user_id' =>  FILTER_SANITIZE_NUMBER_INT,
-            'current_pwd' => FILTER_SANITIZE_FULL_SPECIAL_CHARS,
-            'confirm_pwd' => FILTER_SANITIZE_FULL_SPECIAL_CHARS
-        ];
-
         try {
             if (!csrf_check_token('csrfToken', $_POST, 60 * 10)) {
                 header(($_SERVER["SERVER_PROTOCOL"] ?? "HTTP/1.1") . MESSAGE_BADREQUEST, true, 400);
@@ -865,7 +861,7 @@ final class UserController extends BaseApp
                 return $this->view->render();
             }
 
-            $this->processProfileDeletion($filters, $getProfile, $authenticator);
+            $this->processProfileDeletion($getProfile, $authenticator);
         } catch (\Throwable $th) {
             LogError::setStatusCode(http_response_code());
             LogError::exceptionHandler($th);
@@ -877,7 +873,7 @@ final class UserController extends BaseApp
         return $this->view->render();
     }
 
-    private function processProfileDeletion($filters, $getProfile, $authenticator)
+    private function processProfileDeletion($getProfile, $authenticator)
     {
         (function_exists('sleep')) ? sleep(10) : "";
 
@@ -891,7 +887,10 @@ final class UserController extends BaseApp
         }
         Session::getInstance()->destroy();
 
-        $userId = sanitizer(distill_post_request($filters)['user_id'], 'sql');
+        // Delete only the authenticated profile. The request-supplied
+        // user_id is ignored: trusting it let any non-admin delete another
+        // account (including the administrator).
+        $userId = (int) $getProfile['ID'];
         $userEmail = $getProfile['user_email'] ?? null;
         $deleted = $this->userService->removeUserWithAnonymization($userId, $userEmail);
 
