@@ -2445,9 +2445,6 @@ components:
             name:
               type: string
               example: John Doe
-            email:
-              type: string
-              example: john@example.com
         content:
           type: string
           example: Great article!
