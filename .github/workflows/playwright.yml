@@ -52,7 +52,7 @@ jobs:
       uses: shivammathur/setup-php@v2
       with:
         php-version: '8.1'
-        extensions: pdo, pdo_mysql, mbstring, json, curl, gd, fileinfo, openssl
+        extensions: pdo, pdo_mysql, mysqli, mbstring, json, curl, gd, fileinfo, openssl
         tools: composer:v2
 
     - name: Install PHP dependencies
@@ -87,6 +87,18 @@ jobs:
         E2E_DB_PASS: ${{ secrets.E2E_DB_PASS || 'userblogware' }}
         E2E_DB_USER: blogwareuser
         E2E_DB_NAME: blogware_e2e
+
+    - name: Run installer e2e tests (root + sub-directory)
+      # The installer suite owns its config and two throw-away servers (8097/8098),
+      # so it is deliberately excluded from the default config above. It needs a
+      # DB user allowed to CREATE/DROP its two disposable databases; the ephemeral
+      # MariaDB root account is sufficient in this throwaway service container.
+      run: npm run test:e2e:install
+      env:
+        SCRIPTLOG_E2E_DB_HOST: 127.0.0.1
+        SCRIPTLOG_E2E_DB_PORT: 3306
+        SCRIPTLOG_E2E_DB_USER: root
+        SCRIPTLOG_E2E_DB_PASS: root
 
     - uses: actions/upload-artifact@v4
       if: ${{ !cancelled() }}

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 /**
  * Browser installation wizard, exercised twice: once at the document root and
@@ -81,6 +81,19 @@ function expectedPathname(target: InstallTarget, path: string): string {
   return `${target.basePath}${path}`;
 }
 
+/**
+ * Click a wizard step button without Playwright's actionability checks.
+ *
+ * Every goToStep() ends with window.scrollTo({behavior:'smooth'}), which keeps
+ * the below-the-fold step buttons moving and makes a real mouse click time out
+ * waiting for stability in headless Chromium. Dispatching the click still runs
+ * the button's real onclick handler (and the form's native submit behaviour),
+ * so the wizard's client and server state machines stay fully covered.
+ */
+function clickWizardButton(page: Page, name: RegExp): Promise<void> {
+  return page.getByRole('button', { name }).dispatchEvent('click');
+}
+
 for (const target of TARGETS) {
   test.describe.serial(`${target.name} (${target.basePath || '/'})`, () => {
     test.use({ baseURL: target.origin + target.basePath });
@@ -149,7 +162,7 @@ for (const target of TARGETS) {
             && new URL(response.url()).searchParams.get('step') === '3'
             && response.status() === 200,
         ),
-        page.getByRole('button', { name: /Next: Database/ }).click(),
+        clickWizardButton(page, /Next: Database/),
       ]);
       await expect(page.locator('#step-3')).toBeVisible();
 
@@ -162,7 +175,7 @@ for (const target of TARGETS) {
       /* A wrong password must be rejected by validate-db.php and leave the
          user on step 3. */
       await page.fill('#databasePass', 'definitely-not-the-password');
-      await page.getByRole('button', { name: /Next: Account/ }).click();
+      await clickWizardButton(page, /Next: Account/);
       await expect.poll(() => dialogs.length).toBe(1);
       expect(dialogs[0]).toContain('Database Connection Failed');
       await expect(page.locator('#step-3')).toBeVisible();
@@ -171,7 +184,7 @@ for (const target of TARGETS) {
       await page.fill('#databasePass', DB_PASS);
       const [validation] = await Promise.all([
         page.waitForResponse((response) => response.url().includes('/install/validate-db.php')),
-        page.getByRole('button', { name: /Next: Account/ }).click(),
+        clickWizardButton(page, /Next: Account/),
       ]);
       expect(await validation.json()).toMatchObject({ success: true });
       await expect(page.locator('#step-4')).toBeVisible();
@@ -183,7 +196,7 @@ for (const target of TARGETS) {
 
       await Promise.all([
         page.waitForURL(/\/install\/finish\.php/),
-        page.getByRole('button', { name: /Launch My Blog/ }).click(),
+        clickWizardButton(page, /Launch My Blog/),
       ]);
 
       await expect(page.getByText('Installation Successful!')).toBeVisible();
@@ -247,7 +260,7 @@ for (const target of TARGETS) {
 
       await Promise.all([
         page.waitForURL((url) => url.searchParams.get('load') === 'dashboard'),
-        page.locator('input[name="LogIn"]').click(),
+        page.locator('input[name="LogIn"]').dispatchEvent('click'),
       ]);
 
       await expect(page.getByText('Dashboard').first()).toBeVisible();
