@@ -108,8 +108,8 @@ try {
                     $errors[] = "Please confirm the deletion request before submitting.";
                 } else {
                     $note = 'User requested data deletion';
-                    if (isset($_POST['delete_reason']) && trim((string)$_POST['delete_reason']) !== '') {
-                        $note = trim(strip_tags((string)$_POST['delete_reason']));
+                    if (isset($_POST['delete_reason']) && trim((string)$_POST['delete_reason'], " \n\r\t\v\x00") !== '') {
+                        $note = trim(strip_tags((string)$_POST['delete_reason']), " \n\r\t\v\x00");
                     }
 
                     try {
@@ -166,8 +166,11 @@ try {
                         }
                     }
                 } elseif ($action === 'update') {
-                    $requestId = isset($_GET['Id']) ? intval($_GET['Id']) : 0;
-                    $newStatus = isset($_GET['status']) ? $_GET['status'] : 'processing';
+                    // Legacy GET status change removed: it bypassed CSRF and
+                    // accepted an arbitrary status string. Status transitions
+                    // go through the token-protected POST branch above.
+                    $requestId = 0;
+                    $newStatus = '';
                 }
 
                 if ($requestId > 0 && $newStatus !== '') {
