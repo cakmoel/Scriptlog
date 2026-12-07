@@ -37,3 +37,47 @@ function csrf_generate_token($key)
 {
     return (class_exists('CSRFGuard')) ? CSRFGuard::generate($key) : "";
 }
+
+/**
+ * admin_action_token
+ *
+ * Per-session token authorizing destructive admin actions that are
+ * dispatched over GET. Generated once per request so every link rendered
+ * on a page shares the same value.
+ *
+ * @category function
+ * @return string
+ *
+ */
+function admin_action_token()
+{
+    static $token = null;
+
+    if ($token === null) {
+        $token = csrf_generate_token('adminAction');
+    }
+
+    return $token;
+}
+
+/**
+ * verify_admin_action_token
+ *
+ * Validates the admin action token carried by a request (csrfToken
+ * parameter). Tokens are single-use: a successful check consumes it.
+ *
+ * @category function
+ * @param array $origin Request array carrying the csrfToken parameter
+ * @return boolean
+ *
+ */
+function verify_admin_action_token(array $origin)
+{
+    $token = isset($origin['csrfToken']) ? (string) $origin['csrfToken'] : '';
+
+    if ($token === '') {
+        return false;
+    }
+
+    return csrf_check_token('adminAction', array('adminAction' => $token), 60 * 10);
+}
