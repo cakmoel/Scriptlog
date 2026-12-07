@@ -16,8 +16,10 @@ export default defineConfig({
   /* The TastyBites and RestoBlog theme suites own their own configs (theme
      flip + fixtures, see playwright.tastybites.config.ts and
      playwright.restoblog.config.js) and must not run against this default
-     config's "blog" baseline. */
-  testIgnore: ['**/tastybites/**', '**/restoblog/**'],
+     config's "blog" baseline. The installer suite likewise owns
+     playwright.installer.config.ts with its own two throw-away servers; its
+     copies do not exist under this config. */
+  testIgnore: ['**/tastybites/**', '**/restoblog/**', '**/installer/**'],
   /* Run tests in files in parallel */
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */

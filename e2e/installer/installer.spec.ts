@@ -144,7 +144,10 @@ for (const target of TARGETS) {
          handler refuses to continue unless the session reached step 3. */
       await Promise.all([
         page.waitForResponse(
-          (response) => response.url().includes('/install/update-step.php') && response.status() === 200,
+          (response) =>
+            response.url().includes('/install/update-step.php')
+            && new URL(response.url()).searchParams.get('step') === '3'
+            && response.status() === 200,
         ),
         page.getByRole('button', { name: /Next: Database/ }).click(),
       ]);

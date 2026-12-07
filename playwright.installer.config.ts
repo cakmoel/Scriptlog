@@ -4,7 +4,7 @@ import { defineConfig, devices } from '@playwright/test';
 /**
  * Installer end-to-end suite.
  *
- * Unlike the main e2e config (playwright.config.js), which points at an
+ * Unlike the main e2e config (playwright.config.ts), which points at an
  * already-installed tree in the document root, this config runs two throw-away
  * copies of the application through the real installation wizard:
  *
