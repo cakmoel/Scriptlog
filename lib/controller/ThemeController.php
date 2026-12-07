@@ -123,6 +123,11 @@ final class ThemeController extends BaseApp
                 array_push($errors, "All columns required must be filled");
             }
 
+            if (!$this->isValidThemeDirectory($_POST['theme_directory'] ?? '')) {
+                $checkError = false;
+                array_push($errors, "Theme directory may contain only letters, numbers, hyphens and underscores");
+            }
+
             if ($this->themeService->isThemeExists(distill_post_request($filters)['theme_title']) === true) {
                 $checkError = false;
                 array_push($errors, "Sorry, you have installed this theme before.");
@@ -387,6 +392,11 @@ final class ThemeController extends BaseApp
                 array_push($errors, "All columns required must be filled");
             }
 
+            if (!$this->isValidThemeDirectory($_POST['theme_directory'] ?? '')) {
+                $checkError = false;
+                array_push($errors, "Theme directory may contain only letters, numbers, hyphens and underscores");
+            }
+
             if (!$checkError) {
                 $this->setView('edit-template');
                 $this->setPageTitle('Edit Theme');
@@ -502,7 +512,7 @@ final class ThemeController extends BaseApp
                 }
 
                 $licenseKey = isset($_GET['license_key'])
-                    ? trim((string)$_GET['license_key'])
+                    ? trim((string)$_GET['license_key'], " \n\r\t\v\x00")
                     : null;
 
                 if (isset($licenseKey) && $licenseKey !== '') {
@@ -576,6 +586,20 @@ final class ThemeController extends BaseApp
                 LogError::exceptionHandler($e);
             }
         }
+    }
+
+    /**
+     * Validate a submitted theme directory name.
+     *
+     * The value is later used as a filesystem path component, so only a
+     * single plain directory name is accepted - never a path or dot segment.
+     *
+     * @param mixed $themeDirectory Submitted theme directory
+     * @return bool True when it is a single safe directory name
+     */
+    private function isValidThemeDirectory($themeDirectory)
+    {
+        return is_string($themeDirectory) && preg_match('/^[A-Za-z0-9_-]+$/', $themeDirectory) === 1;
     }
 
     /**
