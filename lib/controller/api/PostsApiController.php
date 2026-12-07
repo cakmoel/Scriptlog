@@ -403,6 +403,20 @@ final class PostsApiController extends ApiController
                 return;
             }
 
+            // Object-level authorization: only administrators may update
+            // another user's post. Editors and other roles are limited to
+            // posts they authored, mirroring the admin listing scope.
+            if (!$this->hasPermission(['administrator'])) {
+                $actor = $this->getUser();
+                $actorId = (is_array($actor) && isset($actor['ID'])) ? (int) $actor['ID'] : 0;
+                $postAuthorId = isset($post['post_author']) ? (int) $post['post_author'] : 0;
+
+                if ($actorId <= 0 || $postAuthorId !== $actorId) {
+                    ApiResponse::forbidden('You do not have permission to update this post');
+                    return;
+                }
+            }
+
             $updateData = [];
 
             if (isset($this->requestData['post_title'])) {
