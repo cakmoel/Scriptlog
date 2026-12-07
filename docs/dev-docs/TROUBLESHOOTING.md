@@ -66,6 +66,30 @@
 
 **Files**: `install/include/setup.php` - `current_url()` function
 
+### 58. Sub-directory Install Finishes but Site/Admin/API 404 or Redirect to Document Root
+
+**Problem**: A fresh browser install at a sub-directory such as `http://localhost/weblog/install/` completes, but after install `http://localhost/weblog/` redirects to the document-root app or 404s, `http://localhost/weblog/admin/login.php` returns 404, pretty URLs such as `/weblog/post/1/hello` return 404, and `/weblog/api/v1` returns 404.
+
+**Root Cause**: Several pieces assumed the app lived at `/`. The generated `.htaccess` hard-coded `RewriteBase /` and absolute rewrite targets, so rewrites escaped the sub-directory. Early 404 short-circuiting in `lib/main.php` did not account for a base path. API/front routing and installer/admin/locale redirects built root-relative URLs. `Util::http_build_url()` also looked up flags under the wrong namespace, which broke URL rebuilding in sub-directory-aware flows.
+
+**Solution**: Omit `RewriteBase` so the same rewrite rules work at root and in sub-directories, and keep rewrite targets relative where appropriate. Make the front controller, early 404 checks, API path handling, installer redirects, and admin/frontend locale redirects base-path aware. Fix `Util::http_build_url()` to read its own flags. Cover the runtime behavior with unit tests and a manual Apache smoke test.
+
+**Verification**: Install at both `http://127.0.0.1/install` and `http://127.0.0.1/weblog/install`. After each install, `/`, `/blog`, `/admin/login.php`, and `/api/v1` should return 200 inside the same base path, and the finish page's login link should point to `<base>/admin/login.php`.
+
+**Files**: `.htaccess`, `lib/main.php`, `lib/core/Util.php`, `lib/core/HandleRequest.php`, `lib/utility/write-htaccess.php`, `install/include/setup.php`, `tests/unit/SubdirectoryRuntimeTest.php`, `plan/SUBDIRECTORY_INSTALL_FIX_PLAN.md`, `plan/SUBDIRECTORY_RUNTIME_FIX_PLAN.md`
+
+### 59. PHP 8.x Deprecations During Installer Config Generation
+
+**Problem**: Browser installation succeeds, but PHP 8.1+ logs deprecation notices during `install/include/setup.php` execution: `addslashes(): Passing null to parameter #1 ($string) of type string is deprecated`, `str_replace(): Passing null to parameter #3 ($subject) of type array|string is deprecated`, or `Invalid characters passed for attempted conversion, these have been ignored` from `base_convert()`.
+
+**Root Cause**: Three installer edge cases were not null-/format-safe. `check_os()` could return `null` for unclassifiable user agents (curl, bots, unusual hosts), and that value flowed into generated config writing. `env_escape()` passed null through `str_replace()`. `generate_license()` used `is_numeric()` to detect numeric suffixes, so a random hex app-key prefix like `123e45` was treated as scientific notation; `base_convert()` then dropped the exponent marker and PHP 8.5 emitted a deprecation. The notices were easy to miss because the installer buffers output.
+
+**Solution**: Make `check_os()` always return a usable operating-system string, falling back to `PHP_OS_FAMILY`/`PHP_OS`/`Unknown`. Make `env_escape()` cast its input to string before replacing. Restrict numeric license suffix handling to plain decimal IDs (`/^\d+$/`), keep IPv4 suffix conversion guarded, and treat other suffixes as plain strings.
+
+**Verification**: `php -d error_reporting='E_ALL' lib/vendor/bin/phpunit tests/unit/InstallationTest.php --no-coverage` covers the null UA, `env_escape(null)`, and exponent-like license suffix cases. The installer E2E suite should complete with no PHP Deprecated/Warning/Notice/Fatal diagnostics in the server log.
+
+**Files**: `install/include/check-engine.php`, `install/include/setup.php`, `tests/unit/InstallationTest.php`
+
 ---
 
 ## Database Issues
@@ -84,7 +108,7 @@
 
 **Root Cause**: The `knownTables` array in `lib/core/Db.php` was missing several tables used by the application.
 
-**Solution**: Added all 23 tables to the `knownTables` array.
+**Solution**: Added all 24 tables to the `knownTables` array.
 
 ### 7. Table Prefix Not Applied in Utility Functions
 
@@ -664,6 +688,16 @@ php tmp/minify.php blog                               # scoped rebuild + hash sy
 
 **Files**: `admin/admin-layout.php` (`admin_header()`)
 
+### 57. Theme Activation Buttons Do Nothing Under CSP
+
+**Problem**: On `admin/index.php?load=templates`, the activate/deactivate controls do nothing for all inactive themes. Free themes never reach `status=themeActivated`, and premium themes never show the license-key prompt.
+
+**Root Cause**: The controls were `<a href="javascript:...">` links. The admin page enforces a nonce-based `Content-Security-Policy` (`script-src 'self' 'nonce-...'` with no `unsafe-inline`), so browsers block `javascript:` URL navigation before the click handlers run. The backend activation flow was never reached.
+
+**Solution**: Render the controls as `<button>` elements with `data-theme-action`, `data-theme-id`, and `data-theme-title` attributes, and register the click listeners from the existing nonced inline script. Free activation now redirects normally; premium activation now shows the prompt, and a missing/invalid license still fails closed with `error=themeLicenseError` by design.
+
+**Files**: `admin/ui/appearance/all-templates.php`, `tests/unit/ThemeActionCspTest.php`
+
 ---
 
 ## Plugin Issues
@@ -823,6 +857,33 @@ npx playwright test e2e/admin-ui-parity.spec.ts --project=chromium --timeout=300
 **Verification**: Reseeding restored `admin-ui-parity` to 34 passed (Chromium + Firefox) and 17 skipped (WebKit, the known `adminLogin` dev-env limitation). The CAPTCHA UI spec (`e2e/login-captcha-ui.spec.ts`) does not depend on a successful admin login and stayed green throughout.
 
 **Files**: `e2e/gdpr-fixtures.ts`, `e2e/admin-ui-parity.spec.ts`, `docs/dev-docs/TROUBLESHOOTING.md`
+
+### 60. Installer Playwright Suite Fails or Pollutes the Main E2E Environment
+
+**Problem**: Running the browser installer tests against the default Playwright setup either cannot start (ports/databases already in use), installs into the wrong app copy, or leaves behind scratch files/databases that confuse later runs.
+
+**Root Cause**: The installer suite is intentionally destructive: it needs an *uninstalled* copy of the app with no `config.php`/`.env`, fresh databases, and PHP built-in servers that emulate `.htaccess`. Reusing the default `blogware_e2e` baseline (port 8099) would overwrite or depend on an already-installed app.
+
+**Solution**: Run the dedicated config, not the default suite:
+
+```bash
+npm run test:e2e:install
+# or: npx playwright test --config=playwright.installer.config.ts
+```
+
+The config starts two isolated targets on ports **8097** (root) and **8098** (`/weblog` sub-directory), prepares `.playwright-installer/root` and `.playwright-installer/sub/weblog`, and recreates `blogware_e2e_install_root` / `blogware_e2e_install_sub`. The default `playwright.config.js` ignores `**/installer/**`, so normal e2e runs do not execute it.
+
+**Cleanup**: Scratch copies and databases are disposable. If a run was interrupted, free ports and remove artifacts before retrying:
+
+```bash
+fuser -k 8097/tcp 8098/tcp
+rm -rf .playwright-installer
+mysql -u blogwareuser -puserblogware -h 127.0.0.1 -e "DROP DATABASE IF EXISTS blogware_e2e_install_root; DROP DATABASE IF EXISTS blogware_e2e_install_sub;"
+```
+
+Do not drop `blogware_e2e` (used by the main suite). Override DB credentials/binary with `SCRIPTLOG_E2E_DB_HOST|PORT|USER|PASS` and `SCRIPTLOG_E2E_PHP`.
+
+**Files**: `playwright.installer.config.ts`, `e2e/installer/installer.spec.ts`, `e2e/installer/prepare.mjs`, `e2e/installer/router.php`, `e2e/installer/reset-db.php`, `e2e/installer/README.md`, `playwright.config.js`, `package.json`
 
 ---
 
