@@ -137,7 +137,10 @@ class PostApplicationService
             $filtered = distill_post_request($filters);
         }
 
-        $this->postService->setPostId((int)$filtered['post_id']);
+        // The URL-resolved post ID is authoritative: it was ownership-checked
+        // by PostController before this service ran. The hidden POST post_id
+        // must never decide which row is written.
+        $this->postService->setPostId((int)$id);
         $this->postService->setPostAuthor($this->postService->postAuthorId());
         $this->postService->setPostTitle($filtered['post_title']);
         $this->postService->setPostSlug($filtered['post_title']);
