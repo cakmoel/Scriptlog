@@ -322,7 +322,7 @@
                                 <button type="button" class="btn btn-success btn-sm btn-premium-action" data-toggle="modal" data-target="#addModal" style="border-radius: 6px !important; margin-right: 5px;">
                                     <i class="fa fa-plus"></i> Add New
                                 </button>
-                                <a href="index.php?load=translations&action=regenerate-cache&lang=<?= safe_html($currentLang ?? 'en'); ?>" class="btn btn-warning btn-sm" style="border-radius: 6px !important; margin-right: 5px;">
+                                <a href="index.php?load=translations&action=regenerate-cache&lang=<?= safe_html($currentLang ?? 'en'); ?>&csrfToken=<?= rawurlencode(admin_action_token()) ?>" class="btn btn-warning btn-sm" style="border-radius: 6px !important; margin-right: 5px;">
                                     <i class="fa fa-refresh"></i> Cache
                                 </a>
                                 <div class="dropdown" style="display:inline-block;">
