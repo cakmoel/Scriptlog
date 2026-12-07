@@ -26,8 +26,7 @@ class CommentApiDto
             'post_id' => (int)$comment['comment_post_id'],
             'parent_id' => isset($comment['comment_parent_id']) ? (int)$comment['comment_parent_id'] : 0,
             'author' => [
-                'name' => $comment['comment_author_name'] ?? '',
-                'email' => $comment['comment_author_email'] ?? ''
+                'name' => $comment['comment_author_name'] ?? ''
             ],
             'content' => $comment['comment_content'] ?? '',
             'status' => $comment['comment_status'] ?? 'pending',
