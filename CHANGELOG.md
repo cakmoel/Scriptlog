@@ -8,12 +8,62 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## Quick Links
 
-- [Latest Release](#1142---2026-12-04)
+- [Latest Release](#1150---2026-12-07)
 - [All Releases](#releases)
 
 ---
 
 ## Releases
+
+## [1.15.0] - 2026-12-07
+
+### Added
+- **Memory profiling toolkit**: `bin/memory-profile.php` and `bin/memory-check.sh` measure idle, PHP heap, process RSS and per-file memory for each front-end route, with optional Xdebug trace attribution and SPX profiles. Backed by `Scriptlog\Core\MemoryProfiler`, `Scriptlog\Core\XdebugMemoryTrace`, unit tests and the [Memory Profiling Guide](docs/dev-docs/MEMORY_PROFILING_GUIDE.md).
+- **Admin action tokens**: `admin_action_token()` and `verify_admin_action_token()` authorize destructive admin actions that are dispatched over GET.
+- **Production Composer manifest**: `bin/generate-composer-runtime.php` derives `composer-runtime.json` and `composer-runtime.lock` from `composer.json` and `composer.lock`.
+
+### Changed
+- **Admin GET actions**: delete, activate/deactivate, expire, regenerate, bulk, set-default and create-link actions now require the per-session `csrfToken`; the legacy GET status update for data requests was removed.
+- **Post mutations**: object-level authorization now limits non-administrators to their own posts in both the admin panel and the REST API.
+- **Profile management**: edits and deletions apply only to the authenticated account; request-supplied user IDs are ignored.
+- **Theme handling**: directory names are validated and resolved inside the themes root before any write or recursive delete.
+- **Database helpers**: `Db::dbUpdate()` rejects non-identifier column names, and language updates are restricted to known columns.
+- **Search and front-end queries**: non-public posts are excluded, and API comment payloads no longer include author emails.
+- **Excerpts**: only the trimmed excerpt is purified, and `htmLawed` runs in safe mode for post and page content.
+- **Installer**: `tbl_api_idempotency` is required and a new administrator cannot be created while user accounts exist.
+- **Locale routing**: `LocaleRouter` reuses an existing `LocaleDetector`, and PHP 8.5 trim masks are used consistently.
+
+### Fixed
+- Post updates use the URL-resolved post ID instead of the hidden form field.
+- Theme activation, deactivation and deletion links carry the action token.
+- `check_dbtable()` reports the real table existence state.
+- Non-public posts no longer render through direct post URLs.
+- Search results keep rendering the sanitized keyword.
+- The memory profile `--help` output no longer emits an undefined variable warning.
+
+### Removed
+- Comment author email addresses from API responses.
+- Legacy GET-based data request status updates.
+
+### Security
+- CSRF protection for destructive GET admin actions.
+- Object-level authorization for post and profile mutations.
+- Path traversal protection in theme services.
+- SQL identifier validation in the update builder.
+- Safe-mode HTML filtering for stored content.
+- Non-public content and commenter emails are no longer exposed.
+
+### Notes
+Minor release for v1.14.2. Adds the memory profiling toolkit and a batch of security hardening. No new database schema changes.
+
+### Codename
+**Maleo Senkawor** (retained)
+
+### Comparison
+- **Previous release**: v1.14.2
+- **Full comparison**: `v1.14.2...v1.15.0`
+
+---
 
 ## [1.14.2] - 2026-12-04
 
