@@ -212,8 +212,10 @@ function is_table_exists($link, $table, $counter = 0)
 function check_dbtable($link, $table)
 {
     if (isset($link) && isset($table)) {
-        return (!is_table_exists($link, $table)) ? true : false;
+        return is_table_exists($link, $table);
     }
+
+    return false;
 }
 
 /**
