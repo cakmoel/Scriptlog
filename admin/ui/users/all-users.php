@@ -132,7 +132,7 @@ function deleteUser(id, name)
   {
       if (confirm("Are you sure want to delete User '" + name + "'"))
       {
-        window.location.href = 'index.php?load=users&action=deleteUser&Id=' + id;
+        window.location.href = 'index.php?load=users&action=deleteUser&Id=' + id + '&csrfToken=<?= rawurlencode(admin_action_token()) ?>';
       }
   }
 </script>
