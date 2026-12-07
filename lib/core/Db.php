@@ -341,6 +341,15 @@ class Db implements DbInterface
         // Apply prefix to table name
         $tablename = $this->applyTablePrefix($tablename);
 
+        // Column names are SQL identifiers, never values: reject anything
+        // that is not a plain identifier so request-derived keys cannot
+        // rewrite the statement text.
+        foreach (array_merge(array_keys($params), array_keys($where)) as $identifier) {
+            if (!preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', (string) $identifier)) {
+                throw new \InvalidArgumentException('Invalid SQL identifier');
+            }
+        }
+
         $setClause = implode(", ", array_map(static fn ($key) => "$key = ?", array_keys($params)));
         $whereClause = implode(" AND ", array_map(static fn ($key) => "$key = ?", array_keys($where)));
 
