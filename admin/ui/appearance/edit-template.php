@@ -111,7 +111,7 @@ function deleteTheme(id, theme)
   {
       if (confirm("Are you sure want to uninstall Theme '" + theme + "'"))
       {
-        window.location.href = 'index.php?load=templates&action=deleteTheme&Id=' + id;
+        window.location.href = 'index.php?load=templates&action=deleteTheme&Id=' + id + '&csrfToken=<?= rawurlencode(admin_action_token()) ?>';
       }
   }
 </script>
