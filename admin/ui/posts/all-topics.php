@@ -133,7 +133,7 @@ function deleteTopic(id, title)
   {
       if (confirm("Are you sure want to delete Topic '" + title + "'"))
       {
-        window.location.href = 'index.php?load=topics&action=deleteTopic&Id=' + id;
+        window.location.href = 'index.php?load=topics&action=deleteTopic&Id=' + id + '&csrfToken=<?= rawurlencode(admin_action_token()) ?>';
       }
   }
 </script>
