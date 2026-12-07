@@ -179,7 +179,7 @@
       {
           if (confirm("Are you sure want to activate Theme '" + theme + "'"))
           {
-            window.location.href = 'index.php?load=templates&action=activateTheme&Id=' + id;
+            window.location.href = 'index.php?load=templates&action=activateTheme&Id=' + id + '&csrfToken=<?= rawurlencode(admin_action_token()) ?>';
           }
       }
 
@@ -190,14 +190,14 @@
           {
             return false;
           }
-          window.location.href = 'index.php?load=templates&action=activateTheme&Id=' + id + '&license_key=' + encodeURIComponent(licenseKey.trim());
+          window.location.href = 'index.php?load=templates&action=activateTheme&Id=' + id + '&license_key=' + encodeURIComponent(licenseKey.trim()) + '&csrfToken=<?= rawurlencode(admin_action_token()) ?>';
       }
 
     function deactivateTheme(id, theme)
       {
           if (confirm("Are you sure want to deactivate theme '" + theme + "'"))
           {
-            window.location.href = 'index.php?load=templates&action=deactivateTheme&Id=' + id;
+            window.location.href = 'index.php?load=templates&action=deactivateTheme&Id=' + id + '&csrfToken=<?= rawurlencode(admin_action_token()) ?>';
           }
       }
 
