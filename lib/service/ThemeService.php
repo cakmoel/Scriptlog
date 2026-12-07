@@ -167,11 +167,16 @@ final class ThemeService
     /**
      * Set Theme Directory
      *
+     * Only a single plain directory name is accepted. Path separators,
+     * dots and other characters are dropped so a stored value can never
+     * escape the themes root when it is later used as a filesystem path.
+     *
      * @param string $theme_directory
      */
     public function setThemeDirectory($theme_directory)
     {
-        $this->theme_directory = $theme_directory;
+        $theme_directory = (string) $theme_directory;
+        $this->theme_directory = (preg_match('/^[A-Za-z0-9_-]+$/', $theme_directory) === 1) ? $theme_directory : '';
     }
 
     /**
@@ -241,7 +246,7 @@ final class ThemeService
         $theme_config['info']['theme_description'] = $this->theme_description;
         $theme_config['info']['theme_directory'] = $this->theme_directory;
 
-        write_ini(__DIR__ . '/../../' . APP_THEME . $this->theme_directory . DIRECTORY_SEPARATOR . 'theme.ini', $theme_config);
+        write_ini($this->resolveThemeDirectoryPath($this->theme_directory) . DIRECTORY_SEPARATOR . 'theme.ini', $theme_config);
 
         return $this->themeDao->updateTheme($this->sanitize, [
 
@@ -482,13 +487,48 @@ final class ThemeService
             direct_page('index.php?load=templates&error=themeNotFound', 404);
         }
 
-        $path_theme = __DIR__ . '/../../' . APP_THEME . $data_theme['theme_directory'] . DIRECTORY_SEPARATOR;
+        $theme_directory = isset($data_theme['theme_directory']) ? (string) $data_theme['theme_directory'] : '';
 
-        if ($data_theme['theme_directory'] !== '') {
-            delete_directory($path_theme);
+        if ($theme_directory !== '') {
+            delete_directory($this->resolveThemeDirectoryPath($theme_directory));
         }
 
         return $this->themeDao->deleteTheme($this->theme_id, $this->sanitize);
+    }
+
+    /**
+     * Resolve a stored theme directory to a real path inside the themes root.
+     *
+     * Rejects empty values, values containing anything but a plain directory
+     * name, and values whose resolved path is not a direct child of the
+     * themes directory. This is the last trusted decision point before any
+     * recursive filesystem operation.
+     *
+     * @param string $theme_directory Stored theme directory name
+     * @return string Canonical absolute theme directory path
+     * @throws \InvalidArgumentException When the directory is invalid or escapes the themes root
+     */
+    private function resolveThemeDirectoryPath($theme_directory)
+    {
+        $theme_directory = (string) $theme_directory;
+
+        if (preg_match('/^[A-Za-z0-9_-]+$/', $theme_directory) !== 1) {
+            throw new \InvalidArgumentException('Invalid theme directory name');
+        }
+
+        $themes_root = realpath(__DIR__ . '/../../' . APP_THEME);
+
+        if ($themes_root === false) {
+            throw new \InvalidArgumentException('Themes directory is not available');
+        }
+
+        $theme_path = realpath($themes_root . DIRECTORY_SEPARATOR . $theme_directory);
+
+        if ($theme_path === false || dirname($theme_path) !== $themes_root) {
+            throw new \InvalidArgumentException('Theme directory escapes the themes root');
+        }
+
+        return $theme_path;
     }
 
     /**
