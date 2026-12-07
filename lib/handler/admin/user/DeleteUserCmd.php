@@ -38,6 +38,13 @@ class DeleteUserCmd implements AdminActionCommand
             if (false === $app->authenticator->userAccessControl(ActionConst::USERS)) {
                 $userController->removeProfile($userLogin, $app->authenticator);
             } else {
+                // Destructive GET action: require the per-session admin
+                // action token (the self-service form above is protected
+                // by its own POST CSRF token instead).
+                if (!verify_admin_action_token($_GET)) {
+                    direct_page('index.php?load=403&forbidden=' . forbidden_id(), 403);
+                }
+
                 $userController->remove($userId);
             }
         }
