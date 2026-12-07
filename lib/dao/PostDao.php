@@ -751,6 +751,7 @@ WHERE ID = ? AND post_type = 'blog'";
                            post_summary, post_status, post_type
                     FROM tbl_posts
                     WHERE post_status = 'publish'
+                    AND post_visibility = 'public'
                     AND post_type = 'page'
                     AND (post_title LIKE ? OR post_content LIKE ?)
                     ORDER BY post_date DESC
@@ -763,6 +764,7 @@ WHERE ID = ? AND post_type = 'blog'";
                        post_summary, post_status, post_type
                 FROM tbl_posts
                 WHERE post_status = 'publish'
+                AND post_visibility = 'public'
                 AND (post_title LIKE ? OR post_content LIKE ?" .
                 ($type === 'all' ? " OR post_tags LIKE ?" : "") . ")
                 " . ($type === 'blog' ? "AND post_type = 'blog'" : "") . "
