@@ -130,7 +130,7 @@ function deletePage(id, title)
   {
       if (confirm("Are you sure want to delete Page '" + title + "'"))
       {
-        window.location.href = 'index.php?load=pages&action=deletePage&pageId=' + id;
+        window.location.href = 'index.php?load=pages&action=deletePage&pageId=' + id + '&csrfToken=<?= rawurlencode(admin_action_token()) ?>';
       }
   }
 </script>
