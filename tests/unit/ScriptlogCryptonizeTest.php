@@ -264,6 +264,44 @@ class ScriptlogCryptonizeTest extends TestCase
         $this->assertEquals("test", $decrypted);
     }
 
+    public function testScriptlogCipherKeyIsMemoizedPerProcess(): void
+    {
+        if (!class_exists('Defuse\Crypto\Crypto')) {
+            $this->markTestSkipped('Defuse\Crypto\Crypto class not available');
+        }
+
+        ScriptlogCryptonize::resetCipherKeyCache();
+
+        $first = ScriptlogCryptonize::scriptlogCipherKey();
+        $second = ScriptlogCryptonize::scriptlogCipherKey();
+
+        $this->assertSame(
+            $first,
+            $second,
+            'Repeated calls must return the same key object without re-reading config, database or key file'
+        );
+    }
+
+    public function testResetCipherKeyCacheReloadsEquivalentKey(): void
+    {
+        if (!class_exists('Defuse\Crypto\Crypto')) {
+            $this->markTestSkipped('Defuse\Crypto\Crypto class not available');
+        }
+
+        $before = ScriptlogCryptonize::scriptlogCipherKey();
+
+        ScriptlogCryptonize::resetCipherKeyCache();
+
+        $after = ScriptlogCryptonize::scriptlogCipherKey();
+
+        $this->assertNotSame($before, $after, 'Reset must drop the cached object');
+        $this->assertEquals(
+            $before->saveToAsciiSafeString(),
+            $after->saveToAsciiSafeString(),
+            'Reloading must yield the same key material from the same file'
+        );
+    }
+
     // ============================================================
     // generateRandomBytes() Tests (Private static method via reflection)
     // ============================================================

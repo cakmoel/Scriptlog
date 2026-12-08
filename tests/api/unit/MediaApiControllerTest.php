@@ -7,17 +7,17 @@
  * terminate the process via ApiResponse::send(), so each action runs in an
  * isolated PHP process against the seeded test database.
  *
- * Auth: MediaApiController declares no constructor, so the inherited
- * ApiController constructor runs with the default requiresAuth=true. Requests
- * must therefore carry a valid API key; upload() additionally requires an
- * admin session (scriptlog_session_login / scriptlog_session_level), which
- * the runner's "session" option populates.
+ * Auth: upload() accepts either an admin session (browser/Summernote) or a
+ * valid API-key / Bearer identity (mobile authoring clients). The controller
+ * therefore disables the base-class requiresAuth gate and enforces the
+ * session-or-token choice itself, which keeps the 401 envelope for callers
+ * that present neither.
  *
  * Implementation notes (deviations from the plan table): invalid upload types
- * return 400 (not 422), and unauthenticated uploads are rejected with the
- * generic 401 from the parent constructor. A successful upload writes image
- * files to public/files/pictures/, so it is intentionally not exercised at
- * the unit level to avoid filesystem side effects.
+ * return 400 (not 422), and unauthenticated uploads are rejected with 401.
+ * A successful upload writes image files to public/files/pictures/, so it is
+ * intentionally not exercised at the unit level to avoid filesystem side
+ * effects.
  *
  * @package Scriptlog\Tests
  */
@@ -94,6 +94,106 @@ class MediaApiControllerTest extends ApiTestCase
                 'api_key' => ApiDataFixture::getApiKey(),
                 'session' => $this->adminSession(),
                 'server' => ['REQUEST_METHOD' => 'POST'],
+            ]
+        );
+
+        $body = $this->assertApiResponse($result, 400, false);
+        $this->assertSame('BAD_REQUEST', $body['error']['code'] ?? null);
+    }
+
+    /**
+     * upload() accepts an API-key identity without any admin session.
+     *
+     * Mobile authoring clients authenticate with a header-based credential,
+     * not a browser session. Reaching the file validation stage (400) proves
+     * the API-key path passed authentication instead of failing with 401.
+     *
+     * @return void
+     */
+    public function testUploadAcceptsApiKeyWithoutAdminSession()
+    {
+        $result = $this->runController(
+            self::CONTROLLER,
+            'upload',
+            [],
+            [
+                'api_key' => ApiDataFixture::getApiKey(),
+                'server' => ['REQUEST_METHOD' => 'POST'],
+            ]
+        );
+
+        $body = $this->assertApiResponse($result, 400, false);
+        $this->assertSame('BAD_REQUEST', $body['error']['code'] ?? null);
+    }
+
+    /**
+     * upload() accepts an admin session without an API key.
+     *
+     * Browser/Summernote clients authenticate with the admin session only and
+     * must send the session CSRF token, which the runner installs here.
+     *
+     * @return void
+     */
+    public function testUploadAcceptsAdminSessionWithoutApiKey()
+    {
+        $result = $this->runController(
+            self::CONTROLLER,
+            'upload',
+            [],
+            [
+                'session' => array_merge($this->adminSession(), ['csrf_api_write' => 'session-csrf-token']),
+                'server' => [
+                    'REQUEST_METHOD' => 'POST',
+                    'HTTP_X_CSRF_TOKEN' => 'session-csrf-token',
+                ],
+            ]
+        );
+
+        $body = $this->assertApiResponse($result, 400, false);
+        $this->assertSame('BAD_REQUEST', $body['error']['code'] ?? null);
+    }
+
+    /**
+     * upload() keeps CSRF protection for session-authenticated writes.
+     *
+     * @return void
+     */
+    public function testUploadRequiresCsrfTokenForSessionAuth()
+    {
+        $result = $this->runController(
+            self::CONTROLLER,
+            'upload',
+            [],
+            [
+                'session' => $this->adminSession(),
+                'server' => ['REQUEST_METHOD' => 'POST'],
+            ]
+        );
+
+        $body = $this->assertApiResponse($result, 403, false);
+        $this->assertSame('CSRF_MISSING', $body['error']['code'] ?? null);
+    }
+
+    /**
+     * upload() accepts multipart/form-data bodies.
+     *
+     * The base controller only allows JSON and urlencoded writes; the upload
+     * endpoint must not reject a browser/mobile multipart request with 415.
+     *
+     * @return void
+     */
+    public function testUploadAcceptsMultipartFormData()
+    {
+        $result = $this->runController(
+            self::CONTROLLER,
+            'upload',
+            [],
+            [
+                'api_key' => ApiDataFixture::getApiKey(),
+                'server' => [
+                    'REQUEST_METHOD' => 'POST',
+                    'CONTENT_TYPE' => 'multipart/form-data; boundary=----phpunit',
+                ],
             ]
         );
 

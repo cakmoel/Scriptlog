@@ -161,6 +161,31 @@ class SecurityRemediationTest extends TestCase
         unset($_COOKIE['scriptlog_selector']);
     }
 
+    public function testPageCacheIsAnonymousRejectsLocaleAndUnlockState(): void
+    {
+        unset($_COOKIE['scriptlog_auth'], $_COOKIE['scriptlog_validator'], $_COOKIE['scriptlog_selector'], $_COOKIE['scriptlog_locale']);
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            unset($_SESSION['scriptlog_session_id'], $_SESSION['scriptlog_locale'], $_SESSION['unlocked_posts']);
+        }
+        $this->assertTrue(page_cache_is_anonymous());
+
+        $_COOKIE['scriptlog_locale'] = 'es';
+        $this->assertFalse(page_cache_is_anonymous());
+        unset($_COOKIE['scriptlog_locale']);
+
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            return;
+        }
+
+        $_SESSION['scriptlog_locale'] = 'es';
+        $this->assertFalse(page_cache_is_anonymous());
+        unset($_SESSION['scriptlog_locale']);
+
+        $_SESSION['unlocked_posts'] = [42 => 'derived-key'];
+        $this->assertFalse(page_cache_is_anonymous());
+        unset($_SESSION['unlocked_posts']);
+    }
+
     public function testPageCacheIsSearchRequestCoversAllModes(): void
     {
         unset($_GET['search'], $_GET['s'], $_GET['q']);

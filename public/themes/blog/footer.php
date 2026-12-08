@@ -1,3 +1,6 @@
+<?php
+defined('SCRIPTLOG') || die('Direct access not permitted');
+?>
 </main>
 
 <footer class="main-footer" role="contentinfo">
@@ -10,10 +13,16 @@
     if (isset($footerMenus['items']) && !empty($footerMenus['items'])) {
         $footerMenuItems = array_values($footerMenus['items']);
     }
+
+    $permalinkEnabled = function_exists('is_permalink_enabled') && is_permalink_enabled() === 'yes';
+
+    // Site name always comes from settings - never hardcode the software name.
+    // Explicit trim() characters keep the pre-8.6 behaviour (PHP 8.6 also strips \f).
+    $siteName = function_exists('app_sitename') ? trim((string)app_sitename(), " \n\r\t\v\x00") : "";
     ?>
     
     <?php if (!empty($footerMenuItems)) : ?>
-    <div class="row footer-navigation" role="navigation" aria-label="<?= t('footer.navigation.aria_label'); ?>">
+    <div class="row footer-navigation" role="navigation" aria-label="<?= theme_escape_html(t('footer.navigation.aria_label')); ?>">
       <div class="col-12">
         <ul class="footer-nav list-inline text-center mb-4">
           <?php foreach ($footerMenuItems as $item) : ?>
@@ -31,7 +40,7 @@
                 }
                 ?>
             <li class="list-inline-item">
-              <a href="<?= theme_escape_html($item['menu_link'] ?? '#'); ?>" class="footer-nav-link">
+              <a href="<?= theme_escape_html(function_exists('convert_menu_link') ? convert_menu_link((string)($item['menu_link'] ?? '#'), $permalinkEnabled) : (string)($item['menu_link'] ?? '#')); ?>" class="footer-nav-link">
                 <?= theme_escape_html($item['menu_label'] ?? ''); ?>
               </a>
             </li>
@@ -68,7 +77,7 @@
             </a>
           </li>
           <li class="list-inline-item">
-            <a href="<?= app_url(); ?>/rss.php" aria-label="RSS Feed">
+            <a href="<?= theme_escape_html((string)app_url()); ?>/rss.php" aria-label="RSS Feed">
               <i class="fa fa-rss" aria-hidden="true"></i>
             </a>
           </li>
@@ -80,10 +89,10 @@
     <div class="container">
       <div class="row">
         <div class="col-md-6">
-          <p><?= copyright() . "\r"; ?><?= year_on_footer(date("Y")); ?>. <?= t('footer.copyright'); ?>. <?= function_exists('app_sitename') ? app_sitename() : ""; ?>
+          <p>&copy; <?= theme_escape_html(date('Y')); ?> <?= $siteName !== '' ? theme_escape_html($siteName) . '. ' : ''; ?><?= theme_escape_html(t('footer.copyright')); ?>. <?= theme_escape_html(t('footer.powered_by', array('software' => 'Scriptlog'))); ?></p>
         </div>
         <div class="col-md-6 text-right">
-          <p>Template By <a href="https://ondrejsvestka.cz/" class="text-white">Ondrej Svetska</a>
+          <p>Template by <a href="https://ondrejsvestka.cz/" class="text-white" rel="noopener noreferrer" target="_blank">Ondrej Svetska</a>
             <!-- Please do not remove the backlink to Bootstrap Temple unless you purchase an attribution-free license @ Bootstrap Temple or support us at http://bootstrapious.com/donate. It is part of the license conditions. Thanks for understanding :)                         -->
           </p>
         </div>
@@ -116,7 +125,7 @@
 <?php endif; ?>
 
 <!-- For All Plug-in Activation & Others -->
- <script type="text/javascript" nonce="<?= defined('CSP_NONCE') ? CSP_NONCE : ''; ?>">
+ <script type="text/javascript" nonce="<?= defined('CSP_NONCE') ? theme_escape_html(CSP_NONCE) : ''; ?>">
         window.addEventListener('load', function() {
             if (typeof WOW !== 'undefined') {
                 new WOW().init();

@@ -16,17 +16,20 @@ class PageServiceTest extends TestCase
     private $pageDaoMock;
     private $validatorMock;
     private $sanitizeMock;
+    private $mediaDaoMock;
 
     protected function setUp(): void
     {
         $this->pageDaoMock = $this->createMock(\PageDao::class);
         $this->validatorMock = $this->createMock(\FormValidator::class);
         $this->sanitizeMock = $this->createMock(\Sanitize::class);
-        
+        $this->mediaDaoMock = $this->createMock(\MediaDao::class);
+
         $this->pageService = new \PageService(
             $this->pageDaoMock,
             $this->validatorMock,
-            $this->sanitizeMock
+            $this->sanitizeMock,
+            $this->mediaDaoMock
         );
     }
 

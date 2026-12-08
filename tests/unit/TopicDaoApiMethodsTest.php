@@ -112,4 +112,28 @@ class TopicDaoApiMethodsTest extends TestCase
         $this->assertStringContainsString("p.post_status = 'publish'", $source);
         $this->assertStringContainsString("p.post_visibility = 'public'", $source);
     }
+
+    /**
+     * Public single-topic lookup exists and filters on the status flag.
+     *
+     * @return void
+     */
+    public function testFindActiveTopicWithPostCountHasStatusFilter(): void
+    {
+        if (!class_exists('TopicDao')) {
+            $this->markTestSkipped('TopicDao class not found');
+            return;
+        }
+        $this->assertTrue((new ReflectionClass('TopicDao'))->hasMethod('findActiveTopicWithPostCount'));
+
+        $method = (new ReflectionClass('TopicDao'))->getMethod('findActiveTopicWithPostCount');
+        $lines = file($method->getFileName());
+        $source = implode('', array_slice(
+            $lines,
+            $method->getStartLine() - 1,
+            $method->getEndLine() - $method->getStartLine() + 1
+        ));
+        $this->assertStringContainsString("t.topic_status = 'Y'", $source);
+        $this->assertStringContainsString("p.post_visibility = 'public'", $source);
+    }
 }

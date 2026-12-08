@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scriptlog CodeCity - Wettel City Metaphor Visualization</title>
+  <meta name="description" content="CodeCity visualization of the Scriptlog codebase, based on Wettel's software city metaphor.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./codecity.css?v=5">
+</head>
+<body>
+  <div id="app">
+    <aside id="sidebar">
+      <div class="brand">
+        <p class="eyebrow">CodeCity / Wettel Methodology</p>
+        <h1>Scriptlog</h1>
+        <p class="lede">A city-metaphor visualization of the current Scriptlog codebase. Packages/directories become districts; classes, interfaces, traits, or procedural PHP files become buildings.</p>
+      </div>
+
+      <section class="panel">
+        <h2>Mapping</h2>
+        <dl class="mapping">
+          <div><dt>District</dt><dd>Package / directory</dd></div>
+          <div><dt>Building</dt><dd>Class, interface, trait, or PHP file</dd></div>
+          <div><dt>Height</dt><dd>NOM - number of methods/functions</dd></div>
+          <div><dt>Base</dt><dd>NOA - number of attributes/properties</dd></div>
+          <div><dt>Color</dt><dd>LOC - dark gray (low) to intense blue (high)</dd></div>
+          <div><dt>District shade</dt><dd>Nesting level - root dark, deeper light</dd></div>
+        </dl>
+        <p class="note">Methodology basis: Wettel, Lanza &amp; Robbes, CodeCity (2010 TR, 2010 PhD thesis, ICSE 2011). This implementation uses the coarse-grained CodeCity mapping and identity metric mapping.</p>
+      </section>
+
+      <section class="panel">
+        <h2>Scope</h2>
+        <div id="scope-stats" class="stats"></div>
+        <label class="toggle"><input type="checkbox" id="toggle-vendorish"> Include embedded HTMLPurifier subtree (if present in dataset)</label>
+        <label class="toggle"><input type="checkbox" id="toggle-labels"> Show district labels</label>
+        <label class="toggle"><input type="checkbox" id="toggle-edges"> Show dependency edges (off by default; not metaphor-compliant in Wettel thesis)</label>
+      </section>
+
+      <section class="panel" id="audio-panel">
+        <h2>Audio</h2>
+        <p class="note audio-note">Optional ambient audio. It never autoplays; use the button to play or pause.</p>
+        <div class="audio-controls">
+          <button id="audio-toggle" class="audio-btn" type="button" aria-pressed="false">Play ambient</button>
+          <label class="audio-volume" for="audio-volume">Volume
+            <input id="audio-volume" type="range" min="0" max="1" step="0.01" value="0.35">
+          </label>
+        </div>
+        <div id="audio-status" class="audio-status" aria-live="polite">Paused</div>
+        <audio id="bg-audio" src="./assets/audio/happyrock.mp3" loop preload="none"></audio>
+      </section>
+
+      <section class="panel">
+        <h2>Legend</h2>
+        <div class="legend-row">
+          <span>Low LOC</span>
+          <div class="gradient" aria-hidden="true"></div>
+          <span>High LOC</span>
+        </div>
+        <div class="legend-row district-legend">
+          <span>Root district</span>
+          <div class="district-gradient" aria-hidden="true"></div>
+          <span>Deep district</span>
+        </div>
+        <div class="legend-kinds">
+          <span class="kind class">class</span>
+          <span class="kind interface">interface</span>
+          <span class="kind trait">trait</span>
+          <span class="kind file">file/module</span>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Selection</h2>
+        <div id="selection" class="selection empty">Hover or click a building to inspect it.</div>
+      </section>
+
+      <section class="panel">
+        <h2>Controls</h2>
+        <ul class="controls">
+          <li><kbd>Drag</kbd> orbit</li>
+          <li><kbd>Right-drag</kbd> pan</li>
+          <li><kbd>Wheel</kbd> zoom</li>
+          <li><kbd>Click</kbd> pin selection</li>
+          <li><kbd>Double-click</kbd> reset camera</li>
+        </ul>
+      </section>
+    </aside>
+
+    <main id="main">
+      <div id="canvas-wrap">
+        <div id="loading" class="loading">Loading city data...</div>
+        <div id="tooltip" class="tooltip" hidden></div>
+        <div id="hud" class="hud">
+          <div id="hud-title">Scriptlog CodeCity</div>
+          <div id="hud-subtitle">Coarse-grained city view</div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
+  <script>
+    (function () {
+      function showLoadError(msg) {
+        var l = document.getElementById('loading');
+        if (!l) return;
+        l.style.display = 'grid';
+        l.textContent = 'Error: ' + msg + ' Try hard refresh (Ctrl+Shift+R).';
+      }
+      window.addEventListener('error', function (e) {
+        showLoadError((e && e.message) ? e.message : 'Script failed to load.');
+      });
+      window.addEventListener('unhandledrejection', function (e) {
+        var r = e && e.reason;
+        showLoadError((r && r.message) ? r.message : String(r || 'Module load failed.'));
+      });
+    })();
+  </script>
+  <script type="module" src="./codecity.js?v=5"></script>
+</body>
+</html>
