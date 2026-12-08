@@ -67,6 +67,21 @@ class ApiFrontControllerHandoffTest extends TestCase
         );
     }
 
+    public function testSubdirectoryAdminAndPostPathsAreRelativeToFrontController(): void
+    {
+        // Mirrors the early-404 base stripping in lib/main.php: entry points
+        // reached through /weblog/ must match the same root-relative patterns.
+        $this->assertSame(
+            '/admin/login.php',
+            scriptlog_request_path_relative_to_front_controller('/weblog/admin/login.php', '/weblog/index.php')
+        );
+
+        $this->assertSame(
+            '/post/1/hello',
+            scriptlog_request_path_relative_to_front_controller('/weblog/post/1/hello', '/weblog/index.php')
+        );
+    }
+
     public function testInstallBasePathHandlesRootAndSubdirectoryInstalls(): void
     {
         $this->assertSame('', scriptlog_install_base_path('', '/var/www/html'));

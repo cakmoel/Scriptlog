@@ -4,8 +4,9 @@
  *
  * End-to-end tests for the GET /api/v1/health route registered in
  * api/index.php. The closure returns status "healthy", a timestamp in
- * Y-m-d H:i:s format, and the runtime PHP version inside the standard
- * ApiResponse envelope (data.status, data.timestamp, data.php_version).
+ * Y-m-d H:i:s format, the runtime PHP version, and the result of a
+ * database connectivity probe inside the standard ApiResponse envelope
+ * (data.status, data.timestamp, data.php_version, data.database).
  *
  * @package Scriptlog\Tests
  */
@@ -59,5 +60,24 @@ class HealthEndpointTest extends ApiTestCase
 
         $body = json_decode($response['body'], true);
         $this->assertSame(PHP_VERSION, $body['data']['php_version'] ?? null);
+    }
+
+    /**
+     * The health check probes database connectivity.
+     *
+     * Load balancers rely on this endpoint to stop routing traffic to an
+     * instance that lost its database, so the probe must actually execute a
+     * query instead of reporting a static "healthy" string.
+     *
+     * @return void
+     */
+    public function testHealthCheckReportsDatabaseConnectivity()
+    {
+        $response = $this->httpRequest('GET', '/health');
+
+        $body = json_decode($response['body'], true);
+
+        $this->assertSame(200, $response['code']);
+        $this->assertSame('connected', $body['data']['database'] ?? null);
     }
 }

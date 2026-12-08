@@ -265,6 +265,7 @@ class CommentsApiControllerTest extends ApiTestCase
 
         $body = $this->assertApiResponse($result, 200, true);
         $this->assertSame('Updated comment content', $body['data']['content']);
+        $this->assertHasLinks($body);
     }
 
     /**

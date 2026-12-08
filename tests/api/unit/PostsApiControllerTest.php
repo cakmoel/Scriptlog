@@ -162,6 +162,25 @@ class PostsApiControllerTest extends ApiTestCase
     }
 
     /**
+     * show() omits hidden topics from a public post's topics list.
+     *
+     * @return void
+     */
+    public function testShowOmitsHiddenTopics()
+    {
+        $postId = ApiDataFixture::getPostIds()[0];
+        $topicIds = ApiDataFixture::getTopicIds();
+        ApiDataFixture::setTopicStatus($topicIds[0], 'N');
+
+        $result = $this->runController(self::CONTROLLER, 'show', ['id' => (string)$postId]);
+
+        $body = $this->assertApiResponse($result, 200, true);
+        $returnedIds = array_column($body['data']['topics'], 'ID');
+        $this->assertNotContains($topicIds[0], $returnedIds);
+        $this->assertContains($topicIds[1], $returnedIds);
+    }
+
+    /**
      * store() creates a post and returns 201.
      *
      * The Location header is not observable in CLI (see class docblock).
@@ -229,6 +248,7 @@ class PostsApiControllerTest extends ApiTestCase
 
         $body = $this->assertApiResponse($result, 200, true);
         $this->assertSame('Updated Title', $body['data']['title']);
+        $this->assertHasLinks($body);
     }
 
     /**
