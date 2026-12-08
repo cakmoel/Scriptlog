@@ -1,163 +1,68 @@
 openapi: 3.0.3
 info:
   title: Blogware RESTful API
-  description: |
-    RESTful API for Blogware content management system.
-    
-    This API provides programmatic access to blog posts, categories, comments, and archives.
-    It follows OpenAPI 3.0 specification and supports both public and authenticated operations.
-    
-    ## Authentication
-    
-    The API supports three authentication methods:
-    - **API Key**: Pass your API key in the `X-API-Key` header
-    - **Bearer Token**: Pass a bearer token in the `Authorization` header
-    - **Session/Cookie**: Admin panel session (used by `POST /media/upload`)
-    
-    Example:
-    ```
-    X-API-Key: your-api-key-here
-    ```
-    or
-    ```
-    Authorization: Bearer your-token-here
-    ```
-    
-    Session-authenticated write requests (cookie, no API key/Bearer header)
-    must include the CSRF token from `GET /csrf-token` as the
-    `X-CSRF-Token` header. Requests authenticated with an API key or
-    Bearer token are exempt.
-    
-    Write requests (`POST`/`PUT`/`PATCH`/`DELETE`) must send
-    `Content-Type: application/json` (form-encoded is also accepted);
-    any other content type returns `415 Unsupported Media Type`.
-    `POST /media/upload` is the multipart/form-data exception.
-    
-    ## Rate Limiting
-    
-    API requests are rate limited to ensure fair usage and prevent abuse:
-    
-    | Endpoint Type | Limit | Window |
-    |--------------|-------|--------|
-    | **Read (GET)** | 60 requests | 60 seconds |
-    | **Write (POST/PUT/DELETE/PATCH)** | 20 requests | 60 seconds |
-    
-    Rate limits are tracked per client using API key, Bearer token, or IP address.
-    
-    The following headers are included in all responses:
-    - `X-RateLimit-Limit`: Maximum requests allowed per window
-    - `X-RateLimit-Remaining`: Remaining requests in current window
-    - `X-RateLimit-Reset`: Unix timestamp when the rate limit resets
-    - `Retry-After`: Seconds to wait before retrying (only on 429 responses)
-    
-    Exceeding the rate limit returns `429 Too Many Requests`.
-    
-    The search endpoints (`GET /search`, `/search/posts`, `/search/pages`)
-    apply an additional endpoint-local limit of 30 requests per minute.
-    `QUERY` requests are counted under the read limit.
-    
-    ## QUERY Method (RFC 10008)
-    
-    `QUERY /query`, `QUERY /query/posts` and `QUERY /query/pages` accept a
-    JSON request body (`{"q": "keyword", "type": "all|posts|pages"}`) instead
-    of URI query parameters. QUERY is safe and idempotent like GET, so it
-    is rate-limited as a read. OpenAPI 3.0 has no `query` operation type,
-    so these paths are documented under the `x-query` extension field
-    below with an identical operation shape.
-    
-    ## HATEOAS (Hypermedia as the Engine of Application State)
-    
-    All API responses include HATEOAS links following [RFC 5988 (Web Linking)](https://tools.ietf.org/html/rfc5988).
-    Each response contains a `_links` object with discoverable navigation:
-    
-    ```json
-    {
-      "success": true,
-      "status": 200,
-      "data": { ... },
-      "_links": {
-        "self": { "href": "...", "rel": "self", "type": "GET" },
-        "collection": { "href": "...", "rel": "collection", "type": "GET" }
-      }
-    }
-    ```
-    
-    Common link relations: `self`, `collection`, `first`, `prev`, `next`, `last`, `canonical`, `comments`, `post`, `posts`, `year`, `search`, `service-desc`.
-    
-    ## Caching and Conditional Requests
-
-    GET responses are cacheable with ETag and Last-Modified headers:
-    - **ETag**: Entity tag for cache validation
-    - **Last-Modified**: Timestamp of last resource modification
-    - **If-None-Match**: Client sends cached ETag to check for changes
-    - **If-Modified-Since**: Client sends cached timestamp
-    - **304 Not Modified**: Response when resource hasn't changed
-
-    Cache-Control headers vary by HTTP method:
-    - **GET**: `public, max-age=300` (cacheable for 5 minutes)
-    - **POST/PUT/DELETE/PATCH**: `no-store` (never cache)
-    - **4xx errors**: `no-cache, no-store, must-revalidate`
-
-    ## Content Negotiation
-
-    The API supports `Accept` header validation. Requests with unsupported media types receive `406 Not Acceptable`. Currently only `application/json` is supported.
-
-    ## Response Format
-    
-    All responses are returned in JSON format with the following structure:
-    
-    ### Success Response
-    ```json
-    {
-      "success": true,
-      "status": 200,
-      "message": "Operation description",
-      "data": { ... }
-    }
-    ```
-    
-    ### Paginated Response
-    ```json
-    {
-      "success": true,
-      "status": 200,
-      "data": [...],
-      "pagination": {
-        "current_page": 1,
-        "per_page": 10,
-        "total_items": 50,
-        "total_pages": 5,
-        "has_next_page": true,
-        "has_previous_page": false
-      }
-    }
-    ```
-    
-    ### Error Response
-    ```json
-    {
-      "success": false,
-      "status": 400,
-      "error": {
-        "code": "BAD_REQUEST",
-        "message": "Error description"
-      }
-    }
-    ```
-    
-    ## Filtering and Sorting
-    
-    Query parameters for filtering and sorting:
-    - `page`: Page number (default: 1)
-    - `per_page`: Items per page (default: 10, max: 100)
-    - `sort_by`: Field to sort by
-    - `sort_order`: Sort direction (ASC or DESC)
-    
-    ## CORS and Preflight
-    
-    Every path answers `OPTIONS` with an `Allow` header listing the
-    methods registered for that path plus `OPTIONS` itself
-    (`204 No Content`, empty body).
+  description: "RESTful API for Blogware content management system.\n\nThis API provides programmatic\
+    \ access to blog posts, categories, comments, and archives.\nIt follows OpenAPI 3.0 specification\
+    \ and supports both public and authenticated operations.\n\n## Authentication\n\nThe API supports\
+    \ three authentication methods:\n- **API Key**: Pass your API key in the `X-API-Key` header\n- **Bearer\
+    \ Token**: Pass a bearer token in the `Authorization` header\n- **Session/Cookie**: Admin panel session\
+    \ (used by `POST /media/upload`)\n\nExample:\n```\nX-API-Key: your-api-key-here\n```\nor\n```\nAuthorization:\
+    \ Bearer your-token-here\n```\n\nSession-authenticated write requests (cookie, no API key/Bearer header)\n\
+    must include the CSRF token from `GET /csrf-token` as the\n`X-CSRF-Token` header. Requests authenticated\
+    \ with an API key or\nBearer token are exempt.\n\nWrite requests (`POST`/`PUT`/`PATCH`/`DELETE`) must\
+    \ send\n`Content-Type: application/json` (form-encoded is also accepted);\nany other content type\
+    \ returns `415 Unsupported Media Type`.\n`POST /media/upload` is the multipart/form-data exception.\n\
+    \n## Rate Limiting\n\nAPI requests are rate limited to ensure fair usage and prevent abuse:\n\n| Endpoint\
+    \ Type | Limit | Window |\n|--------------|-------|--------|\n| **Read (GET)** | 60 requests | 60\
+    \ seconds |\n| **Write (POST/PUT/DELETE/PATCH)** | 20 requests | 60 seconds |\n\nRate limits are tracked\
+    \ per verified API key (bucketed by key ID), falling back to client IP for anonymous callers and unverified\
+    \ X-API-Key headers. Rotating an unverified header cannot bypass the limit.\n\nThe following headers\
+    \ are included in all responses:\n- `X-RateLimit-Limit`: Maximum requests allowed per window\n- `X-RateLimit-Remaining`:\
+    \ Remaining requests in current window\n- `X-RateLimit-Reset`: Unix timestamp when the rate limit\
+    \ resets\n- `Retry-After`: Seconds to wait before retrying (only on 429 responses)\n\nExceeding the\
+    \ rate limit returns `429 Too Many Requests`.\n\nThe search endpoints (`GET /search`, `/search/posts`,\
+    \ `/search/pages`)\napply an additional endpoint-local limit of 30 requests per minute.\n`QUERY` requests\
+    \ are counted under the read limit.\n\n## QUERY Method (RFC 10008)\n\n`QUERY /query`, `QUERY /query/posts`\
+    \ and `QUERY /query/pages` accept a\nJSON request body (`{\"q\": \"keyword\", \"type\": \"all|posts|pages\"\
+    }`) instead\nof URI query parameters. QUERY is safe and idempotent like GET, so it\nis rate-limited\
+    \ as a read. OpenAPI 3.0 has no `query` operation type,\nso these paths are documented under the `x-query`\
+    \ extension field\nbelow with an identical operation shape.\n\n## HATEOAS (Hypermedia as the Engine\
+    \ of Application State)\n\nAll API responses include HATEOAS links following [RFC 5988 (Web Linking)](https://tools.ietf.org/html/rfc5988).\n\
+    Each response contains a `_links` object with discoverable navigation:\n\n```json\n{\n  \"success\"\
+    : true,\n  \"status\": 200,\n  \"data\": { ... },\n  \"_links\": {\n    \"self\": { \"href\": \"...\"\
+    , \"rel\": \"self\", \"type\": \"GET\" },\n    \"collection\": { \"href\": \"...\", \"rel\": \"collection\"\
+    , \"type\": \"GET\" }\n  }\n}\n```\n\nCommon link relations: `self`, `collection`, `first`, `prev`,\
+    \ `next`, `last`, `canonical`, `comments`, `post`, `posts`, `year`, `search`, `service-desc`.\n\n\
+    ## Caching and Conditional Requests\n\nGET responses are cacheable with ETag and Last-Modified headers:\n\
+    - **ETag**: Entity tag for cache validation\n- **Last-Modified**: Timestamp of last resource modification\n\
+    - **If-None-Match**: Client sends cached ETag to check for changes\n- **If-Modified-Since**: Client\
+    \ sends cached timestamp\n- **304 Not Modified**: Response when resource hasn't changed\n\nCache-Control\
+    \ headers vary by HTTP method:\n- **GET**: `public, max-age=300` (cacheable for 5 minutes)\n- **POST/PUT/DELETE/PATCH**:\
+    \ `no-store` (never cache)\n- **4xx errors**: `no-cache, no-store, must-revalidate`\n\n## Content\
+    \ Negotiation\n\nThe API supports `Accept` header validation. Requests with unsupported media types\
+    \ receive `406 Not Acceptable`. Currently only `application/json` is supported.\n\n## Response Format\n\
+    \nAll responses are returned in JSON format with the following structure:\n\n### Success Response\n\
+    ```json\n{\n  \"success\": true,\n  \"status\": 200,\n  \"message\": \"Operation description\",\n\
+    \  \"data\": { ... }\n}\n```\n\n### Paginated Response\n```json\n{\n  \"success\": true,\n  \"status\"\
+    : 200,\n  \"data\": [...],\n  \"pagination\": {\n    \"current_page\": 1,\n    \"per_page\": 10,\n\
+    \    \"total_items\": 50,\n    \"total_pages\": 5,\n    \"has_next_page\": true,\n    \"has_previous_page\"\
+    : false\n  }\n}\n```\n\n### Error Response\n```json\n{\n  \"success\": false,\n  \"status\": 400,\n\
+    \  \"error\": {\n    \"code\": \"BAD_REQUEST\",\n    \"message\": \"Error description\"\n  }\n}\n\
+    ```\n\n## Filtering and Sorting\n\nQuery parameters for filtering and sorting:\n- `page`: Page number\
+    \ (default: 1)\n- `per_page`: Items per page (default: 10, max: 100)\n- `sort_by`: Field to sort by\n\
+    - `sort_order`: Sort direction (ASC or DESC)\n\n## CORS and Preflight\n\nEvery path answers `OPTIONS`\
+    \ with an `Allow` header listing the\nmethods registered for that path plus `OPTIONS` itself\n(`204\
+    \ No Content`, empty body).\n\n## Idempotent Writes\n\nSupported create and delete operations accept\
+    \ an optional `Idempotency-Key`\nheader (1-255 characters). The key is stored with a SHA-256 fingerprint\
+    \ of the\nrequest method and payload, scoped to the authenticated user (anonymous writes\nuse user\
+    \ id 0). Retrying the same key with an identical fingerprint replays the\noriginal outcome - a `201`\
+    \ create response with its original body and\n`Location` header, or a `204` for deletes - without\
+    \ repeating the write.\nReusing the key with a different payload returns `409 CONFLICT` (error code\n\
+    `CONFLICT`) and leaves the stored outcome unchanged. Blank, oversized or absent\nkeys are ignored\
+    \ and the write executes normally.\n\nIdempotency is implemented by: `POST /posts`, `DELETE /posts/{id}`,\n\
+    `POST /comments`, `DELETE /comments/{id}`, `DELETE /categories/{id}`,\n`POST /gdpr/consent`, `POST\
+    \ /languages`, `POST /translations/{code}` and\n`POST /media/upload`. Other operations ignore the\
+    \ header.\n"
   version: 1.1.2
   contact:
     name: Blogware Support
@@ -167,42 +72,41 @@ info:
     url: https://opensource.org/licenses/MIT
   x-logo:
     url: https://blogware.site/public/files/pictures/scriptlog-1200x630.jpg
-
 servers:
-  - url: /api/v1
-    description: Relative to the host serving this specification. The spec itself is served from /api/v1/openapi.json, so this resolves correctly on any install with no URL substitution needed. Human-readable examples elsewhere in this document use http://blogware.site as the example host.
-
+- url: /api/v1
+  description: Relative to the host serving this specification. The spec itself is served from /api/v1/openapi.json,
+    so this resolves correctly on any install with no URL substitution needed. Human-readable examples
+    elsewhere in this document use http://blogware.site as the example host.
 tags:
-  - name: Posts
-    description: Blog posts operations
-  - name: Categories
-    description: Category/topic operations
-  - name: Comments
-    description: Comment operations
-  - name: Archives
-    description: Archive by date operations
-  - name: Search
-    description: Search operations
-  - name: Query
-    description: RFC 10008 QUERY-method search operations (JSON body)
-  - name: System
-    description: Health, OpenAPI spec and CSRF token operations
-  - name: GDPR
-    description: GDPR consent operations
-  - name: Languages
-    description: Internationalization languages
-  - name: Translations
-    description: Internationalization translations
-  - name: Media
-    description: Media upload operations
-  - name: API Info
-    description: API information and metadata
-
+- name: Posts
+  description: Blog posts operations
+- name: Categories
+  description: Category/topic operations
+- name: Comments
+  description: Comment operations
+- name: Archives
+  description: Archive by date operations
+- name: Search
+  description: Search operations
+- name: Query
+  description: RFC 10008 QUERY-method search operations (JSON body)
+- name: System
+  description: Health, OpenAPI spec and CSRF token operations
+- name: GDPR
+  description: GDPR consent operations
+- name: Languages
+  description: Internationalization languages
+- name: Translations
+  description: Internationalization translations
+- name: Media
+  description: Media upload operations
+- name: API Info
+  description: API information and metadata
 paths:
   /:
     get:
       tags:
-        - API Info
+      - API Info
       summary: Get API information
       description: Returns API metadata, available endpoints, and usage information
       operationId: getApiInfo
@@ -215,21 +119,22 @@ paths:
                 $ref: '#/components/schemas/ApiInfo'
         '429':
           $ref: '#/components/responses/TooManyRequests'
-
   /posts:
     get:
       tags:
-        - Posts
+      - Posts
       summary: List published posts
-      description: |
-        Retrieves a paginated list of published blog posts.
+      description: 'Retrieves a paginated list of published blog posts.
+
         This endpoint is public and does not require authentication.
+
+        '
       operationId: listPosts
       parameters:
-        - $ref: '#/components/parameters/Page'
-        - $ref: '#/components/parameters/PerPage'
-        - $ref: '#/components/parameters/SortBy'
-        - $ref: '#/components/parameters/SortOrder'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PerPage'
+      - $ref: '#/components/parameters/SortBy'
+      - $ref: '#/components/parameters/SortOrder'
       responses:
         '200':
           description: Posts retrieved successfully
@@ -243,15 +148,17 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
     post:
       tags:
-        - Posts
+      - Posts
       summary: Create a new post
-      description: |
-        Creates a new blog post.
+      description: 'Creates a new blog post.
+
         Requires authentication with administrator, editor, or author permissions.
+
+        '
       operationId: createPost
       security:
-        - ApiKeyAuth: []
-        - BearerAuth: []
+      - ApiKeyAuth: []
+      - BearerAuth: []
       requestBody:
         required: true
         content:
@@ -275,18 +182,23 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         '500':
           $ref: '#/components/responses/InternalServerError'
-
+        '409':
+          $ref: '#/components/responses/Conflict'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
   /posts/{id}:
     get:
       tags:
-        - Posts
+      - Posts
       summary: Get a single post
-      description: |
-        Retrieves a single blog post by its ID.
+      description: 'Retrieves a single blog post by its ID.
+
         This endpoint is public and does not require authentication.
+
+        '
       operationId: getPost
       parameters:
-        - $ref: '#/components/parameters/PostId'
+      - $ref: '#/components/parameters/PostId'
       responses:
         '200':
           description: Post retrieved successfully
@@ -302,17 +214,19 @@ paths:
           $ref: '#/components/responses/InternalServerError'
     put:
       tags:
-        - Posts
+      - Posts
       summary: Update a post
-      description: |
-        Updates an existing blog post.
+      description: 'Updates an existing blog post.
+
         Requires authentication with administrator or editor permissions.
+
+        '
       operationId: updatePost
       security:
-        - ApiKeyAuth: []
-        - BearerAuth: []
+      - ApiKeyAuth: []
+      - BearerAuth: []
       parameters:
-        - $ref: '#/components/parameters/PostId'
+      - $ref: '#/components/parameters/PostId'
       requestBody:
         required: true
         content:
@@ -338,17 +252,20 @@ paths:
           $ref: '#/components/responses/InternalServerError'
     delete:
       tags:
-        - Posts
+      - Posts
       summary: Delete a post
-      description: |
-        Deletes a blog post.
+      description: 'Deletes a blog post.
+
         Requires authentication with administrator permissions.
+
+        '
       operationId: deletePost
       security:
-        - ApiKeyAuth: []
-        - BearerAuth: []
+      - ApiKeyAuth: []
+      - BearerAuth: []
       parameters:
-        - $ref: '#/components/parameters/PostId'
+      - $ref: '#/components/parameters/PostId'
+      - $ref: '#/components/parameters/IdempotencyKey'
       responses:
         '204':
           description: Post deleted successfully (no content)
@@ -362,19 +279,23 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '409':
+          $ref: '#/components/responses/Conflict'
     patch:
       tags:
-        - Posts
+      - Posts
       summary: Partially update a post
-      description: |
-        Partially updates an existing blog post. Only send the fields you want to change.
+      description: 'Partially updates an existing blog post. Only send the fields you want to change.
+
         Requires authentication with administrator or editor permissions.
+
+        '
       operationId: patchPost
       security:
-        - ApiKeyAuth: []
-        - BearerAuth: []
+      - ApiKeyAuth: []
+      - BearerAuth: []
       parameters:
-        - $ref: '#/components/parameters/PostId'
+      - $ref: '#/components/parameters/PostId'
       requestBody:
         required: true
         content:
@@ -398,20 +319,21 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalServerError'
-
   /posts/{id}/comments:
     get:
       tags:
-        - Posts
+      - Posts
       summary: Get comments for a post
-      description: |
-        Retrieves approved comments for a specific blog post.
+      description: 'Retrieves approved comments for a specific blog post.
+
         This endpoint is public and does not require authentication.
+
+        '
       operationId: getPostComments
       parameters:
-        - $ref: '#/components/parameters/PostId'
-        - $ref: '#/components/parameters/Page'
-        - $ref: '#/components/parameters/PerPage'
+      - $ref: '#/components/parameters/PostId'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PerPage'
       responses:
         '200':
           description: Comments retrieved successfully
@@ -423,18 +345,19 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '500':
           $ref: '#/components/responses/InternalServerError'
-
   /posts/{id}/verify:
     post:
       tags:
-        - Posts
+      - Posts
       summary: Verify protected post password
-      description: |
-        Verifies the password for a password-protected post without returning content.
+      description: 'Verifies the password for a password-protected post without returning content.
+
         This endpoint is public and does not require authentication.
+
+        '
       operationId: verifyProtectedPost
       parameters:
-        - $ref: '#/components/parameters/PostId'
+      - $ref: '#/components/parameters/PostId'
       requestBody:
         required: true
         content:
@@ -456,19 +379,21 @@ paths:
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/TooManyRequests'
-
   /posts/{id}/unlock:
     post:
       tags:
-        - Posts
+      - Posts
       summary: Unlock protected post content
-      description: |
-        Verifies password and returns decrypted content for a password-protected post.
+      description: 'Verifies password and returns decrypted content for a password-protected post.
+
         This endpoint is public and does not require authentication.
+
         Rate limited to prevent brute force attacks.
+
+        '
       operationId: unlockProtectedPost
       parameters:
-        - $ref: '#/components/parameters/PostId'
+      - $ref: '#/components/parameters/PostId'
       requestBody:
         required: true
         content:
@@ -490,21 +415,22 @@ paths:
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/TooManyRequests'
-
   /categories:
     get:
       tags:
-        - Categories
+      - Categories
       summary: List all categories
-      description: |
-        Retrieves a paginated list of all categories/topics.
+      description: 'Retrieves a paginated list of all categories/topics.
+
         This endpoint is public and does not require authentication.
+
+        '
       operationId: listCategories
       parameters:
-        - $ref: '#/components/parameters/Page'
-        - $ref: '#/components/parameters/PerPage'
-        - $ref: '#/components/parameters/SortBy'
-        - $ref: '#/components/parameters/SortOrder'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PerPage'
+      - $ref: '#/components/parameters/SortBy'
+      - $ref: '#/components/parameters/SortOrder'
       responses:
         '200':
           description: Categories retrieved successfully
@@ -516,15 +442,17 @@ paths:
           $ref: '#/components/responses/InternalServerError'
     post:
       tags:
-        - Categories
+      - Categories
       summary: Create a new category
-      description: |
-        Creates a new category/topic.
+      description: 'Creates a new category/topic.
+
         Requires authentication with administrator or editor permissions.
+
+        '
       operationId: createCategory
       security:
-        - ApiKeyAuth: []
-        - BearerAuth: []
+      - ApiKeyAuth: []
+      - BearerAuth: []
       requestBody:
         required: true
         content:
@@ -550,18 +478,19 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         '500':
           $ref: '#/components/responses/InternalServerError'
-
   /categories/{id}:
     get:
       tags:
-        - Categories
+      - Categories
       summary: Get a single category
-      description: |
-        Retrieves a single category/topic by its ID.
+      description: 'Retrieves a single category/topic by its ID.
+
         This endpoint is public and does not require authentication.
+
+        '
       operationId: getCategory
       parameters:
-        - $ref: '#/components/parameters/CategoryId'
+      - $ref: '#/components/parameters/CategoryId'
       responses:
         '200':
           description: Category retrieved successfully
@@ -577,17 +506,19 @@ paths:
           $ref: '#/components/responses/InternalServerError'
     put:
       tags:
-        - Categories
+      - Categories
       summary: Update a category
-      description: |
-        Updates an existing category/topic.
+      description: 'Updates an existing category/topic.
+
         Requires authentication with administrator or editor permissions.
+
+        '
       operationId: updateCategory
       security:
-        - ApiKeyAuth: []
-        - BearerAuth: []
+      - ApiKeyAuth: []
+      - BearerAuth: []
       parameters:
-        - $ref: '#/components/parameters/CategoryId'
+      - $ref: '#/components/parameters/CategoryId'
       requestBody:
         required: true
         content:
@@ -613,17 +544,20 @@ paths:
           $ref: '#/components/responses/InternalServerError'
     delete:
       tags:
-        - Categories
+      - Categories
       summary: Delete a category
-      description: |
-        Deletes a category/topic.
+      description: 'Deletes a category/topic.
+
         Requires authentication with administrator permissions.
+
+        '
       operationId: deleteCategory
       security:
-        - ApiKeyAuth: []
-        - BearerAuth: []
+      - ApiKeyAuth: []
+      - BearerAuth: []
       parameters:
-        - $ref: '#/components/parameters/CategoryId'
+      - $ref: '#/components/parameters/CategoryId'
+      - $ref: '#/components/parameters/IdempotencyKey'
       responses:
         '204':
           description: Category deleted successfully (no content)
@@ -637,19 +571,23 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '409':
+          $ref: '#/components/responses/Conflict'
     patch:
       tags:
-        - Categories
+      - Categories
       summary: Partially update a category
-      description: |
-        Partially updates an existing category/topic. Only send the fields you want to change.
+      description: 'Partially updates an existing category/topic. Only send the fields you want to change.
+
         Requires authentication with administrator or editor permissions.
+
+        '
       operationId: patchCategory
       security:
-        - ApiKeyAuth: []
-        - BearerAuth: []
+      - ApiKeyAuth: []
+      - BearerAuth: []
       parameters:
-        - $ref: '#/components/parameters/CategoryId'
+      - $ref: '#/components/parameters/CategoryId'
       requestBody:
         required: true
         content:
@@ -673,22 +611,23 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalServerError'
-
   /categories/{id}/posts:
     get:
       tags:
-        - Categories
+      - Categories
       summary: Get posts in a category
-      description: |
-        Retrieves posts belonging to a specific category.
+      description: 'Retrieves posts belonging to a specific category.
+
         This endpoint is public and does not require authentication.
+
+        '
       operationId: getCategoryPosts
       parameters:
-        - $ref: '#/components/parameters/CategoryId'
-        - $ref: '#/components/parameters/Page'
-        - $ref: '#/components/parameters/PerPage'
-        - $ref: '#/components/parameters/SortBy'
-        - $ref: '#/components/parameters/SortOrder'
+      - $ref: '#/components/parameters/CategoryId'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PerPage'
+      - $ref: '#/components/parameters/SortBy'
+      - $ref: '#/components/parameters/SortOrder'
       responses:
         '200':
           description: Posts retrieved successfully
@@ -702,28 +641,29 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalServerError'
-
   /comments:
     get:
       tags:
-        - Comments
+      - Comments
       summary: List all approved comments
-      description: |
-        Retrieves a paginated list of approved comments.
+      description: 'Retrieves a paginated list of approved comments.
+
         This endpoint is public and does not require authentication.
+
+        '
       operationId: listComments
       parameters:
-        - $ref: '#/components/parameters/Page'
-        - $ref: '#/components/parameters/PerPage'
-        - $ref: '#/components/parameters/SortBy'
-        - $ref: '#/components/parameters/SortOrder'
-        - name: post_id
-          in: query
-          description: Filter comments by post ID
-          required: false
-          schema:
-            type: integer
-            example: 1
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PerPage'
+      - $ref: '#/components/parameters/SortBy'
+      - $ref: '#/components/parameters/SortOrder'
+      - name: post_id
+        in: query
+        description: Filter comments by post ID
+        required: false
+        schema:
+          type: integer
+          example: 1
       responses:
         '200':
           description: Comments retrieved successfully
@@ -735,12 +675,15 @@ paths:
           $ref: '#/components/responses/InternalServerError'
     post:
       tags:
-        - Comments
+      - Comments
       summary: Create a new comment
-      description: |
-        Creates a new comment on a blog post.
+      description: 'Creates a new comment on a blog post.
+
         This endpoint is public and does not require authentication.
-        Comments are submitted with 'pending' status for moderation.
+
+        Comments are submitted with ''pending'' status for moderation.
+
+        '
       operationId: createComment
       requestBody:
         required: true
@@ -763,18 +706,23 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         '500':
           $ref: '#/components/responses/InternalServerError'
-
+        '409':
+          $ref: '#/components/responses/Conflict'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
   /comments/{id}:
     get:
       tags:
-        - Comments
+      - Comments
       summary: Get a single comment
-      description: |
-        Retrieves a single comment by its ID.
+      description: 'Retrieves a single comment by its ID.
+
         This endpoint is public for approved comments.
+
+        '
       operationId: getComment
       parameters:
-        - $ref: '#/components/parameters/CommentId'
+      - $ref: '#/components/parameters/CommentId'
       responses:
         '200':
           description: Comment retrieved successfully
@@ -790,17 +738,19 @@ paths:
           $ref: '#/components/responses/InternalServerError'
     put:
       tags:
-        - Comments
+      - Comments
       summary: Update a comment
-      description: |
-        Updates an existing comment.
+      description: 'Updates an existing comment.
+
         Requires authentication with administrator or editor permissions.
+
+        '
       operationId: updateComment
       security:
-        - ApiKeyAuth: []
-        - BearerAuth: []
+      - ApiKeyAuth: []
+      - BearerAuth: []
       parameters:
-        - $ref: '#/components/parameters/CommentId'
+      - $ref: '#/components/parameters/CommentId'
       requestBody:
         required: true
         content:
@@ -826,17 +776,20 @@ paths:
           $ref: '#/components/responses/InternalServerError'
     delete:
       tags:
-        - Comments
+      - Comments
       summary: Delete a comment
-      description: |
-        Deletes a comment.
+      description: 'Deletes a comment.
+
         Requires authentication with administrator or editor permissions.
+
+        '
       operationId: deleteComment
       security:
-        - ApiKeyAuth: []
-        - BearerAuth: []
+      - ApiKeyAuth: []
+      - BearerAuth: []
       parameters:
-        - $ref: '#/components/parameters/CommentId'
+      - $ref: '#/components/parameters/CommentId'
+      - $ref: '#/components/parameters/IdempotencyKey'
       responses:
         '204':
           description: Comment deleted successfully (no content)
@@ -850,19 +803,23 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalServerError'
+        '409':
+          $ref: '#/components/responses/Conflict'
     patch:
       tags:
-        - Comments
+      - Comments
       summary: Partially update a comment
-      description: |
-        Partially updates an existing comment. Only send the fields you want to change.
+      description: 'Partially updates an existing comment. Only send the fields you want to change.
+
         Requires authentication with administrator or editor permissions.
+
+        '
       operationId: patchComment
       security:
-        - ApiKeyAuth: []
-        - BearerAuth: []
+      - ApiKeyAuth: []
+      - BearerAuth: []
       parameters:
-        - $ref: '#/components/parameters/CommentId'
+      - $ref: '#/components/parameters/CommentId'
       requestBody:
         required: true
         content:
@@ -886,15 +843,16 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalServerError'
-
   /archives:
     get:
       tags:
-        - Archives
+      - Archives
       summary: List available archive dates
-      description: |
-        Returns a list of years and months that have published posts.
+      description: 'Returns a list of years and months that have published posts.
+
         This endpoint is public and does not require authentication.
+
+        '
       operationId: listArchives
       responses:
         '200':
@@ -905,30 +863,31 @@ paths:
                 $ref: '#/components/schemas/ArchiveListResponse'
         '500':
           $ref: '#/components/responses/InternalServerError'
-
   /archives/{year}:
     get:
       tags:
-        - Archives
+      - Archives
       summary: Get posts from a specific year
-      description: |
-        Retrieves posts published in a specific year.
+      description: 'Retrieves posts published in a specific year.
+
         This endpoint is public and does not require authentication.
+
+        '
       operationId: getArchiveYear
       parameters:
-        - name: year
-          in: path
-          description: Year (e.g., 2024)
-          required: true
-          schema:
-            type: integer
-            minimum: 1900
-            maximum: 2030
-            example: 2024
-        - $ref: '#/components/parameters/Page'
-        - $ref: '#/components/parameters/PerPage'
-        - $ref: '#/components/parameters/SortBy'
-        - $ref: '#/components/parameters/SortOrder'
+      - name: year
+        in: path
+        description: Year (e.g., 2024)
+        required: true
+        schema:
+          type: integer
+          minimum: 1900
+          maximum: 2030
+          example: 2024
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PerPage'
+      - $ref: '#/components/parameters/SortBy'
+      - $ref: '#/components/parameters/SortOrder'
       responses:
         '200':
           description: Posts retrieved successfully
@@ -942,39 +901,40 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalServerError'
-
   /archives/{year}/{month}:
     get:
       tags:
-        - Archives
+      - Archives
       summary: Get posts from a specific month
-      description: |
-        Retrieves posts published in a specific month and year.
+      description: 'Retrieves posts published in a specific month and year.
+
         This endpoint is public and does not require authentication.
+
+        '
       operationId: getArchiveMonth
       parameters:
-        - name: year
-          in: path
-          description: Year (e.g., 2024)
-          required: true
-          schema:
-            type: integer
-            minimum: 1900
-            maximum: 2030
-            example: 2024
-        - name: month
-          in: path
-          description: Month (1-12)
-          required: true
-          schema:
-            type: integer
-            minimum: 1
-            maximum: 12
-            example: 6
-        - $ref: '#/components/parameters/Page'
-        - $ref: '#/components/parameters/PerPage'
-        - $ref: '#/components/parameters/SortBy'
-        - $ref: '#/components/parameters/SortOrder'
+      - name: year
+        in: path
+        description: Year (e.g., 2024)
+        required: true
+        schema:
+          type: integer
+          minimum: 1900
+          maximum: 2030
+          example: 2024
+      - name: month
+        in: path
+        description: Month (1-12)
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 12
+          example: 6
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PerPage'
+      - $ref: '#/components/parameters/SortBy'
+      - $ref: '#/components/parameters/SortOrder'
       responses:
         '200':
           description: Posts retrieved successfully
@@ -988,42 +948,47 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalServerError'
-
   /search:
     get:
       tags:
-        - Search
+      - Search
       summary: Search all content
-      description: |
-        Searches posts and pages for the given keyword.
+      description: 'Searches posts and pages for the given keyword.
+
         This endpoint is public and does not require authentication.
+
         The keyword may also be passed as `keyword`. Minimum length is
+
         2 characters. A non-empty `search_verify` parameter (honeypot)
+
         is rejected with `403`. Besides the global read rate limit, an
+
         endpoint-local limit of 30 requests per minute applies (`429`).
+
+        '
       operationId: searchAll
       parameters:
-        - name: q
-          in: query
-          description: Search keyword (alias `keyword`)
-          required: true
-          schema:
-            type: string
-            minLength: 2
-            maxLength: 100
-        - name: type
-          in: query
-          description: Search scope
-          required: false
-          schema:
-            type: string
-            enum:
-              - all
-              - posts
-              - pages
-            default: all
-        - $ref: '#/components/parameters/Page'
-        - $ref: '#/components/parameters/PerPage'
+      - name: q
+        in: query
+        description: Search keyword (alias `keyword`)
+        required: true
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 100
+      - name: type
+        in: query
+        description: Search scope
+        required: false
+        schema:
+          type: string
+          enum:
+          - all
+          - posts
+          - pages
+          default: all
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PerPage'
       responses:
         '200':
           description: Search results retrieved successfully
@@ -1039,30 +1004,34 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
-
   /search/posts:
     get:
       tags:
-        - Search
+      - Search
       summary: Search posts only
-      description: |
-        Searches only posts for the given keyword (`type` is forced to
+      description: 'Searches only posts for the given keyword (`type` is forced to
+
         `posts` by the controller).
+
         This endpoint is public and does not require authentication.
+
         Same honeypot (`403`) and endpoint-local rate limit (`429`) as
+
         `GET /search` apply.
+
+        '
       operationId: searchPosts
       parameters:
-        - name: q
-          in: query
-          description: Search keyword
-          required: true
-          schema:
-            type: string
-            minLength: 2
-            maxLength: 100
-        - $ref: '#/components/parameters/Page'
-        - $ref: '#/components/parameters/PerPage'
+      - name: q
+        in: query
+        description: Search keyword
+        required: true
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 100
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PerPage'
       responses:
         '200':
           description: Search results retrieved successfully
@@ -1078,30 +1047,34 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
-
   /search/pages:
     get:
       tags:
-        - Search
+      - Search
       summary: Search pages only
-      description: |
-        Searches only pages for the given keyword (`type` is forced to
+      description: 'Searches only pages for the given keyword (`type` is forced to
+
         `pages` by the controller).
+
         This endpoint is public and does not require authentication.
+
         Same honeypot (`403`) and endpoint-local rate limit (`429`) as
+
         `GET /search` apply.
+
+        '
       operationId: searchPages
       parameters:
-        - name: q
-          in: query
-          description: Search keyword
-          required: true
-          schema:
-            type: string
-            minLength: 2
-            maxLength: 100
-        - $ref: '#/components/parameters/Page'
-        - $ref: '#/components/parameters/PerPage'
+      - name: q
+        in: query
+        description: Search keyword
+        required: true
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 100
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PerPage'
       responses:
         '200':
           description: Search results retrieved successfully
@@ -1117,26 +1090,28 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
-
   /gdpr/consent:
     get:
       tags:
-        - GDPR
+      - GDPR
       summary: Get GDPR consent status
-      description: |
-        Retrieves the GDPR consent status for the calling client IP
+      description: 'Retrieves the GDPR consent status for the calling client IP
+
         address and the given consent type.
+
         This endpoint is public and does not require authentication.
+
+        '
       operationId: getConsentStatus
       parameters:
-        - name: type
-          in: query
-          description: Consent type to check
-          required: false
-          schema:
-            type: string
-            default: cookie
-            example: cookie
+      - name: type
+        in: query
+        description: Consent type to check
+        required: false
+        schema:
+          type: string
+          default: cookie
+          example: cookie
       responses:
         '200':
           description: Consent status retrieved successfully
@@ -1150,12 +1125,15 @@ paths:
           $ref: '#/components/responses/InternalServerError'
     post:
       tags:
-        - GDPR
+      - GDPR
       summary: Submit GDPR consent
-      description: |
-        Records cookie consent (`accepted` or `rejected`) for the calling
+      description: 'Records cookie consent (`accepted` or `rejected`) for the calling
+
         client IP address together with its user agent.
+
         This endpoint is public and does not require authentication.
+
+        '
       operationId: submitConsent
       requestBody:
         required: true
@@ -1176,15 +1154,20 @@ paths:
           $ref: '#/components/responses/MethodNotAllowed'
         '500':
           $ref: '#/components/responses/InternalServerError'
-
+        '409':
+          $ref: '#/components/responses/Conflict'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
   /languages:
     get:
       tags:
-        - Languages
+      - Languages
       summary: List all languages
-      description: |
-        Retrieves a list of all available languages.
+      description: 'Retrieves a list of all available languages.
+
         This endpoint is public and does not require authentication.
+
+        '
       operationId: listLanguages
       responses:
         '200':
@@ -1195,15 +1178,17 @@ paths:
                 $ref: '#/components/schemas/LanguageListResponse'
     post:
       tags:
-        - Languages
+      - Languages
       summary: Create a new language
-      description: |
-        Creates a new language for internationalization.
+      description: 'Creates a new language for internationalization.
+
         Requires authentication with administrator permissions.
+
+        '
       operationId: createLanguage
       security:
-        - ApiKeyAuth: []
-        - BearerAuth: []
+      - ApiKeyAuth: []
+      - BearerAuth: []
       requestBody:
         required: true
         content:
@@ -1227,15 +1212,18 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
-
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
   /languages/active:
     get:
       tags:
-        - Languages
+      - Languages
       summary: List active languages
-      description: |
-        Retrieves only active languages.
+      description: 'Retrieves only active languages.
+
         This endpoint is public and does not require authentication.
+
+        '
       operationId: listActiveLanguages
       responses:
         '200':
@@ -1244,24 +1232,25 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LanguageListResponse'
-
   /languages/{code}:
     get:
       tags:
-        - Languages
+      - Languages
       summary: Get a single language
-      description: |
-        Retrieves a single language by its code.
+      description: 'Retrieves a single language by its code.
+
         This endpoint is public and does not require authentication.
+
+        '
       operationId: getLanguage
       parameters:
-        - name: code
-          in: path
-          description: Language code (e.g., en, ar, zh)
-          required: true
-          schema:
-            type: string
-            example: en
+      - name: code
+        in: path
+        description: Language code (e.g., en, ar, zh)
+        required: true
+        schema:
+          type: string
+          example: en
       responses:
         '200':
           description: Language retrieved successfully
@@ -1273,23 +1262,25 @@ paths:
           $ref: '#/components/responses/NotFound'
     put:
       tags:
-        - Languages
+      - Languages
       summary: Update a language
-      description: |
-        Updates an existing language.
+      description: 'Updates an existing language.
+
         Requires authentication with administrator permissions.
+
+        '
       operationId: updateLanguage
       security:
-        - ApiKeyAuth: []
-        - BearerAuth: []
+      - ApiKeyAuth: []
+      - BearerAuth: []
       parameters:
-        - name: code
-          in: path
-          description: Language code (e.g., en, ar, zh)
-          required: true
-          schema:
-            type: string
-            example: en
+      - name: code
+        in: path
+        description: Language code (e.g., en, ar, zh)
+        required: true
+        schema:
+          type: string
+          example: en
       requestBody:
         required: true
         content:
@@ -1313,23 +1304,25 @@ paths:
           $ref: '#/components/responses/NotFound'
     patch:
       tags:
-        - Languages
+      - Languages
       summary: Partially update a language
-      description: |
-        Partially updates an existing language. Only send the fields you want to change.
+      description: 'Partially updates an existing language. Only send the fields you want to change.
+
         Requires authentication with administrator permissions.
+
+        '
       operationId: patchLanguage
       security:
-        - ApiKeyAuth: []
-        - BearerAuth: []
+      - ApiKeyAuth: []
+      - BearerAuth: []
       parameters:
-        - name: code
-          in: path
-          description: Language code (e.g., en, ar, zh)
-          required: true
-          schema:
-            type: string
-            example: en
+      - name: code
+        in: path
+        description: Language code (e.g., en, ar, zh)
+        required: true
+        schema:
+          type: string
+          example: en
       requestBody:
         required: true
         content:
@@ -1353,23 +1346,25 @@ paths:
           $ref: '#/components/responses/NotFound'
     delete:
       tags:
-        - Languages
+      - Languages
       summary: Delete a language
-      description: |
-        Deletes a language.
+      description: 'Deletes a language.
+
         Requires authentication with administrator permissions.
+
+        '
       operationId: deleteLanguage
       security:
-        - ApiKeyAuth: []
-        - BearerAuth: []
+      - ApiKeyAuth: []
+      - BearerAuth: []
       parameters:
-        - name: code
-          in: path
-          description: Language code (e.g., en, ar, zh)
-          required: true
-          schema:
-            type: string
-            example: en
+      - name: code
+        in: path
+        description: Language code (e.g., en, ar, zh)
+        required: true
+        schema:
+          type: string
+          example: en
       responses:
         '200':
           description: Language deleted successfully
@@ -1385,17 +1380,20 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-
   /languages/default:
     get:
       tags:
-        - Languages
+      - Languages
       summary: Get default language
-      description: |
-        Retrieves the default language.
+      description: 'Retrieves the default language.
+
         This endpoint is public and does not require authentication.
+
         NOTE: this static path must be registered before `/languages/{code}`
+
         so that `default` is not mistaken for a language code.
+
+        '
       operationId: getDefaultLanguage
       responses:
         '200':
@@ -1406,27 +1404,28 @@ paths:
                 $ref: '#/components/schemas/LanguageResponse'
         '404':
           $ref: '#/components/responses/NotFound'
-
   /languages/{code}/default:
     put:
       tags:
-        - Languages
+      - Languages
       summary: Set default language
-      description: |
-        Sets the language identified by `{code}` as the default.
+      description: 'Sets the language identified by `{code}` as the default.
+
         Requires authentication with administrator permissions.
+
+        '
       operationId: setDefaultLanguage
       security:
-        - ApiKeyAuth: []
-        - BearerAuth: []
+      - ApiKeyAuth: []
+      - BearerAuth: []
       parameters:
-        - name: code
-          in: path
-          description: Language code (e.g., en, ar, zh)
-          required: true
-          schema:
-            type: string
-            example: en
+      - name: code
+        in: path
+        description: Language code (e.g., en, ar, zh)
+        required: true
+        schema:
+          type: string
+          example: en
       responses:
         '200':
           description: Default language set successfully
@@ -1444,24 +1443,27 @@ paths:
           $ref: '#/components/responses/NotFound'
     patch:
       tags:
-        - Languages
+      - Languages
       summary: Set default language (partial)
-      description: |
-        Alias of `PUT /languages/{code}/default`. Only send the fields you
+      description: 'Alias of `PUT /languages/{code}/default`. Only send the fields you
+
         want to change; the `{code}` language becomes the default.
+
         Requires authentication with administrator permissions.
+
+        '
       operationId: patchDefaultLanguage
       security:
-        - ApiKeyAuth: []
-        - BearerAuth: []
+      - ApiKeyAuth: []
+      - BearerAuth: []
       parameters:
-        - name: code
-          in: path
-          description: Language code (e.g., en, ar, zh)
-          required: true
-          schema:
-            type: string
-            example: en
+      - name: code
+        in: path
+        description: Language code (e.g., en, ar, zh)
+        required: true
+        schema:
+          type: string
+          example: en
       responses:
         '200':
           description: Default language set successfully
@@ -1477,26 +1479,27 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-
   /translations/{code}:
     get:
       tags:
-        - Translations
+      - Translations
       summary: List translations for a language
-      description: |
-        Retrieves translations for a specific language.
+      description: 'Retrieves translations for a specific language.
+
         This endpoint is public and does not require authentication.
+
+        '
       operationId: listTranslations
       parameters:
-        - name: code
-          in: path
-          description: Language code (e.g., en, ar, zh)
-          required: true
-          schema:
-            type: string
-            example: en
-        - $ref: '#/components/parameters/Page'
-        - $ref: '#/components/parameters/PerPage'
+      - name: code
+        in: path
+        description: Language code (e.g., en, ar, zh)
+        required: true
+        schema:
+          type: string
+          example: en
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PerPage'
       responses:
         '200':
           description: Translations retrieved successfully
@@ -1506,23 +1509,26 @@ paths:
                 $ref: '#/components/schemas/TranslationListResponse'
     post:
       tags:
-        - Translations
+      - Translations
       summary: Create a translation
-      description: |
-        Creates a new translation entry.
+      description: 'Creates a new translation entry.
+
         Requires authentication with administrator permissions.
+
+        '
       operationId: createTranslation
       security:
-        - ApiKeyAuth: []
-        - BearerAuth: []
+      - ApiKeyAuth: []
+      - BearerAuth: []
       parameters:
-        - name: code
-          in: path
-          description: Language code (e.g., en, ar, zh)
-          required: true
-          schema:
-            type: string
-            example: en
+      - name: code
+        in: path
+        description: Language code (e.g., en, ar, zh)
+        required: true
+        schema:
+          type: string
+          example: en
+      - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -1546,31 +1552,32 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
-
   /translations/{code}/{key}:
     get:
       tags:
-        - Translations
+      - Translations
       summary: Get a single translation
-      description: |
-        Retrieves a single translation by key.
+      description: 'Retrieves a single translation by key.
+
         This endpoint is public and does not require authentication.
+
+        '
       operationId: getTranslation
       parameters:
-        - name: code
-          in: path
-          description: Language code
-          required: true
-          schema:
-            type: string
-            example: en
-        - name: key
-          in: path
-          description: Translation key
-          required: true
-          schema:
-            type: string
-            example: nav.dashboard
+      - name: code
+        in: path
+        description: Language code
+        required: true
+        schema:
+          type: string
+          example: en
+      - name: key
+        in: path
+        description: Translation key
+        required: true
+        schema:
+          type: string
+          example: nav.dashboard
       responses:
         '200':
           description: Translation retrieved successfully
@@ -1580,29 +1587,32 @@ paths:
                 $ref: '#/components/schemas/TranslationResponse'
         '404':
           $ref: '#/components/responses/NotFound'
-
   /translations/{id}:
     put:
       tags:
-        - Translations
+      - Translations
       summary: Update a translation
-      description: |
-        Updates an existing translation by ID. The request body must
+      description: 'Updates an existing translation by ID. The request body must
+
         include `translation_value`; `translation_context` and `is_html`
+
         are optional.
+
         Requires authentication with administrator permissions.
+
+        '
       operationId: updateTranslation
       security:
-        - ApiKeyAuth: []
-        - BearerAuth: []
+      - ApiKeyAuth: []
+      - BearerAuth: []
       parameters:
-        - name: id
-          in: path
-          description: Translation ID
-          required: true
-          schema:
-            type: integer
-            example: 1
+      - name: id
+        in: path
+        description: Translation ID
+        required: true
+        schema:
+          type: integer
+          example: 1
       requestBody:
         required: true
         content:
@@ -1626,25 +1636,29 @@ paths:
           $ref: '#/components/responses/NotFound'
     patch:
       tags:
-        - Translations
+      - Translations
       summary: Partially update a translation
-      description: |
-        Partially updates an existing translation by ID. Only send the
+      description: 'Partially updates an existing translation by ID. Only send the
+
         fields you want to change (`translation_value` is still required
+
         by the controller).
+
         Requires authentication with administrator permissions.
+
+        '
       operationId: patchTranslation
       security:
-        - ApiKeyAuth: []
-        - BearerAuth: []
+      - ApiKeyAuth: []
+      - BearerAuth: []
       parameters:
-        - name: id
-          in: path
-          description: Translation ID
-          required: true
-          schema:
-            type: integer
-            example: 1
+      - name: id
+        in: path
+        description: Translation ID
+        required: true
+        schema:
+          type: integer
+          example: 1
       requestBody:
         required: true
         content:
@@ -1668,24 +1682,27 @@ paths:
           $ref: '#/components/responses/NotFound'
     delete:
       tags:
-        - Translations
+      - Translations
       summary: Delete a translation
-      description: |
-        Deletes a translation by ID. Returns `200` with a null data
+      description: 'Deletes a translation by ID. Returns `200` with a null data
+
         payload (not `204`).
+
         Requires authentication with administrator permissions.
+
+        '
       operationId: deleteTranslation
       security:
-        - ApiKeyAuth: []
-        - BearerAuth: []
+      - ApiKeyAuth: []
+      - BearerAuth: []
       parameters:
-        - name: id
-          in: path
-          description: Translation ID
-          required: true
-          schema:
-            type: integer
-            example: 1
+      - name: id
+        in: path
+        description: Translation ID
+        required: true
+        schema:
+          type: integer
+          example: 1
       responses:
         '200':
           description: Translation deleted successfully
@@ -1701,24 +1718,25 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-
   /translations/{code}/export:
     get:
       tags:
-        - Translations
+      - Translations
       summary: Export translations
-      description: |
-        Exports translations for a language as JSON.
+      description: 'Exports translations for a language as JSON.
+
         This endpoint is public and does not require authentication.
+
+        '
       operationId: exportTranslations
       parameters:
-        - name: code
-          in: path
-          description: Language code (e.g., en, ar, zh)
-          required: true
-          schema:
-            type: string
-            example: en
+      - name: code
+        in: path
+        description: Language code (e.g., en, ar, zh)
+        required: true
+        schema:
+          type: string
+          example: en
       responses:
         '200':
           description: Translations exported successfully
@@ -1726,27 +1744,28 @@ paths:
             application/json:
               schema:
                 type: object
-
   /translations/{code}/import:
     post:
       tags:
-        - Translations
+      - Translations
       summary: Import translations
-      description: |
-        Imports translations from JSON.
+      description: 'Imports translations from JSON.
+
         Requires authentication with administrator permissions.
+
+        '
       operationId: importTranslations
       security:
-        - ApiKeyAuth: []
-        - BearerAuth: []
+      - ApiKeyAuth: []
+      - BearerAuth: []
       parameters:
-        - name: code
-          in: path
-          description: Language code (e.g., en, ar, zh)
-          required: true
-          schema:
-            type: string
-            example: en
+      - name: code
+        in: path
+        description: Language code (e.g., en, ar, zh)
+        required: true
+        schema:
+          type: string
+          example: en
       requestBody:
         required: true
         content:
@@ -1766,27 +1785,28 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-
   /translations/{code}/cache:
     post:
       tags:
-        - Translations
+      - Translations
       summary: Regenerate translation cache
-      description: |
-        Regenerates the translation cache for a language.
+      description: 'Regenerates the translation cache for a language.
+
         Requires authentication with administrator permissions.
+
+        '
       operationId: regenerateCache
       security:
-        - ApiKeyAuth: []
-        - BearerAuth: []
+      - ApiKeyAuth: []
+      - BearerAuth: []
       parameters:
-        - name: code
-          in: path
-          description: Language code (e.g., en, ar, zh)
-          required: true
-          schema:
-            type: string
-            example: en
+      - name: code
+        in: path
+        description: Language code (e.g., en, ar, zh)
+        required: true
+        schema:
+          type: string
+          example: en
       responses:
         '200':
           description: Cache regenerated successfully
@@ -1800,22 +1820,36 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-
   /media/upload:
     post:
       tags:
-        - Media
+      - Media
       summary: Upload media file
-      description: |
-        Uploads an image file for use in posts (used by the Summernote
-        editor). Authenticates via the admin panel session or the
-        `scriptlog_auth` cookie — API keys and Bearer tokens are NOT
-        accepted here. The caller level must be one of
-        `administrator`, `manager`, `editor`, `author` or `contributor`,
-        and session-authenticated callers must send the `X-CSRF-Token`
-        header. The real MIME type (not the extension) must be one of
+      description: 'Uploads an image file for use in posts (used by the Summernote
+
+        editor). Accepts any API credential: an `X-API-Key` header, an
+
+        `Authorization: Bearer` token, or the admin panel session /
+
+        `scriptlog_auth` cookie (mobile authoring clients use the header
+
+        credentials, browsers use the session). The caller level must be
+
+        one of `administrator`, `manager`, `editor`, `author` or
+
+        `contributor`. Session-authenticated callers must send the
+
+        `X-CSRF-Token` header; API-key and Bearer callers are exempt
+
+        because header credentials are never attached automatically by a
+
+        browser. The real MIME type (not the extension) must be one of
+
         JPEG, PNG, GIF, WebP or BMP; maximum file size is 5 MB. An
+
         optional `post_id` links the image to a post via `tbl_mediameta`.
+
+        '
       operationId: uploadMedia
       requestBody:
         required: true
@@ -1838,23 +1872,36 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
-
+        '409':
+          $ref: '#/components/responses/Conflict'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
   /query:
     x-query:
       tags:
-        - Query
+      - Query
       summary: Query all content (QUERY method)
-      description: |
-        Executes a server-side query from a JSON request body, per
+      description: 'Executes a server-side query from a JSON request body, per
+
         RFC 10008. Send `{"q": "keyword"}` (`keyword` is accepted as an
+
         alias) with an optional `type` of `all` (default), `posts` or
+
         `pages`. Safe and idempotent like GET: cacheable, retryable, and
+
         counted under the read rate limit. Responds with
+
         `Accept-Query: application/json`.
+
         NOTE: OpenAPI 3.0 defines no `query` operation type, so this
+
         operation is documented under the `x-query` extension field with
+
         an otherwise standard operation shape. The real HTTP method is
-        `QUERY`, e.g. `curl -X QUERY /api/v1/query -d '{"q":"php"}'`.
+
+        `QUERY`, e.g. `curl -X QUERY /api/v1/query -d ''{"q":"php"}''`.
+
+        '
       operationId: queryAll
       requestBody:
         required: true
@@ -1873,15 +1920,16 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '429':
           $ref: '#/components/responses/TooManyRequests'
-
   /query/posts:
     x-query:
       tags:
-        - Query
+      - Query
       summary: Query posts only (QUERY method)
-      description: |
-        Like `QUERY /query` but restricted to blog posts (`type` is
+      description: 'Like `QUERY /query` but restricted to blog posts (`type` is
+
         forced to `posts`). The real HTTP method is `QUERY`.
+
+        '
       operationId: queryPosts
       requestBody:
         required: true
@@ -1900,15 +1948,16 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '429':
           $ref: '#/components/responses/TooManyRequests'
-
   /query/pages:
     x-query:
       tags:
-        - Query
+      - Query
       summary: Query pages only (QUERY method)
-      description: |
-        Like `QUERY /query` but restricted to static pages (`type` is
+      description: 'Like `QUERY /query` but restricted to static pages (`type` is
+
         forced to `pages`). The real HTTP method is `QUERY`.
+
+        '
       operationId: queryPages
       requestBody:
         required: true
@@ -1927,15 +1976,20 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '429':
           $ref: '#/components/responses/TooManyRequests'
-
   /health:
     get:
       tags:
-        - System
+      - System
       summary: Health check
-      description: |
-        Returns the API health status for monitoring and load balancers.
-        This endpoint is public and does not require authentication.
+      description: 'Returns the API health status for monitoring and load balancers.
+
+        The endpoint executes a lightweight database probe (`SELECT 1`) and
+
+        reports it in `data.database`. It returns 503 when the database is
+
+        unavailable. This endpoint is public and does not require authentication.
+
+        '
       operationId: healthCheck
       responses:
         '200':
@@ -1944,19 +1998,30 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HealthResponse'
-
+        '503':
+          description: Database unavailable - API is not operational
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /openapi.json:
     get:
       tags:
-        - System
+      - System
       summary: Get OpenAPI specification
-      description: |
-        Returns this OpenAPI 3.0 specification. The `servers` entry is a
+      description: 'Returns this OpenAPI 3.0 specification. The `servers` entry is a
+
         relative URL (`/api/v1`) that resolves on any host without
+
         substitution; only the `info.x-logo` URL is replaced at runtime
+
         with the configured app URL. Served dynamically from the
+
         `openapi.json` file at the project root.
+
         This endpoint is public and does not require authentication.
+
+        '
       operationId: getOpenApiSpec
       responses:
         '200':
@@ -1969,17 +2034,20 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalServerError'
-
   /csrf-token:
     get:
       tags:
-        - System
+      - System
       summary: Get CSRF token
-      description: |
-        Issues a CSRF token for session-authenticated write requests.
+      description: 'Issues a CSRF token for session-authenticated write requests.
+
         Send it back as the `X-CSRF-Token` header. Requests using an
+
         API key or Bearer token are exempt from CSRF validation.
+
         This endpoint is public and does not require authentication.
+
+        '
       operationId: getCsrfToken
       responses:
         '200':
@@ -1988,22 +2056,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CsrfTokenResponse'
-
 components:
   securitySchemes:
     ApiKeyAuth:
       type: apiKey
       in: header
       name: X-API-Key
-      description: |
-        API key authentication. Pass your API key in the X-API-Key header.
+      description: 'API key authentication. Pass your API key in the X-API-Key header.
+
+        '
     BearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: |
-        Bearer token authentication. Pass your bearer token in the Authorization header.
+      description: 'Bearer token authentication. Pass your bearer token in the Authorization header.
 
+        '
   parameters:
     Page:
       name: page
@@ -2035,12 +2103,12 @@ components:
         type: string
         default: ID
         enum:
-          - ID
-          - post_date
-          - post_modified
-          - post_title
-          - topic_title
-          - comment_date
+        - ID
+        - post_date
+        - post_modified
+        - post_title
+        - topic_title
+        - comment_date
     SortOrder:
       name: sort_order
       in: query
@@ -2049,8 +2117,8 @@ components:
       schema:
         type: string
         enum:
-          - ASC
-          - DESC
+        - ASC
+        - DESC
         default: DESC
     PostId:
       name: id
@@ -2076,9 +2144,20 @@ components:
       schema:
         type: integer
         example: 1
-
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      description: Optional client-generated key (1-255 characters) for safe retries of supported create/delete
+        operations. A retry with the same key and an identical payload fingerprint replays the original
+        response; a different payload returns 409 CONFLICT. Keys are scoped to the authenticated user
+        (anonymous writes use user id 0).
+      required: false
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 255
+        example: order-123
   schemas:
-    # Base Schemas
     Error:
       type: object
       properties:
@@ -2106,7 +2185,6 @@ components:
                     type: string
                   message:
                     type: string
-
     SuccessResponse:
       type: object
       properties:
@@ -2123,8 +2201,6 @@ components:
           type: object
         _links:
           $ref: '#/components/schemas/Links'
-
-    # Post Schemas
     Post:
       type: object
       properties:
@@ -2150,30 +2226,30 @@ components:
         status:
           type: string
           enum:
-            - publish
-            - draft
-            - pending
-            - private
+          - publish
+          - draft
+          - pending
+          - private
           example: publish
         visibility:
           type: string
           enum:
-            - public
-            - private
-            - protected
+          - public
+          - private
+          - protected
           example: public
         tags:
           type: array
           items:
             type: string
           example:
-            - php
-            - rest-api
+          - php
+          - rest-api
         comment_status:
           type: string
           enum:
-            - open
-            - closed
+          - open
+          - closed
           example: open
         type:
           type: string
@@ -2193,21 +2269,20 @@ components:
         date:
           type: string
           format: date-time
-          example: 2024-01-15 10:30:00
+          example: '2024-01-15 10:30:00'
         modified:
           type: string
           format: date-time
           nullable: true
-          example: 2024-01-15 14:20:00
+          example: '2024-01-15 14:20:00'
         url:
           type: string
           example: http://blogware.site/post/1/my-first-blog-post
-
     PostCreate:
       type: object
       required:
-        - post_title
-        - post_content
+      - post_title
+      - post_content
       properties:
         post_title:
           type: string
@@ -2224,15 +2299,15 @@ components:
         post_status:
           type: string
           enum:
-            - publish
-            - draft
+          - publish
+          - draft
           default: draft
         post_visibility:
           type: string
           enum:
-            - public
-            - private
-            - protected
+          - public
+          - private
+          - protected
           default: public
         post_tags:
           type: string
@@ -2241,17 +2316,16 @@ components:
         comment_status:
           type: string
           enum:
-            - open
-            - closed
+          - open
+          - closed
           default: open
         topics:
           type: array
           items:
             type: integer
           example:
-            - 1
-            - 2
-
+          - 1
+          - 2
     PostUpdate:
       type: object
       properties:
@@ -2267,69 +2341,64 @@ components:
         post_status:
           type: string
           enum:
-            - publish
-            - draft
-            - pending
-            - private
+          - publish
+          - draft
+          - pending
+          - private
         post_visibility:
           type: string
           enum:
-            - public
-            - private
-            - protected
+          - public
+          - private
+          - protected
         post_tags:
           type: string
           nullable: true
         comment_status:
           type: string
           enum:
-            - open
-            - closed
+          - open
+          - closed
         topics:
           type: array
           items:
             type: integer
-
     PostListResponse:
       allOf:
-        - $ref: '#/components/schemas/SuccessResponse'
-        - type: object
-          properties:
-            data:
-              type: array
-              items:
-                $ref: '#/components/schemas/Post'
-            pagination:
-              $ref: '#/components/schemas/Pagination'
-
+      - $ref: '#/components/schemas/SuccessResponse'
+      - type: object
+        properties:
+          data:
+            type: array
+            items:
+              $ref: '#/components/schemas/Post'
+          pagination:
+            $ref: '#/components/schemas/Pagination'
     PostDetailResponse:
       allOf:
-        - $ref: '#/components/schemas/SuccessResponse'
-        - type: object
-          properties:
-            data:
-              allOf:
-                - $ref: '#/components/schemas/Post'
-                - type: object
-                  properties:
-                    topics:
-                      type: array
-                      items:
-                        $ref: '#/components/schemas/CategorySummary'
-                    featured_image:
-                      type: string
-                      nullable: true
-                      example: http://blogware.site/public/files/pictures/featured.jpg
-
+      - $ref: '#/components/schemas/SuccessResponse'
+      - type: object
+        properties:
+          data:
+            allOf:
+            - $ref: '#/components/schemas/Post'
+            - type: object
+              properties:
+                topics:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/CategorySummary'
+                featured_image:
+                  type: string
+                  nullable: true
+                  example: http://blogware.site/public/files/pictures/featured.jpg
     PostResponse:
       allOf:
-        - $ref: '#/components/schemas/SuccessResponse'
-        - type: object
-          properties:
-            data:
-              $ref: '#/components/schemas/Post'
-
-    # Category Schemas
+      - $ref: '#/components/schemas/SuccessResponse'
+      - type: object
+        properties:
+          data:
+            $ref: '#/components/schemas/Post'
     CategorySummary:
       type: object
       properties:
@@ -2342,29 +2411,27 @@ components:
         slug:
           type: string
           example: technology
-
     Category:
       allOf:
-        - $ref: '#/components/schemas/CategorySummary'
-        - type: object
-          properties:
-            status:
-              type: string
-              enum:
-                - Y
-                - N
-              example: Y
-            post_count:
-              type: integer
-              example: 15
-            url:
-              type: string
-              example: http://blogware.site/category/technology
-
+      - $ref: '#/components/schemas/CategorySummary'
+      - type: object
+        properties:
+          status:
+            type: string
+            enum:
+            - Y
+            - N
+            example: Y
+          post_count:
+            type: integer
+            example: 15
+          url:
+            type: string
+            example: http://blogware.site/category/technology
     CategoryCreate:
       type: object
       required:
-        - topic_title
+      - topic_title
       properties:
         topic_title:
           type: string
@@ -2373,10 +2440,9 @@ components:
         topic_status:
           type: string
           enum:
-            - Y
-            - N
+          - Y
+          - N
           default: Y
-
     CategoryUpdate:
       type: object
       properties:
@@ -2386,47 +2452,42 @@ components:
         topic_status:
           type: string
           enum:
-            - Y
-            - N
-
+          - Y
+          - N
     CategoryListResponse:
       allOf:
-        - $ref: '#/components/schemas/SuccessResponse'
-        - type: object
-          properties:
-            data:
-              type: array
-              items:
-                $ref: '#/components/schemas/Category'
-            pagination:
-              $ref: '#/components/schemas/Pagination'
-
+      - $ref: '#/components/schemas/SuccessResponse'
+      - type: object
+        properties:
+          data:
+            type: array
+            items:
+              $ref: '#/components/schemas/Category'
+          pagination:
+            $ref: '#/components/schemas/Pagination'
     CategoryResponse:
       allOf:
-        - $ref: '#/components/schemas/SuccessResponse'
-        - type: object
-          properties:
-            data:
-              $ref: '#/components/schemas/Category'
-
+      - $ref: '#/components/schemas/SuccessResponse'
+      - type: object
+        properties:
+          data:
+            $ref: '#/components/schemas/Category'
     CategoryPostsResponse:
       allOf:
-        - $ref: '#/components/schemas/SuccessResponse'
-        - type: object
-          properties:
-            data:
-              type: object
-              properties:
-                category:
-                  $ref: '#/components/schemas/CategorySummary'
-                posts:
-                  type: array
-                  items:
-                    $ref: '#/components/schemas/Post'
-            pagination:
-              $ref: '#/components/schemas/Pagination'
-
-    # Comment Schemas
+      - $ref: '#/components/schemas/SuccessResponse'
+      - type: object
+        properties:
+          data:
+            type: object
+            properties:
+              category:
+                $ref: '#/components/schemas/CategorySummary'
+              posts:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Post'
+          pagination:
+            $ref: '#/components/schemas/Pagination'
     Comment:
       type: object
       properties:
@@ -2451,21 +2512,20 @@ components:
         status:
           type: string
           enum:
-            - approved
-            - pending
-            - spam
+          - approved
+          - pending
+          - spam
           example: approved
         date:
           type: string
           format: date-time
-          example: 2024-01-15 10:30:00
-
+          example: '2024-01-15 10:30:00'
     CommentCreate:
       type: object
       required:
-        - comment_author_name
-        - comment_content
-        - comment_post_id
+      - comment_author_name
+      - comment_content
+      - comment_post_id
       properties:
         comment_author_name:
           type: string
@@ -2486,7 +2546,6 @@ components:
           type: integer
           default: 0
           example: 0
-
     CommentUpdate:
       type: object
       properties:
@@ -2498,44 +2557,40 @@ components:
         comment_status:
           type: string
           enum:
-            - approved
-            - pending
-            - spam
-
+          - approved
+          - pending
+          - spam
     CommentListResponse:
       allOf:
-        - $ref: '#/components/schemas/SuccessResponse'
-        - type: object
-          properties:
-            data:
-              type: array
-              items:
-                $ref: '#/components/schemas/Comment'
-            pagination:
-              $ref: '#/components/schemas/Pagination'
-
+      - $ref: '#/components/schemas/SuccessResponse'
+      - type: object
+        properties:
+          data:
+            type: array
+            items:
+              $ref: '#/components/schemas/Comment'
+          pagination:
+            $ref: '#/components/schemas/Pagination'
     CommentResponse:
       allOf:
-        - $ref: '#/components/schemas/SuccessResponse'
-        - type: object
-          properties:
-            data:
-              allOf:
-                - $ref: '#/components/schemas/Comment'
-                - type: object
+      - $ref: '#/components/schemas/SuccessResponse'
+      - type: object
+        properties:
+          data:
+            allOf:
+            - $ref: '#/components/schemas/Comment'
+            - type: object
+              properties:
+                post:
+                  type: object
                   properties:
-                    post:
-                      type: object
-                      properties:
-                        title:
-                          type: string
-                        slug:
-                          type: string
-                        url:
-                          type: string
-                      nullable: true
-
-    # Archive Schemas
+                    title:
+                      type: string
+                    slug:
+                      type: string
+                    url:
+                      type: string
+                  nullable: true
     ArchiveMonth:
       type: object
       properties:
@@ -2548,7 +2603,6 @@ components:
         post_count:
           type: integer
           example: 5
-
     ArchiveYear:
       type: object
       properties:
@@ -2562,66 +2616,61 @@ components:
         total_posts:
           type: integer
           example: 25
-
     ArchiveListResponse:
       allOf:
-        - $ref: '#/components/schemas/SuccessResponse'
-        - type: object
-          properties:
-            data:
-              type: object
-              properties:
-                archives:
-                  type: array
-                  items:
-                    $ref: '#/components/schemas/ArchiveYear'
-                total_years:
-                  type: integer
-                  example: 3
-
+      - $ref: '#/components/schemas/SuccessResponse'
+      - type: object
+        properties:
+          data:
+            type: object
+            properties:
+              archives:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ArchiveYear'
+              total_years:
+                type: integer
+                example: 3
     ArchiveYearResponse:
       allOf:
-        - $ref: '#/components/schemas/SuccessResponse'
-        - type: object
-          properties:
-            data:
-              type: object
-              properties:
-                year:
-                  type: integer
-                  example: 2024
-                posts:
-                  type: array
-                  items:
-                    $ref: '#/components/schemas/Post'
-            pagination:
-              $ref: '#/components/schemas/Pagination'
-
+      - $ref: '#/components/schemas/SuccessResponse'
+      - type: object
+        properties:
+          data:
+            type: object
+            properties:
+              year:
+                type: integer
+                example: 2024
+              posts:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Post'
+          pagination:
+            $ref: '#/components/schemas/Pagination'
     ArchiveMonthResponse:
       allOf:
-        - $ref: '#/components/schemas/SuccessResponse'
-        - type: object
-          properties:
-            data:
-              type: object
-              properties:
-                year:
-                  type: integer
-                  example: 2024
-                month:
-                  type: integer
-                  example: 6
-                month_name:
-                  type: string
-                  example: June
-                posts:
-                  type: array
-                  items:
-                    $ref: '#/components/schemas/Post'
-            pagination:
-              $ref: '#/components/schemas/Pagination'
-
-    # Utility Schemas
+      - $ref: '#/components/schemas/SuccessResponse'
+      - type: object
+        properties:
+          data:
+            type: object
+            properties:
+              year:
+                type: integer
+                example: 2024
+              month:
+                type: integer
+                example: 6
+              month_name:
+                type: string
+                example: June
+              posts:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Post'
+          pagination:
+            $ref: '#/components/schemas/Pagination'
     Link:
       type: object
       description: HATEOAS link following RFC 5988 (Web Linking)
@@ -2643,9 +2692,8 @@ components:
           description: Whether the URL is a URI template
           example: false
       required:
-        - href
-        - rel
-
+      - href
+      - rel
     Links:
       type: object
       description: HATEOAS links for discoverable API navigation
@@ -2664,7 +2712,6 @@ components:
           href: http://blogware.site/api/v1/posts
           rel: collection
           type: GET
-
     Pagination:
       type: object
       properties:
@@ -2686,46 +2733,42 @@ components:
         has_previous_page:
           type: boolean
           example: false
-
     DeleteResponse:
       allOf:
-        - $ref: '#/components/schemas/SuccessResponse'
-        - type: object
-          properties:
-            data:
-              type: null
-              example: null
-
+      - $ref: '#/components/schemas/SuccessResponse'
+      - type: object
+        properties:
+          data:
+            type: null
+            example: null
     ApiInfo:
       allOf:
-        - $ref: '#/components/schemas/SuccessResponse'
-        - type: object
-          properties:
-            data:
-              type: object
-              properties:
-                name:
-                  type: string
-                  example: Blogware RESTful API
-                version:
-                  type: string
-                  example: 1.1.2
-                description:
-                  type: string
-                base_url:
-                  type: string
-                  example: /api/v1
-                authentication:
-                  type: object
-                  properties:
-                    type:
-                      type: string
-                    header:
-                      type: string
-                    required:
-                      type: boolean
-
-    # Search Schemas
+      - $ref: '#/components/schemas/SuccessResponse'
+      - type: object
+        properties:
+          data:
+            type: object
+            properties:
+              name:
+                type: string
+                example: Blogware RESTful API
+              version:
+                type: string
+                example: 1.1.2
+              description:
+                type: string
+              base_url:
+                type: string
+                example: /api/v1
+              authentication:
+                type: object
+                properties:
+                  type:
+                    type: string
+                  header:
+                    type: string
+                  required:
+                    type: boolean
     SearchResult:
       type: object
       properties:
@@ -2744,47 +2787,44 @@ components:
         type:
           type: string
           enum:
-            - blog
-            - page
+          - blog
+          - page
           example: blog
         date:
           type: string
           format: date-time
-          example: 2024-01-15 10:30:00
+          example: '2024-01-15 10:30:00'
         url:
           type: string
           example: http://blogware.site/post/1/my-first-blog-post
-
     SearchResponse:
       allOf:
-        - $ref: '#/components/schemas/SuccessResponse'
-        - type: object
-          properties:
-            data:
-              type: object
-              properties:
-                keyword:
-                  type: string
-                  example: php
-                type:
-                  type: string
-                  enum:
-                    - all
-                    - posts
-                    - pages
-                  example: all
-                total:
-                  type: integer
-                  description: Total result count (also read by the sidebar widget)
-                  example: 7
-                results:
-                  type: array
-                  items:
-                    $ref: '#/components/schemas/SearchResult'
-                pagination:
-                  $ref: '#/components/schemas/Pagination'
-
-    # QUERY Method Schemas (RFC 10008)
+      - $ref: '#/components/schemas/SuccessResponse'
+      - type: object
+        properties:
+          data:
+            type: object
+            properties:
+              keyword:
+                type: string
+                example: php
+              type:
+                type: string
+                enum:
+                - all
+                - posts
+                - pages
+                example: all
+              total:
+                type: integer
+                description: Total result count (also read by the sidebar widget)
+                example: 7
+              results:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SearchResult'
+              pagination:
+                $ref: '#/components/schemas/Pagination'
     QueryRequest:
       type: object
       description: JSON body for QUERY /query, /query/posts and /query/pages
@@ -2801,12 +2841,11 @@ components:
           type: string
           description: Search scope (forced by the /posts and /pages variants)
           enum:
-            - all
-            - posts
-            - pages
+          - all
+          - posts
+          - pages
           default: all
           example: all
-
     QueryResult:
       type: object
       properties:
@@ -2829,124 +2868,114 @@ components:
         date:
           type: string
           format: date-time
-          example: 2024-01-15 10:30:00
+          example: '2024-01-15 10:30:00'
         status:
           type: string
           example: publish
-
     QueryResponse:
       allOf:
-        - $ref: '#/components/schemas/SuccessResponse'
-        - type: object
-          properties:
-            data:
-              type: object
-              properties:
-                query:
-                  type: object
-                  properties:
-                    keyword:
-                      type: string
-                      example: php
-                    type:
-                      type: string
-                      enum:
-                        - all
-                        - posts
-                        - pages
-                      example: all
-                total:
-                  type: integer
-                  example: 3
-                results:
-                  type: array
-                  items:
-                    $ref: '#/components/schemas/QueryResult'
-
-    # Protected Post Schemas
+      - $ref: '#/components/schemas/SuccessResponse'
+      - type: object
+        properties:
+          data:
+            type: object
+            properties:
+              query:
+                type: object
+                properties:
+                  keyword:
+                    type: string
+                    example: php
+                  type:
+                    type: string
+                    enum:
+                    - all
+                    - posts
+                    - pages
+                    example: all
+              total:
+                type: integer
+                example: 3
+              results:
+                type: array
+                items:
+                  $ref: '#/components/schemas/QueryResult'
     ProtectedPostVerify:
       type: object
       required:
-        - password
+      - password
       properties:
         password:
           type: string
           description: Password of the protected post
           example: post-password
-
     ProtectedPostVerifyResponse:
       allOf:
-        - $ref: '#/components/schemas/SuccessResponse'
-        - type: object
-          properties:
-            data:
-              type: object
-              properties:
-                valid:
-                  type: boolean
-                  example: true
-
+      - $ref: '#/components/schemas/SuccessResponse'
+      - type: object
+        properties:
+          data:
+            type: object
+            properties:
+              valid:
+                type: boolean
+                example: true
     ProtectedPostUnlockResponse:
       allOf:
-        - $ref: '#/components/schemas/SuccessResponse'
-        - type: object
-          properties:
-            data:
-              type: object
-              properties:
-                content:
-                  type: string
-                  description: Sanitized decrypted post content
-                  example: <p>Secret content...</p>
-
-    # GDPR Schemas
+      - $ref: '#/components/schemas/SuccessResponse'
+      - type: object
+        properties:
+          data:
+            type: object
+            properties:
+              content:
+                type: string
+                description: Sanitized decrypted post content
+                example: <p>Secret content...</p>
     GdprConsent:
       type: object
       required:
-        - status
+      - status
       properties:
         status:
           type: string
           description: Consent decision recorded with the client IP and user agent
           enum:
-            - accepted
-            - rejected
+          - accepted
+          - rejected
           example: accepted
-
     GdprConsentResponse:
       allOf:
-        - $ref: '#/components/schemas/SuccessResponse'
-        - type: object
-          properties:
-            data:
-              type: object
-              properties:
-                consent_given:
-                  type: boolean
-                  description: Present on GET /gdpr/consent
-                  example: true
-                consent_type:
-                  type: string
-                  description: Present on GET /gdpr/consent
-                  example: cookie
-                status:
-                  type: string
-                  description: Present on POST /gdpr/consent
-                  enum:
-                    - accepted
-                    - rejected
-                  example: accepted
-                message:
-                  type: string
-                  description: Present on POST /gdpr/consent
-                  example: Consent recorded successfully
-                timestamp:
-                  type: string
-                  description: Present on POST /gdpr/consent
-                  format: date-time
-                  example: 2026-07-30 12:00:00
-
-    # Language Schemas
+      - $ref: '#/components/schemas/SuccessResponse'
+      - type: object
+        properties:
+          data:
+            type: object
+            properties:
+              consent_given:
+                type: boolean
+                description: Present on GET /gdpr/consent
+                example: true
+              consent_type:
+                type: string
+                description: Present on GET /gdpr/consent
+                example: cookie
+              status:
+                type: string
+                description: Present on POST /gdpr/consent
+                enum:
+                - accepted
+                - rejected
+                example: accepted
+              message:
+                type: string
+                description: Present on POST /gdpr/consent
+                example: Consent recorded successfully
+              timestamp:
+                type: string
+                description: Present on POST /gdpr/consent
+                format: date-time
+                example: '2026-07-30 12:00:00'
     Language:
       type: object
       properties:
@@ -2969,8 +2998,8 @@ components:
         lang_direction:
           type: string
           enum:
-            - ltr
-            - rtl
+          - ltr
+          - rtl
           example: ltr
         lang_sort:
           type: integer
@@ -2978,16 +3007,15 @@ components:
         lang_is_default:
           type: integer
           enum:
-            - 0
-            - 1
+          - 0
+          - 1
           example: 1
-
     LanguageCreate:
       type: object
       required:
-        - lang_code
-        - lang_name
-        - lang_native
+      - lang_code
+      - lang_name
+      - lang_native
       properties:
         lang_code:
           type: string
@@ -3005,8 +3033,8 @@ components:
         lang_direction:
           type: string
           enum:
-            - ltr
-            - rtl
+          - ltr
+          - rtl
           default: ltr
         lang_sort:
           type: integer
@@ -3014,10 +3042,9 @@ components:
         lang_is_default:
           type: integer
           enum:
-            - 0
-            - 1
+          - 0
+          - 1
           default: 0
-
     LanguageUpdate:
       type: object
       description: Partial language fields; passed straight to the service layer.
@@ -3032,37 +3059,33 @@ components:
         lang_direction:
           type: string
           enum:
-            - ltr
-            - rtl
+          - ltr
+          - rtl
         lang_sort:
           type: integer
         lang_is_default:
           type: integer
           enum:
-            - 0
-            - 1
-
+          - 0
+          - 1
     LanguageResponse:
       allOf:
-        - $ref: '#/components/schemas/SuccessResponse'
-        - type: object
-          properties:
-            data:
-              $ref: '#/components/schemas/Language'
-
+      - $ref: '#/components/schemas/SuccessResponse'
+      - type: object
+        properties:
+          data:
+            $ref: '#/components/schemas/Language'
     LanguageListResponse:
       allOf:
-        - $ref: '#/components/schemas/SuccessResponse'
-        - type: object
-          properties:
-            data:
-              type: array
-              items:
-                $ref: '#/components/schemas/Language'
-            pagination:
-              $ref: '#/components/schemas/Pagination'
-
-    # Translation Schemas
+      - $ref: '#/components/schemas/SuccessResponse'
+      - type: object
+        properties:
+          data:
+            type: array
+            items:
+              $ref: '#/components/schemas/Language'
+          pagination:
+            $ref: '#/components/schemas/Pagination'
     Translation:
       type: object
       properties:
@@ -3084,16 +3107,15 @@ components:
         is_html:
           type: integer
           enum:
-            - 0
-            - 1
+          - 0
+          - 1
           example: 0
-
     TranslationCreate:
       type: object
       required:
-        - lang_code
-        - translation_key
-        - translation_value
+      - lang_code
+      - translation_key
+      - translation_value
       properties:
         lang_code:
           type: string
@@ -3110,14 +3132,13 @@ components:
         is_html:
           type: integer
           enum:
-            - 0
-            - 1
+          - 0
+          - 1
           default: 0
-
     TranslationUpdate:
       type: object
       required:
-        - translation_value
+      - translation_value
       properties:
         translation_value:
           type: string
@@ -3128,34 +3149,30 @@ components:
         is_html:
           type: integer
           enum:
-            - 0
-            - 1
-
+          - 0
+          - 1
     TranslationResponse:
       allOf:
-        - $ref: '#/components/schemas/SuccessResponse'
-        - type: object
-          properties:
-            data:
-              $ref: '#/components/schemas/Translation'
-
+      - $ref: '#/components/schemas/SuccessResponse'
+      - type: object
+        properties:
+          data:
+            $ref: '#/components/schemas/Translation'
     TranslationListResponse:
       allOf:
-        - $ref: '#/components/schemas/SuccessResponse'
-        - type: object
-          properties:
-            data:
-              type: array
-              items:
-                $ref: '#/components/schemas/Translation'
-            pagination:
-              $ref: '#/components/schemas/Pagination'
-
-    # Media Schemas
+      - $ref: '#/components/schemas/SuccessResponse'
+      - type: object
+        properties:
+          data:
+            type: array
+            items:
+              $ref: '#/components/schemas/Translation'
+          pagination:
+            $ref: '#/components/schemas/Pagination'
     MediaUpload:
       type: object
       required:
-        - image
+      - image
       properties:
         image:
           type: string
@@ -3165,71 +3182,73 @@ components:
           type: integer
           description: Optional post ID to link the image to via tbl_mediameta
           example: 1
-
     MediaUploadResponse:
       allOf:
-        - $ref: '#/components/schemas/SuccessResponse'
-        - type: object
-          properties:
-            data:
-              type: object
-              properties:
-                url:
-                  type: string
-                  example: http://blogware.site/public/files/pictures/abc123_1720000000.jpg
-                filename:
-                  type: string
-                  example: abc123_1720000000.jpg
-                media_id:
-                  type: integer
-                  example: 42
-                post_id:
-                  type: integer
-                  nullable: true
-                  example: 1
-
-    # System Schemas
+      - $ref: '#/components/schemas/SuccessResponse'
+      - type: object
+        properties:
+          data:
+            type: object
+            properties:
+              url:
+                type: string
+                example: http://blogware.site/public/files/pictures/abc123_1720000000.jpg
+              filename:
+                type: string
+                example: abc123_1720000000.jpg
+              media_id:
+                type: integer
+                example: 42
+              post_id:
+                type: integer
+                nullable: true
+                example: 1
     HealthResponse:
       allOf:
-        - $ref: '#/components/schemas/SuccessResponse'
-        - type: object
-          properties:
-            data:
-              type: object
-              required:
-                - status
-                - timestamp
-                - php_version
-              properties:
-                status:
-                  type: string
-                  example: healthy
-                timestamp:
-                  type: string
-                  example: 2026-07-30 12:00:00
-                php_version:
-                  type: string
-                  example: 8.1.2
-
+      - $ref: '#/components/schemas/SuccessResponse'
+      - type: object
+        properties:
+          data:
+            type: object
+            required:
+            - status
+            - timestamp
+            - php_version
+            - database
+            properties:
+              status:
+                type: string
+                example: healthy
+              timestamp:
+                type: string
+                example: '2026-07-30 12:00:00'
+              php_version:
+                type: string
+                example: 8.1.2
+              database:
+                type: string
+                enum:
+                - connected
+                - disconnected
+                example: connected
     CsrfTokenResponse:
       allOf:
-        - $ref: '#/components/schemas/SuccessResponse'
-        - type: object
-          properties:
-            data:
-              type: object
-              required:
-                - csrf_token
-                - expires_in
-              properties:
-                csrf_token:
-                  type: string
-                  example: a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4
-                expires_in:
-                  type: integer
-                  description: Token lifetime in seconds
-                  example: 3600
-
+      - $ref: '#/components/schemas/SuccessResponse'
+      - type: object
+        properties:
+          data:
+            type: object
+            required:
+            - csrf_token
+            - expires_in
+            properties:
+              csrf_token:
+                type: string
+                example: a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4
+              expires_in:
+                type: integer
+                description: Token lifetime in seconds
+                example: 3600
   responses:
     BadRequest:
       description: Bad Request - Invalid parameters
@@ -3256,7 +3275,7 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     Conflict:
-      description: Conflict - Resource already exists
+      description: Conflict - Resource already exists or Idempotency-Key reused with a different payload
       content:
         application/json:
           schema:
@@ -3292,7 +3311,7 @@ components:
           description: Supported media types
           schema:
             type: string
-            example: 'application/json'
+            example: application/json
       content:
         application/json:
           schema:
@@ -3304,7 +3323,7 @@ components:
           description: Methods registered for this path
           schema:
             type: string
-            example: 'GET, POST, PUT, PATCH, DELETE, QUERY, OPTIONS'
+            example: GET, POST, PUT, PATCH, DELETE, QUERY, OPTIONS
       content:
         application/json:
           schema:
@@ -3332,32 +3351,30 @@ components:
           description: Cache directives
           schema:
             type: string
-            example: 'public, max-age=300'
-
+            example: public, max-age=300
 externalDocs:
   description: Blogware Documentation
   url: https://blogware.site/docs
-
 x-tagGroups:
-  - name: Core
-    tags:
-      - API Info
-      - System
-  - name: Content
-    tags:
-      - Posts
-      - Categories
-      - Comments
-      - Archives
-  - name: Discovery
-    tags:
-      - Search
-      - Query
-  - name: Internationalization
-    tags:
-      - Languages
-      - Translations
-  - name: Compliance & Media
-    tags:
-      - GDPR
-      - Media
+- name: Core
+  tags:
+  - API Info
+  - System
+- name: Content
+  tags:
+  - Posts
+  - Categories
+  - Comments
+  - Archives
+- name: Discovery
+  tags:
+  - Search
+  - Query
+- name: Internationalization
+  tags:
+  - Languages
+  - Translations
+- name: Compliance & Media
+  tags:
+  - GDPR
+  - Media
