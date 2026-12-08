@@ -119,6 +119,12 @@ test.describe('theme protected posts', () => {
     for (let i = 0; i < RETRIES; i++) {
       clearRateLimit();
       await page.goto(`${BASE_URL}/?p=${PROTECTED_POST}`);
+      // Wait for the server-rendered unlock form before typing: blind fills
+      // race the first paint, and on slow CI runners a filled locator can time
+      // out before the document finished rendering the protected-post branch.
+      await expect(page.locator(BLOG.unlockForm)).toBeVisible({
+        timeout: 15_000,
+      });
       await page.locator(BLOG.unlockInput).fill(PROTECTED_POST_PASSWORD);
       await page.locator(BLOG.unlockButton).click();
       // The reveal container fades in client-side (~300ms), so wait for

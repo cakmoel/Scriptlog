@@ -102,6 +102,40 @@ class CategoriesApiControllerTest extends ApiTestCase
     }
 
     /**
+     * show() treats a hidden category as not found.
+     *
+     * @return void
+     */
+    public function testShowReturns404ForHiddenCategory()
+    {
+        $topicId = ApiDataFixture::getTopicIds()[0];
+        ApiDataFixture::setTopicStatus($topicId, 'N');
+
+        $result = $this->runController(self::CONTROLLER, 'show', ['id' => (string)$topicId]);
+
+        $body = $this->assertApiResponse($result, 404, false);
+        $this->assertSame('NOT_FOUND', $body['error']['code'] ?? null);
+    }
+
+    /**
+     * index() does not list hidden categories.
+     *
+     * @return void
+     */
+    public function testIndexExcludesHiddenCategory()
+    {
+        $topicIds = ApiDataFixture::getTopicIds();
+        ApiDataFixture::setTopicStatus($topicIds[0], 'N');
+
+        $result = $this->runController(self::CONTROLLER, 'index', ['page' => 1, 'per_page' => 10]);
+
+        $body = $this->assertApiResponse($result, 200, true);
+        $ids = array_column($body['data'], 'id');
+        $this->assertNotContains($topicIds[0], $ids);
+        $this->assertContains($topicIds[1], $ids);
+    }
+
+    /**
      * show() DTO transforms with permalink format when rewrites are enabled.
      *
      * @return void
@@ -220,6 +254,7 @@ class CategoriesApiControllerTest extends ApiTestCase
 
         $body = $this->assertApiResponse($result, 200, true);
         $this->assertSame('Renamed Category', $body['data']['title']);
+        $this->assertHasLinks($body);
     }
 
     /**
@@ -291,6 +326,22 @@ class CategoriesApiControllerTest extends ApiTestCase
     public function testPostsReturns404ForMissingCategory()
     {
         $result = $this->runController(self::CONTROLLER, 'posts', ['id' => '999999']);
+
+        $body = $this->assertApiResponse($result, 404, false);
+        $this->assertSame('NOT_FOUND', $body['error']['code'] ?? null);
+    }
+
+    /**
+     * posts() treats a hidden category as not found.
+     *
+     * @return void
+     */
+    public function testPostsReturns404ForHiddenCategory()
+    {
+        $topicId = ApiDataFixture::getTopicIds()[0];
+        ApiDataFixture::setTopicStatus($topicId, 'N');
+
+        $result = $this->runController(self::CONTROLLER, 'posts', ['id' => (string)$topicId]);
 
         $body = $this->assertApiResponse($result, 404, false);
         $this->assertSame('NOT_FOUND', $body['error']['code'] ?? null);

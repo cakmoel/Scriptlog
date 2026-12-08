@@ -137,4 +137,31 @@ class ApiAuthTest extends \PHPUnit\Framework\TestCase
         ApiAuth::validateCsrfForWrite();
         $this->assertTrue(true);
     }
+
+    /**
+     * No rate-limit identity is derived when no API key is presented.
+     *
+     * @return void
+     */
+    public function testRateLimitIdentityIsNullWithoutApiKey()
+    {
+        unset($_SERVER['HTTP_X_API_KEY']);
+
+        $this->assertNull(ApiAuth::getRateLimitIdentity());
+    }
+
+    /**
+     * An unverified API key must not select a separate rate-limit bucket.
+     *
+     * Otherwise a client could rotate arbitrary header values and bypass the
+     * limit entirely. Only a key validated against tbl_api_keys is accepted.
+     *
+     * @return void
+     */
+    public function testRateLimitIdentityIgnoresUnverifiedApiKey()
+    {
+        $_SERVER['HTTP_X_API_KEY'] = str_repeat('x', 40);
+
+        $this->assertNull(ApiAuth::getRateLimitIdentity());
+    }
 }

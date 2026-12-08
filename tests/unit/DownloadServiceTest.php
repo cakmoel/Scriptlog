@@ -112,6 +112,81 @@ class DownloadServiceTest extends TestCase
         $this->assertFalse($result);
     }
 
+    public function testIsDownloadIpAllowedReturnsTrueForSameIp(): void
+    {
+        $uuid = '550e8400-e29b-41d4-a716-446655440000';
+
+        $this->downloadModel->method('getMediaDownloadURL')->willReturn([
+            'media_id' => 1,
+            'media_identifier' => $uuid,
+            'before_expired' => time() + 3600,
+            'ip_address' => '203.0.113.10',
+        ]);
+
+        $result = $this->downloadService->isDownloadIpAllowed($uuid, '203.0.113.10');
+        $this->assertTrue($result);
+    }
+
+    public function testIsDownloadIpAllowedReturnsFalseForDifferentIp(): void
+    {
+        $uuid = '550e8400-e29b-41d4-a716-446655440000';
+
+        $this->downloadModel->method('getMediaDownloadURL')->willReturn([
+            'media_id' => 1,
+            'media_identifier' => $uuid,
+            'before_expired' => time() + 3600,
+            'ip_address' => '203.0.113.10',
+        ]);
+
+        $result = $this->downloadService->isDownloadIpAllowed($uuid, '198.51.100.20');
+        $this->assertFalse($result);
+    }
+
+    public function testIsMediaDownloadableReturnsTrueForPublicEnabledMedia(): void
+    {
+        $media = [
+            'ID' => 5,
+            'media_id' => 5,
+            'media_filename' => 'test.pdf',
+            'media_type' => 'application/pdf',
+            'media_access' => 'public',
+            'media_status' => 1,
+        ];
+
+        $result = $this->downloadService->isMediaDownloadable($media);
+        $this->assertTrue($result);
+    }
+
+    public function testIsMediaDownloadableReturnsFalseForPrivateMedia(): void
+    {
+        $media = [
+            'ID' => 5,
+            'media_id' => 5,
+            'media_filename' => 'test.pdf',
+            'media_type' => 'application/pdf',
+            'media_access' => 'private',
+            'media_status' => 1,
+        ];
+
+        $result = $this->downloadService->isMediaDownloadable($media);
+        $this->assertFalse($result);
+    }
+
+    public function testIsMediaDownloadableReturnsFalseForDisabledMedia(): void
+    {
+        $media = [
+            'ID' => 5,
+            'media_id' => 5,
+            'media_filename' => 'test.pdf',
+            'media_type' => 'application/pdf',
+            'media_access' => 'public',
+            'media_status' => 0,
+        ];
+
+        $result = $this->downloadService->isMediaDownloadable($media);
+        $this->assertFalse($result);
+    }
+
     public function testIsMimeTypeAllowedReturnsTrueForPdf(): void
     {
         $result = $this->downloadService->isMimeTypeAllowed('application/pdf');

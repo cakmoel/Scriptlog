@@ -275,4 +275,12 @@ class I18nManagerTest extends TestCase
         $this->assertEquals('rtl', $this->i18n->getLanguageDirection());
         $this->assertTrue($this->i18n->isRtl());
     }
+
+    public function testRouterSharesManagerDetector()
+    {
+        $this->assertSame(
+            $this->i18n->getDetector(),
+            $this->i18n->getRouter()->getDetector()
+        );
+    }
 }

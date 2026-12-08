@@ -5,7 +5,7 @@
  * Tests for lib/utility/generate-openapi-spec.php
  *
  * @category   tests
- * @author    Blogware Team
+ * @author    M.Noermoehammad
  * @license   MIT
  * @version   1.0.0
  * @since     April 2026

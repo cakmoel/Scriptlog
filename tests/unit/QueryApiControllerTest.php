@@ -10,7 +10,7 @@
  * - Accept-Query response header
  *
  * @category   tests
- * @author     Blogware Team
+ * @author     M.Noermoehammad
  * @license    MIT
  * @version    1.0
  * @since      1.1.2

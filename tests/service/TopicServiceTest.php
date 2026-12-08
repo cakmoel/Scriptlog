@@ -124,6 +124,31 @@ class TopicServiceTest extends TestCase
         $this->assertFalse($result);
     }
 
+    /**
+     * Public reads delegate to the active-only topic lookup.
+     *
+     * @return void
+     */
+    public function testGetActiveTopicApiReturnsTopic(): void
+    {
+        $expected = ['ID' => 1, 'topic_title' => 'Test', 'topic_status' => 'Y', 'post_count' => 5];
+        $this->topicDaoMock->method('findActiveTopicWithPostCount')->with(1)->willReturn($expected);
+        $result = $this->topicService->getActiveTopicApi(1);
+        $this->assertSame($expected, $result);
+    }
+
+    /**
+     * Hidden and missing topics are reported as not found by public reads.
+     *
+     * @return void
+     */
+    public function testGetActiveTopicApiReturnsFalseForHiddenTopic(): void
+    {
+        $this->topicDaoMock->method('findActiveTopicWithPostCount')->with(999)->willReturn(false);
+        $result = $this->topicService->getActiveTopicApi(999);
+        $this->assertFalse($result);
+    }
+
     public function testGetPostsByTopicApiWithDefaults(): void
     {
         $expected = [['ID' => 1, 'post_title' => 'Post 1']];

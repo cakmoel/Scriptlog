@@ -192,6 +192,21 @@ try {
           updated_at TIMESTAMP NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
           PRIMARY KEY (ID),
           UNIQUE KEY locale (locale)
+        )Engine=InnoDB DEFAULT CHARSET=utf8mb4',
+
+        'CREATE TABLE IF NOT EXISTS tbl_api_idempotency (
+          id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+          user_id BIGINT(20) UNSIGNED NOT NULL,
+          idempotency_key VARCHAR(255) NOT NULL,
+          request_fingerprint VARCHAR(64) NOT NULL,
+          response_code SMALLINT UNSIGNED DEFAULT NULL,
+          response_body TEXT DEFAULT NULL,
+          resource_id BIGINT(20) UNSIGNED DEFAULT NULL,
+          expires_at DATETIME DEFAULT NULL,
+          created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          PRIMARY KEY (id),
+          UNIQUE KEY uk_user_idempotency_key (user_id, idempotency_key),
+          KEY idx_user_idempotency_key (user_id, idempotency_key)
         )Engine=InnoDB DEFAULT CHARSET=utf8mb4'
     ];
     
@@ -233,35 +248,71 @@ try {
     
     echo "Languages seeded!\n";
     
-    // Insert test posts with different locales
-    $postStmt = $pdo->prepare("INSERT IGNORE INTO tbl_posts (post_title, post_slug, post_content, post_status, post_type, post_locale, post_author, post_date) VALUES (?, ?, ?, 'publish', 'blog', ?, 1, '2026-01-15 10:00:00')");
-    
-    $postStmt->execute(['English Post', 'english-post', 'This is an English test post content', 'en']);
-    $postStmt->execute(['Arabic Post', 'arabic-post', 'هذا هو محتوى مشاركة اختبار باللغة العربية', 'ar']);
-    $postStmt->execute(['Chinese Post', 'chinese-post', '这是一篇中文测试文章内容', 'zh']);
-    $postStmt->execute(['French Post', 'french-post', 'Ceci est un contenu de test en français', 'fr']);
-    
+    // Insert test posts with different locales.
+    // post_slug is a non-unique index, so INSERT IGNORE cannot de-duplicate;
+    // check per row so re-running this script stays idempotent.
+    $postStmt = $pdo->prepare("INSERT INTO tbl_posts (post_title, post_slug, post_content, post_status, post_type, post_locale, post_author, post_date) VALUES (?, ?, ?, 'publish', 'blog', ?, 1, '2026-01-15 10:00:00')");
+    $postExists = $pdo->prepare("SELECT COUNT(*) FROM tbl_posts WHERE post_slug = ?");
+
+    $postRows = [
+        ['English Post', 'english-post', 'This is an English test post content', 'en'],
+        ['Arabic Post', 'arabic-post', 'هذا هو محتوى مشاركة اختبار باللغة العربية', 'ar'],
+        ['Chinese Post', 'chinese-post', '这是一篇中文测试文章内容', 'zh'],
+        ['French Post', 'french-post', 'Ceci est un contenu de test en français', 'fr'],
+    ];
+
+    foreach ($postRows as $postRow) {
+        $postExists->execute([$postRow[1]]);
+        if ((int) $postExists->fetchColumn() === 0) {
+            $postStmt->execute($postRow);
+        }
+    }
+
     echo "Test posts seeded!\n";
-    
-    // Insert test topics with different locales
-    $topicStmt = $pdo->prepare("INSERT IGNORE INTO tbl_topics (topic_title, topic_slug, topic_status, topic_locale) VALUES (?, ?, 'Y', ?)");
-    
-    $topicStmt->execute(['English Category', 'english-category', 'en']);
-    $topicStmt->execute(['Arabic Category', 'arabic-category', 'ar']);
-    $topicStmt->execute(['Chinese Category', 'chinese-category', 'zh']);
-    
+
+    // Insert test topics with different locales.
+    // topic_slug is a non-unique index, so INSERT IGNORE cannot de-duplicate;
+    // check per row so re-running this script stays idempotent.
+    $topicStmt = $pdo->prepare("INSERT INTO tbl_topics (topic_title, topic_slug, topic_status, topic_locale) VALUES (?, ?, 'Y', ?)");
+    $topicExists = $pdo->prepare("SELECT COUNT(*) FROM tbl_topics WHERE topic_slug = ?");
+
+    $topicRows = [
+        ['English Category', 'english-category', 'en'],
+        ['Arabic Category', 'arabic-category', 'ar'],
+        ['Chinese Category', 'chinese-category', 'zh'],
+    ];
+
+    foreach ($topicRows as $topicRow) {
+        $topicExists->execute([$topicRow[1]]);
+        if ((int) $topicExists->fetchColumn() === 0) {
+            $topicStmt->execute($topicRow);
+        }
+    }
+
     echo "Test topics seeded!\n";
     
-    // Insert test menu items with different locales
-    $menuStmt = $pdo->prepare("INSERT IGNORE INTO tbl_menu (menu_label, menu_link, menu_status, menu_locale, menu_sort) VALUES (?, ?, 'Y', ?, ?)");
-    
-    $menuStmt->execute(['Home', '/', 'en', 1]);
-    $menuStmt->execute(['الرئيسية', '/', 'ar', 1]);
-    $menuStmt->execute(['首页', '/', 'zh', 1]);
-    $menuStmt->execute(['Accueil', '/', 'fr', 1]);
-    $menuStmt->execute(['Blog', '/blog', 'en', 2]);
-    $menuStmt->execute(['مدونة', '/blog', 'ar', 2]);
-    $menuStmt->execute(['博客', '/blog', 'zh', 2]);
+    // Insert test menu items with different locales.
+    // tbl_menu has no unique key, so INSERT IGNORE cannot de-duplicate; check
+    // per row instead so re-running this script stays idempotent.
+    $menuStmt = $pdo->prepare("INSERT INTO tbl_menu (menu_label, menu_link, menu_status, menu_locale, menu_sort) VALUES (?, ?, 'Y', ?, ?)");
+    $menuExists = $pdo->prepare("SELECT COUNT(*) FROM tbl_menu WHERE menu_label = ? AND menu_locale = ?");
+
+    $menuRows = [
+        ['Home', '/', 'en', 1],
+        ['الرئيسية', '/', 'ar', 1],
+        ['首页', '/', 'zh', 1],
+        ['Accueil', '/', 'fr', 1],
+        ['Blog', '/blog', 'en', 2],
+        ['مدونة', '/blog', 'ar', 2],
+        ['博客', '/blog', 'zh', 2],
+    ];
+
+    foreach ($menuRows as $menuRow) {
+        $menuExists->execute([$menuRow[0], $menuRow[2]]);
+        if ((int) $menuExists->fetchColumn() === 0) {
+            $menuStmt->execute($menuRow);
+        }
+    }
     
     echo "Test menu items seeded!\n";
     

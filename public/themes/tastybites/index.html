@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TastyBites - Food Blog</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-dark-5@1.1.3/dist/css/bootstrap-dark.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Poppins:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #e63946;
+            --secondary-color: #f1faee;
+            --accent-color: #a8dadc;
+            --dark-color: #1d3557;
+            --light-color: #f8f9fa;
+        }
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--secondary-color);
+            color: var(--dark-color);
+            line-height: 1.6;
+        }
+        
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Playfair Display', serif;
+            color: var(--dark-color);
+        }
+        
+        .navbar {
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            margin-bottom: 30px;
+            overflow: hidden;
+            background-color: white;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+        
+        .card-img-top {
+            height: 200px;
+            object-fit: cover;
+            border-top-left-radius: 12px;
+            border-top-right-radius: 12px;
+        }
+        
+        .card-body {
+            padding: 20px;
+        }
+        
+        .card-title {
+            font-size: 1.25rem;
+            margin-bottom: 10px;
+            color: var(--dark-color);
+        }
+        
+        .card-text {
+            color: #666;
+        }
+        
+        .btn-primary {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+            border-radius: 30px;
+            padding: 8px 20px;
+            font-weight: 500;
+        }
+        
+        .btn-primary:hover {
+            background-color: #c1121f;
+            border-color: #c1121f;
+        }
+        
+        .btn-outline-primary {
+            color: var(--primary-color);
+            border-color: var(--primary-color);
+            border-radius: 30px;
+            padding: 8px 20px;
+        }
+        
+        .btn-outline-primary:hover {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        .post-meta {
+            font-size: 0.85rem;
+            color: #6c757d;
+            margin-bottom: 10px;
+        }
+        
+        .category-badge {
+            background-color: var(--accent-color);
+            color: var(--dark-color);
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        
+        .hero {
+            background: linear-gradient(rgba(29, 53, 87, 0.8), rgba(29, 53, 87, 0.8)), url('https://placehold.co/1920x600/f1faee/e63946?text=Fresh+Ingredients') no-repeat center center;
+            background-size: cover;
+            color: white;
+            padding: 100px 0;
+            text-align: center;
+        }
+        
+        .hero h1 {
+            color: white;
+            font-size: 3.5rem;
+            margin-bottom: 20px;
+        }
+        
+        .hero p {
+            font-size: 1.2rem;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        
+        .sidebar {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+        
+        .sidebar h4 {
+            color: var(--dark-color);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--accent-color);
+        }
+        
+        .search-form {
+            margin-bottom: 20px;
+        }
+        
+        .search-form .form-control {
+            border-radius: 30px;
+            border: 1px solid #ddd;
+            padding: 10px 20px;
+        }
+        
+        .search-form .btn {
+            border-radius: 30px;
+            padding: 10px 20px;
+        }
+        
+        .categories-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .categories-list li {
+            margin-bottom: 10px;
+        }
+        
+        .categories-list a {
+            color: #666;
+            text-decoration: none;
+            display: block;
+            padding: 8px 15px;
+            border-radius: 30px;
+            transition: all 0.3s ease;
+        }
+        
+        .categories-list a:hover {
+            background-color: var(--accent-color);
+            color: var(--dark-color);
+            padding-left: 20px;
+        }
+        
+        .recent-posts-list {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .recent-posts-list li {
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px dashed #eee;
+        }
+        
+        .recent-posts-list li:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+        
+        .recent-posts-list .post-title {
+            font-size: 0.95rem;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        
+        .post-date {
+            font-size: 0.8rem;
+            color: #999;
+        }
+        
+        .post-header {
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .post-image {
+            width: 100%;
+            height: 400px;
+            object-fit: cover;
+            border-radius: 12px;
+            margin-bottom: 25px;
+        }
+        
+        .post-content {
+            font-size: 1.1rem;
+            line-height: 1.8;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        
+        .post-content p {
+            margin-bottom: 20px;
+        }
+        
+        .post-content h2, .post-content h3 {
+            margin: 30px 0 15px 0;
+            color: var(--dark-color);
+        }
+        
+        .post-content ul, .post-content ol {
+            margin: 20px 0;
+            padding-left: 20px;
+        }
+        
+        .post-content li {
+            margin-bottom: 10px;
+        }
+        
+        .comments-section {
+            margin-top: 50px;
+            padding-top: 30px;
+            border-top: 1px solid #eee;
+        }
+        
+        .comment {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .comment-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .comment-author {
+            font-weight: 500;
+            color: var(--dark-color);
+            margin-right: 10px;
+        }
+        
+        .comment-date {
+            color: #999;
+            font-size: 0.85rem;
+        }
+        
+        .comment-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            margin-right: 15px;
+            object-fit: cover;
+        }
+        
+        .comment-content {
+            color: #555;
+            line-height: 1.6;
+        }
+        
+        .comment-form {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            padding: 30px;
+            margin-top: 40px;
+        }
+        
+        .comment-form h4 {
+            margin-bottom: 20px;
+            color: var(--dark-color);
+        }
+        
+        .form-control {
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            padding: 12px 15px;
+        }
+        
+        .form-control:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 0.2rem rgba(230, 57, 70, 0.25);
+        }
+        
+        textarea.form-control {
+            min-height: 150px;
+            resize: vertical;
+        }
+        
+        .pagination {
+            margin-top: 50px;
+        }
+        
+        .pagination .page-link {
+            color: var(--primary-color);
+            border: 1px solid #ddd;
+            margin: 0 3px;
+            border-radius: 30px;
+        }
+        
+        .pagination .page-item.active .page-link {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+            color: white;
+        }
+        
+        .pagination .page-link:hover {
+            color: white;
+            background-color: var(--primary-color);
+        }
+        
+        .archive-item, .search-result {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .archive-date, .search-result-date {
+            color: #999;
+            font-weight: 500;
+            min-width: 120px;
+        }
+        
+        .archive-title, .search-result-title {
+            font-size: 1.1rem;
+            margin: 0;
+            color: var(--dark-color);
+        }
+        
+        .archive-title a, .search-result-title a {
+            color: var(--dark-color);
+            text-decoration: none;
+        }
+        
+        .archive-title a:hover, .search-result-title a:hover {
+            color: var(--primary-color);
+        }
+        
+        footer {
+            background-color: var(--dark-color);
+            color: white;
+            padding: 60px 0 30px;
+            margin-top: 80px;
+        }
+        
+        .footer-links {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .footer-links li {
+            margin-bottom: 10px;
+        }
+        
+        .footer-links a {
+            color: #ddd;
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+        
+        .footer-links a:hover {
+            color: var(--primary-color);
+        }
+        
+        .social-links {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .social-links a {
+            color: white;
+            background-color: rgba(255,255,255,0.1);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+        
+        .social-links a:hover {
+            background-color: var(--primary-color);
+            transform: translateY(-3px);
+        }
+        
+        .copyright {
+            margin-top: 40px;
+            color: #aaa;
+            font-size: 0.9rem;
+            text-align: center;
+        }
+
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+            
+            .hero p {
+                font-size: 1rem;
+            }
+            
+            .card-title {
+                font-size: 1.1rem;
+            }
+            
+            .archive-item, .search-result {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .archive-date, .search-result-date {
+                margin-bottom: 10px;
+            }
+            
+            .post-image {
+                height: 250px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+        <div class="container">
+            <a class="navbar-brand font-weight-bold" href="index.html" style="color: var(--primary-color); font-size: 1.8rem;">TastyBites</a>
+            <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ml-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="index.html">Home</a>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="categoriesDropdown" role="button" data-toggle="dropdown">
+                            Categories
+                        </a>
+                        <div class="dropdown-menu" aria-labelledby="categoriesDropdown">
+                            <a class="dropdown-item" href="category.html?cat=breakfast">Breakfast</a>
+                            <a class="dropdown-item" href="category.html?cat=lunch">Lunch</a>
+                            <a class="dropdown-item" href="category.html?cat=dinner">Dinner</a>
+                            <a class="dropdown-item" href="category.html?cat=desserts">Desserts</a>
+                            <a class="dropdown-item" href="category.html?cat=drinks">Drinks</a>
+                        </div>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="archive.html">Archive</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="search.html">Search</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container mt-5">
+        <!-- This will be replaced by JavaScript based on the page -->
+        <div id="content">
+            <!-- Content will be loaded here -->
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-4 mb-4">
+                    <h5>TastyBites</h5>
+                    <p>Sharing delicious recipes and food stories from around the world. Join our culinary journey!</p>
+                </div>
+                <div class="col-lg-2 col-md-4 mb-4">
+                    <h6>Categories</h6>
+                    <ul class="footer-links">
+                        <li><a href="category.html?cat=breakfast">Breakfast</a></li>
+                        <li><a href="category.html?cat=lunch">Lunch</a></li>
+                        <li><a href="category.html?cat=dinner">Dinner</a></li>
+                        <li><a href="category.html?cat=desserts">Desserts</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-2 col-md-4 mb-4">
+                    <h6>Pages</h6>
+                    <ul class="footer-links">
+                        <li><a href="index.html">Home</a></li>
+                        <li><a href="archive.html">Archive</a></li>
+                        <li><a href="search.html">Search</a></li>
+                        <li><a href="#">About</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-4 col-md-4">
+                    <h6>Connect With Us</h6>
+                    <div class="social-links">
+                        <a href="#"><i data-feather="facebook"></i></a>
+                        <a href="#"><i data-feather="twitter"></i></a>
+                        <a href="#"><i data-feather="instagram"></i></a>
+                        <a href="#"><i data-feather="linkedin"></i></a>
+                    </div>
+                </div>
+            </div>
+            <div class="copyright">
+                &copy; 2023 TastyBites Food Blog. All rights reserved.
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.5.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.1/dist/umd/popper.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <script>
+        // Mock data for the blog
+        const blogData = {
+            posts: [
+                {
+                    id: 1,
+                    title: "The Perfect Homemade Pizza Recipe",
+                    excerpt: "Learn how to make the perfect homemade pizza with our step-by-step guide. From the dough to the toppings, we've got you covered.",
+                    content: "<p>There's nothing quite like a homemade pizza fresh from the oven. The aroma of baking dough, the bubbling cheese, and the vibrant colors of fresh toppings make for an irresistible meal. In this guide, we'll walk you through creating the perfect pizza from scratch.</p><h2>Creating the Perfect Dough</h2><p>The foundation of any great pizza is the dough. Our recipe uses simple ingredients: flour, water, yeast, salt, and olive oil. The key is in the technique and patience. Allow your dough to rise slowly in the refrigerator for at least 24 hours to develop complex flavors and the perfect texture.</p><h2>Choosing Your Toppings</h2><p>While classic Margherita (tomato sauce, fresh mozzarella, and basil) will never go out of style, don't be afraid to experiment. Try combinations like prosciutto and arugula, or caramelized onions with goat cheese. The possibilities are endless!</p><p>Remember, less is often more when it comes to pizza toppings. Overloading your pizza can make it soggy and prevent proper cooking. Stick to 3-4 complementary ingredients for the best results.</p>",
+                    author: "Chef Maria",
+                    date: "2023-05-15",
+                    category: "dinner",
+                    image: "https://placehold.co/800x600/f1faee/e63946?text=Homemade+Pizza",
+                    tags: ["pizza", "italian", "homemade", "dinner"]
+                },
+                {
+                    id: 2,
+                    title: "Morning Bliss: Perfect Pancake Recipe",
+                    excerpt: "Start your day right with our fluffy pancake recipe. These golden pancakes are guaranteed to become your weekend breakfast favorite.",
+                    content: "<p>There's something magical about waking up to the smell of pancakes sizzling on the griddle. Our recipe produces light, fluffy pancakes with a delicate golden crust that's simply irresistible.</p><h2>The Secret to Fluffy Pancakes</h2><p>The key to perfect pancakes lies in the batter consistency and cooking temperature. Don't overmix your batter – a few lumps are perfectly fine. Overmixing develops the gluten in the flour, resulting in tough pancakes.</p><h2>Perfect Pairings</h2><p>While maple syrup is a classic choice, don't limit yourself. Try fresh berries, banana slices, or even a drizzle of honey with chopped nuts. For a special treat, add blueberries directly to the batter as you cook.</p><p>Pro tip: Keep cooked pancakes warm in a 200°F oven while you finish the batch. This ensures everyone gets hot pancakes at the same time.</p>",
+                    author: "Sarah Johnson",
+                    date: "2023-05-10",
+                    category: "breakfast",
+                    image: "https://placehold.co/800x600/f1faee/a8dadc?text=Fluffy+Pancakes",
+                    tags: ["pancakes", "breakfast", "weekend", "sweet"]
+                },
+                {
+                    id: 3,
+                    title: "Summer Berry Tart: A Refreshing Dessert",
+                    excerpt: "This stunning summer berry tart combines a buttery crust with fresh seasonal berries. Perfect for entertaining or treating yourself.",
+                    content: "<p>When summer berries are at their peak, this tart is the perfect way to showcase their natural sweetness and vibrant colors. The combination of strawberries, blueberries, raspberries, and blackberries creates a flavor explosion in every bite.</p><h2>Creating the Perfect Crust</h2><p>Our tart crust is made with cold butter and a touch of sugar for just the right amount of sweetness. The secret is to work quickly with cold ingredients to create a flaky, buttery texture. Chill the dough for at least 30 minutes before rolling to prevent shrinkage during baking.</p><h2>Arranging the Berries</h2><p>Artistic arrangement makes this tart truly special. Start with larger berries like strawberries at the edges, then fill in with blueberries and raspberries. Finish with delicate blackberries in the center for a stunning visual effect.</p><p>Just before serving, brush the berries with warmed apricot jam for a beautiful shine that enhances their natural colors.</p>",
+                    author: "Pastry Chef James",
+                    date: "2023-05-08",
+                    category: "desserts",
+                    image: "https://placehold.co/800x600/f1faee/457b9d?text=Summer+Berry+Tart",
+                    tags: ["dessert", "berries", "summer", "tart"]
+                },
+                {
+                    id: 4,
+                    title: "Mediterranean Quinoa Bowl",
+                    excerpt: "A healthy and satisfying lunch option packed with protein, vegetables, and Mediterranean flavors. Ready in under 30 minutes!",
+                    content: "<p>This vibrant quinoa bowl brings the flavors of the Mediterranean to your lunch table. Packed with plant-based protein, fresh vegetables, and zesty lemon dressing, it's as nutritious as it is delicious.</p><h2>Quinoa Perfection</h2><p>Quinoa has become a staple in healthy eating, and for good reason. It's a complete protein, containing all nine essential amino acids. To cook quinoa perfectly, rinse it thoroughly to remove the natural coating (saponin) that can make it taste bitter.</p><h2>Building Your Bowl</h2><p>The beauty of this recipe is its versatility. Start with a base of cooked quinoa, then add your favorite Mediterranean ingredients: cherry tomatoes, cucumber, Kalamata olives, red onion, and feta cheese. For extra protein, add chickpeas or grilled chicken.</p><p>Dress it with a simple mixture of olive oil, lemon juice, garlic, and oregano for that authentic Mediterranean flavor.</p>",
+                    author: "Nutritionist Lisa",
+                    date: "2023-05-05",
+                    category: "lunch",
+                    image: "https://placehold.co/800x600/f1faee/1d3557?text=Mediterranean+Bowl",
+                    tags: ["quinoa", "lunch", "mediterranean", "healthy"]
+                },
+                {
+                    id: 5,
+                    title: "Crafting the Perfect Mojito",
+                    excerpt: "Master the art of the classic mojito with our detailed guide. From muddling techniques to choosing the right rum, we've got you covered.",
+                    content: "<p>The mojito is more than just a cocktail – it's a refreshing experience that captures the essence of summer. Originating in Cuba, this minty rum cocktail has become a global favorite for good reason.</p><h2>The Art of Muddling</h2><p>Proper muddling is crucial for a great mojito. Use fresh mint leaves and gently press them with a muddler (or the back of a spoon) to release their essential oils. Be careful not to over-muddle, as this can make the drink bitter.</p><h2>Choosing Your Ingredients</h2><p>For the best results, use white rum with a clean, crisp flavor. Freshly squeezed lime juice is non-negotiable – bottled juice simply won't provide the same bright acidity. And of course, fresh mint is essential.</p><p>Serve over plenty of crushed ice and top with soda water for that perfect effervescence. Garnish with a sprig of mint and a lime wedge for a professional touch.</p>",
+                    author: "Mixologist Carlos",
+                    date: "2023-05-01",
+                    category: "drinks",
+                    image: "https://placehold.co/800x600/f1faee/1d3557?text=Perfect+Mojito",
+                    tags: ["cocktail", "mojito", "summer", "drinks"]
+                },
+                {
+                    id: 6,
+                    title: "Homemade Pasta: A Labor of Love",
+                    excerpt: "Discover the joy of making pasta from scratch. Our guide covers everything from basic dough to shaping different pasta types.",
+                    content: "<p>There's something deeply satisfying about making pasta by hand. The tactile experience of kneading the dough, the anticipation as it rests, and the pride in serving something you've created from simple ingredients – it's culinary therapy.</p><h2>The Perfect Pasta Dough</h2><p>Traditional pasta dough requires just two ingredients: flour and eggs. We prefer '00' flour for its fine texture, but all-purpose flour works well too. The ratio is typically 100g flour to 1 large egg. Adjust as needed to achieve a smooth, elastic dough.</p><h2>Rolling and Cutting</h2><p>After resting, roll your dough thin – you should be able to see your hand through it. For fettuccine, cut into 1/4 inch strips. For tagliatelle, go slightly wider. Dust with flour to prevent sticking.</p><p>Pro tip: Fresh pasta cooks in just 2-3 minutes in boiling salted water. Taste frequently for the perfect al dente texture.</p>",
+                    author: "Chef Antonio",
+                    date: "2023-04-28",
+                    category: "dinner",
+                    image: "https://placehold.co/800x600/f1faee/e63946?text=Homemade+Pasta",
+                    tags: ["pasta", "italian", "homemade", "dinner"]
+                }
+            ],
+            categories: {
+                breakfast: "Breakfast",
+                lunch: "Lunch",
+                dinner: "Dinner",
+                desserts: "Desserts",
+                drinks: "Drinks"
+            }
+        };
+
+        // Comments data (would normally come from server)
+        const commentsData = {
+            1: [
+                {
+                    id: 1,
+                    author: "FoodLover123",
+                    date: "2023-05-16",
+                    content: "This pizza recipe is amazing! I followed your instructions and it turned out perfect. My family loved it!"
+                },
+                {
+                    id: 2,
+                    author: "HomeChef",
+                    date: "2023-05-17",
+                    content: "Great tips on the dough resting time. I never knew that made such a difference. Will definitely try the cold fermentation next time."
+                }
+            ],
+            2: [
+                {
+                    id: 3,
+                    author: "WeekendCook",
+                    date: "2023-05-11",
+                    content: "These pancakes are the fluffiest I've ever made! The tip about not overmixing was spot on."
+                }
+            ],
+            3: [],
+            4: [],
+            5: [],
+            6: []
+        };
+
+        // Current page (determined from URL)
+        const path = window.location.pathname;
+        const page = path.split('/').pop();
+        
+        // Function to format date
+        function formatDate(dateString) {
+            const options = { year: 'numeric', month: 'long', day: 'numeric' };
+            return new Date(dateString).toLocaleDateString(undefined, options);
+        }
+
+        // Function to get parameter from URL
+        function getUrlParameter(name) {
+            name = name.replace(/[\[]/, '\\[').replace(/[\]]/, '\\]');
+            const regex = new RegExp('[\\?&]' + name + '=([^&#]*)');
+            const results = regex.exec(location.search);
+            return results === null ? '' : decodeURIComponent(results[1].replace(/\+/g, ' '));
+        }
+
+        // Homepage
+        function renderHome() {
+            let content = `
+                <section class="hero">
+                    <div class="container">
+                        <h1>Welcome to TastyBites</h1>
+                        <p>Discover delicious recipes, cooking tips, and food stories from our kitchen to yours. Join us on a culinary journey!</p>
+                        <a href="search.html" class="btn btn-primary mt-4">Search Recipes</a>
+                    </div>
+                </section>
+                
+                <section class="latest-posts mt-5">
+                    <h2 class="mb-4">Latest Recipes</h2>
+                    <div class="row">
+            `;
+            
+            // Sort posts by date (newest first)
+            const sortedPosts = [...blogData.posts].sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            sortedPosts.forEach(post => {
+                content += `
+                    <div class="col-lg-4 col-md-6">
+                        <div class="card">
+                            <img src="${post.image}" class="card-img-top" alt="${post.title}">
+                            <div class="card-body">
+                                <div class="post-meta">
+                                    <span class="category-badge">${blogData.categories[post.category]}</span>
+                                    <span class="ml-2">${formatDate(post.date)} by ${post.author}</span>
+                                </div>
+                                <h5 class="card-title">${post.title}</h5>
+                                <p class="card-text">${post.excerpt}</p>
+                                <a href="post.html?id=${post.id}" class="btn btn-outline-primary">Read More</a>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            content += `
+                    </div>
+                </section>
+            `;
+            
+            document.getElementById('content').innerHTML = content;
+            feather.replace();
+        }
+
+        // Category page
+        function renderCategory() {
+            const category = getUrlParameter('cat');
+            const categoryDisplayName = blogData.categories[category] || 'Unknown Category';
+            
+            let content = `
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="index.html">Home</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">${categoryDisplayName}</li>
+                    </ol>
+                </nav>
+                
+                <h2 class="mb-4">${categoryDisplayName} Recipes</h2>
+                <div class="row">
+            `;
+            
+            const categoryPosts = blogData.posts.filter(post => post.category === category);
+            
+            if (categoryPosts.length === 0) {
+                content += `
+                    <div class="col-12">
+                        <div class="alert alert-info">No posts found in this category.</div>
+                    </div>
+                `;
+            } else {
+                categoryPosts.forEach(post => {
+                    content += `
+                        <div class="col-lg-4 col-md-6">
+                            <div class="card">
+                                <img src="${post.image}" class="card-img-top" alt="${post.title}">
+                                <div class="card-body">
+                                    <div class="post-meta">
+                                        <span class="category-badge">${blogData.categories[post.category]}</span>
+                                        <span class="ml-2">${formatDate(post.date)} by ${post.author}</span>
+                                    </div>
+                                    <h5 class="card-title">${post.title}</h5>
+                                    <p class="card-text">${post.excerpt}</p>
+                                    <a href="post.html?id=${post.id}" class="btn btn-outline-primary">Read More</a>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            
+            content += `
+                </div>
+            `;
+            
+            document.getElementById('content').innerHTML = content;
+            feather.replace();
+        }
+
+        // Single post page
+        function renderPost() {
+            const postId = getUrlParameter('id');
+            const post = blogData.posts.find(p => p.id == postId);
+            
+            if (!post) {
+                document.getElementById('content').innerHTML = `
+                    <div class="alert alert-danger">Post not found.</div>
+                    <a href="index.html" class="btn btn-primary">Back to Home</a>
+                `;
+                return;
+            }
+            
+            let comments = commentsData[postId] || [];
+            
+            let content = `
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="index.html">Home</a></li>
+                        <li class="breadcrumb-item"><a href="category.html?cat=${post.category}">${blogData.categories[post.category]}</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">${post.title}</li>
+                    </ol>
+                </nav>
+                
+                <article class="single-post">
+                    <div class="row">
+                        <div class="col-lg-8">
+                            <div class="post-header">
+                                <h1>${post.title}</h1>
+                                <div class="post-meta">
+                                    <span class="category-badge">${blogData.categories[post.category]}</span>
+                                    <span class="ml-2">${formatDate(post.date)} by ${post.author}</span>
+                                </div>
+                            </div>
+                            
+                            <img src="${post.image}" class="post-image" alt="${post.title}">
+                            
+                            <div class="post-content">
+                                ${post.content}
+                            </div>
+                            
+                            <div class="tags mt-4">
+                                <strong>Tags:</strong>
+                                ${post.tags.map(tag => `<span class="badge badge-secondary mr-1">${tag}</span>`).join('')}
+                            </div>
+                            
+                            <div class="comments-section">
+                                <h3>Comments (${comments.length})</h3>
+                                
+                                <div id="comments-list">
+            `;
+            
+            if (comments.length === 0) {
+                content += '<p class="text-muted">No comments yet. Be the first to comment!</p>';
+            } else {
+                comments.forEach(comment => {
+                    content += `
+                        <div class="comment">
+                            <div class="comment-header">
+                                <img src="https://placehold.co/80x80/e63946/ffffff?text=${comment.author.charAt(0)}" alt="${comment.author}" class="comment-avatar">
+                                <strong class="comment-author">${comment.author}</strong>
+                                <span class="comment-date">${formatDate(comment.date)}</span>
+                            </div>
+                            <div class="comment-content">
+                                ${comment.content}
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            
+            content += `
+                                </div>
+                                
+                                <div class="comment-form">
+                                    <h4>Leave a Comment</h4>
+                                    <form id="commentForm">
+                                        <div class="form-row">
+                                            <div class="form-group col-md-6">
+                                                <label for="name">Name *</label>
+                                                <input type="text" class="form-control" id="name" required>
+                                            </div>
+                                            <div class="form-group col-md-6">
+                                                <label for="email">Email *</label>
+                                                <input type="email" class="form-control" id="email" required>
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="comment">Comment *</label>
+                                            <textarea class="form-control" id="comment" rows="5" required></textarea>
+                                        </div>
+                                        <button type="submit" class="btn btn-primary">Post Comment</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-lg-4">
+                            <div class="sidebar">
+                                <h4>About This Recipe</h4>
+                                <p>${post.excerpt}</p>
+                                
+                                <div class="mt-4">
+                                    <h4>Categories</h4>
+                                    <ul class="categories-list">
+                                        ${Object.keys(blogData.categories).map(cat => `
+                                            <li><a href="category.html?cat=${cat}">${blogData.categories[cat]}</a></li>
+                                        `).join('')}
+                                    </ul>
+                                </div>
+                                
+                                <div class="mt-4">
+                                    <h4>Latest Recipes</h4>
+                                    <ul class="recent-posts-list">
+                    `;
+                    
+                    // Show 3 most recent posts (excluding current one)
+                    const recentPosts = [...blogData.posts]
+                        .sort((a, b) => new Date(b.date) - new Date(a.date))
+                        .filter(p => p.id != postId)
+                        .slice(0, 3);
+                        
+                    recentPosts.forEach(p => {
+                        content += `
+                            <li>
+                                <a href="post.html?id=${p.id}" class="post-title">${p.title}</a>
+                                <div class="post-date">${formatDate(p.date)}</div>
+                            </li>
+                        `;
+                    });
+                    
+                    content += `
+                                    </ul>
+                                </div>
+                                
+                                <div class="mt-4 search-form">
+                                    <h4>Search Recipes</h4>
+                                    <form>
+                                        <div class="input-group">
+                                            <input type="text" class="form-control" placeholder="Search...">
+                                            <div class="input-group-append">
+                                                <button class="btn btn-primary" type="button">
+                                                    <i data-feather="search"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            `;
+            
+            document.getElementById('content').innerHTML = content;
+            feather.replace();
+            
+            // Add comment form submission handler
+            document.getElementById('commentForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const name = document.getElementById('name').value;
+                const email = document.getElementById('email').value;
+                const commentText = document.getElementById('comment').value;
+                
+                // In a real application, this would be an AJAX call to a server
+                // For this demo, we'll just add it to our local data
+                const newComment = {
+                    id: comments.length + 1,
+                    author: name,
+                    date: new Date().toISOString().split('T')[0],
+                    content: commentText
+                };
+                
+                // Add to our local comments data
+                if (!commentsData[postId]) {
+                    commentsData[postId] = [];
+                }
+                commentsData[postId].push(newComment);
+                
+                // Update the comments display
+                const commentsList = document.getElementById('comments-list');
+                commentsList.innerHTML = '';
+                
+                commentsData[postId].forEach(comment => {
+                    const commentEl = document.createElement('div');
+                    commentEl.className = 'comment';
+                    commentEl.innerHTML = `
+                        <div class="comment-header">
+                            <img src="https://placehold.co/80x80/e63946/ffffff?text=${comment.author.charAt(0)}" alt="${comment.author}" class="comment-avatar">
+                            <strong class="comment-author">${comment.author}</strong>
+                            <span class="comment-date">${formatDate(comment.date)}</span>
+                        </div>
+                        <div class="comment-content">
+                            ${comment.content}
+                        </div>
+                    `;
+                    commentsList.appendChild(commentEl);
+                });
+                
+                // Reset form
+                document.getElementById('commentForm').reset();
+                
+                // Show success message
+                alert('Thank you for your comment! It has been posted.');
+            });
+        }
+
+        // Archive page
+        function renderArchive() {
+            // Group posts by year and month
+            const archiveData = {};
+            
+            blogData.posts.forEach(post => {
+                const date = new Date(post.date);
+                const year = date.getFullYear();
+                const month = date.getMonth();
+                const monthName = date.toLocaleString('default', { month: 'long' });
+                
+                if (!archiveData[year]) {
+                    archiveData[year] = {};
+                }
+                if (!archiveData[year][month]) {
+                    archiveData[year][month] = {
+                        monthName: monthName,
+                        posts: []
+                    };
+                }
+                archiveData[year][month].posts.push(post);
+            });
+            
+            let content = `
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="index.html">Home</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">Archive</li>
+                    </ol>
+                </nav>
+                
+                <h2 class="mb-4">Recipe Archive</h2>
+            `;
+            
+            // Sort years in descending order
+            const years = Object.keys(archiveData).sort((a, b) => b - a);
+            
+            years.forEach(year => {
+                content += `<h3 class="mt-4">${year}</h3>`;
+                
+                // Sort months in descending order
+                const months = Object.keys(archiveData[year]).sort((a, b) => b - a);
+                
+                months.forEach(month => {
+                    const monthData = archiveData[year][month];
+                    content += `<h5 class="mt-3">${monthData.monthName}</h5>`;
+                    
+                    monthData.posts.forEach(post => {
+                        content += `
+                            <div class="archive-item">
+                                <div>
+                                    <h6 class="archive-title"><a href="post.html?id=${post.id}">${post.title}</a></h6>
+                                </div>
+                                <div class="archive-date">${formatDate(post.date)}</div>
+                            </div>
+                        `;
+                    });
+                });
+            });
+            
+            document.getElementById('content').innerHTML = content;
+            feather.replace();
+        }
+
+        // Search page
+        function renderSearch() {
+            const query = getUrlParameter('q');
+            let results = [];
+            
+            if (query) {
+                // Search in titles, excerpts, content, and tags
+                results = blogData.posts.filter(post => 
+                    post.title.toLowerCase().includes(query.toLowerCase()) ||
+                    post.excerpt.toLowerCase().includes(query.toLowerCase()) ||
+                    post.content.toLowerCase().includes(query.toLowerCase()) ||
+                    post.tags.some(tag => tag.toLowerCase().includes(query.toLowerCase()))
+                );
+            }
+            
+            let content = `
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="index.html">Home</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">Search</li>
+                    </ol>
+                </nav>
+                
+                <h2 class="mb-4">Search Recipes</h2>
+                
+                <div class="search-form mb-4">
+                    <form id="searchForm">
+                        <div class="input-group">
+                            <input type="text" class="form-control form-control-lg" placeholder="Search for recipes..." value="${query || ''}" id="searchInput">
+                            <div class="input-group-append">
+                                <button class="btn btn-primary" type="submit">
+                                    <i data-feather="search"></i> Search
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            `;
+            
+            if (query) {
+                content += `<h5>Search results for "${query}" (${results.length} ${results.length === 1 ? 'result' : 'results'})</h5>`;
+                
+                if (results.length === 0) {
+                    content += `
+                        <div class="alert alert-info">
+                            No results found for your search. Try different keywords.
+                        </div>
+                    `;
+                } else {
+                    results.forEach(post => {
+                        content += `
+                            <div class="search-result">
+                                <div>
+                                    <h6 class="search-result-title"><a href="post.html?id=${post.id}">${post.title}</a></h6>
+                                    <p class="text-muted">${post.excerpt}</p>
+                                </div>
+                                <div class="search-result-date">${formatDate(post.date)}</div>
+                            </div>
+                        `;
+                    });
+                }
+            } else {
+                content += `
+                    <div class="alert alert-info">
+                        Enter a search term to find recipes.
+                    </div>
+                `;
+            }
+            
+            document.getElementById('content').innerHTML = content;
+            feather.replace();
+            
+            // Add search form submission handler
+            document.getElementById('searchForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const searchQuery = document.getElementById('searchInput').value.trim();
+                if (searchQuery) {
+                    window.location.href = `search.html?q=${encodeURIComponent(searchQuery)}`;
+                }
+            });
+        }
+
+        // Route to the appropriate page
+        if (page === 'index.html' || page === '') {
+            renderHome();
+        } else if (page === 'category.html') {
+            renderCategory();
+        } else if (page === 'post.html') {
+            renderPost();
+        } else if (page === 'archive.html') {
+            renderArchive();
+        } else if (page === 'search.html') {
+            renderSearch();
+        } else {
+            // Default to home if page not recognized
+            renderHome();
+        }
+    </script>
+</body>
+</html>
