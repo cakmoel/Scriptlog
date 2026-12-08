@@ -8,12 +8,37 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## Quick Links
 
-- [Latest Release](#1150---2026-12-07)
+- [Latest Release](#1151---2026-12-08)
 - [All Releases](#releases)
 
 ---
 
 ## Releases
+
+## [1.15.1] - 2026-12-08
+
+### Added
+- **Installer E2E suite**: Playwright coverage for the installation wizard in root and sub-directory deployments, including a dedicated database reset helper, router and configuration. The suite now runs in the Playwright CI workflow.
+- **Memory-check BATS coverage**: shell tests for `bin/memory-check.sh`.
+
+### Changed
+- **E2E reliability**: installer wizard clicks are deterministic, the installer suite is isolated from the default configuration, and locale fixtures are reseeded before runs.
+
+### Fixed
+- **Installer purge check**: `install/include/setup.php` clears PHP's stat cache before verifying that installation files were removed, so the check no longer trusts stale filesystem metadata.
+- **E2E flows**: protected-post tests wait for the unlock form before filling it, destructive GET navigations carry the admin action token, and installer tests wait for the wizard redirect before asserting the base path.
+
+### Notes
+Patch release for v1.15.0. Test and CI hardening plus one installer fix. No schema or API changes.
+
+### Codename
+**Maleo Senkawor** (retained)
+
+### Comparison
+- **Previous release**: v1.15.0
+- **Full comparison**: `v1.15.0...v1.15.1`
+
+---
 
 ## [1.15.0] - 2026-12-07
 
