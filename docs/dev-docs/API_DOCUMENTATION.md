@@ -1748,3 +1748,22 @@ For issues and questions:
 ---
 
 
+
+---
+
+### Idempotent Writes
+
+Supported create and delete operations accept an optional `Idempotency-Key`
+header (1-255 characters). The key is stored with a SHA-256 fingerprint of the
+request method and payload, scoped to the authenticated user (anonymous writes
+use user id 0). Retrying the same key with an identical fingerprint replays the
+original outcome - a `201` create response with its original body and
+`Location` header, or a `204` for deletes - without repeating the write.
+Reusing the key with a different payload returns `409 CONFLICT` (error code
+`CONFLICT`) and leaves the stored outcome unchanged. Blank, oversized or absent
+keys are ignored and the write executes normally.
+
+Idempotency is implemented by: `POST /posts`, `DELETE /posts/{id}`,
+`POST /comments`, `DELETE /comments/{id}`, `DELETE /categories/{id}`,
+`POST /gdpr/consent`, `POST /languages`, `POST /translations/{code}` and
+`POST /media/upload`. Other operations ignore the header.

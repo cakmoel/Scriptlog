@@ -17,6 +17,15 @@ class LicenseFileTest extends TestCase
     private const ROOT = __DIR__ . '/../..';
 
     /**
+     * Cached result of the git availability probe.
+     *
+     * Null until probed, true when git can read this working tree.
+     *
+     * @var bool|null
+     */
+    private static $gitAvailable = null;
+
+    /**
      * Filenames GitHub/licensee recognises as a root license document.
      */
     private const LICENSE_FILENAMES = [
@@ -45,9 +54,18 @@ class LicenseFileTest extends TestCase
         $found = [];
 
         foreach (self::LICENSE_FILENAMES as $filename) {
-            if (is_file(self::ROOT . '/' . $filename)) {
-                $found[] = $filename;
+            if (!is_file(self::ROOT . '/' . $filename)) {
+                continue;
             }
+
+            // GitHub only sees tracked files. A git-ignored local copy (for
+            // example license.txt matched by *.txt in .gitignore) is invisible
+            // to license detection and must not count as a second license.
+            if ($this->isIgnoredByGit($filename)) {
+                continue;
+            }
+
+            $found[] = $filename;
         }
 
         $this->assertSame(
@@ -74,5 +92,55 @@ class LicenseFileTest extends TestCase
             'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND',
             $license
         );
+    }
+
+    /**
+     * Determine whether git ignores a root license candidate.
+     *
+     * Returns false when git is unavailable (for example inside a source
+     * archive), which keeps the strict filesystem scan as the fallback.
+     *
+     * @param string $filename License filename relative to the project root
+     * @return bool
+     */
+    private function isIgnoredByGit(string $filename): bool
+    {
+        if (self::$gitAvailable === null) {
+            self::$gitAvailable = $this->gitCanReadWorkingTree();
+        }
+
+        if (self::$gitAvailable === false) {
+            return false;
+        }
+
+        $output = [];
+        $exitCode = 1;
+
+        @exec(
+            'git -C ' . escapeshellarg(self::ROOT) . ' check-ignore -q -- ' . escapeshellarg($filename),
+            $output,
+            $exitCode
+        );
+
+        return $exitCode === 0;
+    }
+
+    /**
+     * Probe whether git can read the project working tree.
+     *
+     * @return bool
+     */
+    private function gitCanReadWorkingTree(): bool
+    {
+        if (!function_exists('exec')) {
+            return false;
+        }
+
+        $output = [];
+        $exitCode = 1;
+
+        @exec('git -C ' . escapeshellarg(self::ROOT) . ' rev-parse --is-inside-work-tree', $output, $exitCode);
+
+        return $exitCode === 0 && isset($output[0]) && trim($output[0]) === 'true';
     }
 }

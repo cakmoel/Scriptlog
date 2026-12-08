@@ -9,6 +9,13 @@ $partial_dir = dirname(__FILE__) . '/partials/';
 $galleries = function_exists('display_galleries') ? display_galleries(0, 4) : "";
 $nothing_found = function_exists('nothing_found') ? nothing_found() : "";
 
+// Site name for the welcome message - never hardcode the software name here.
+// Explicit trim() characters keep the pre-8.6 behaviour (PHP 8.6 also strips \f).
+$site_name = function_exists('app_sitename') ? trim((string)app_sitename(), " \n\r\t\v\x00") : "";
+if ($site_name === "") {
+    $site_name = t('header.nav.blog');
+}
+
 if (function_exists('featured_post')) :
     foreach (featured_post() as $hero_headline) {
         $featured_hero_id = isset($hero_headline['ID']) ? (int)$hero_headline['ID'] : "";
@@ -57,9 +64,9 @@ if (function_exists('sticky_page')) :
         <div class="row">
             <div class="col-lg-8">
 
-                <h2 class="h3"><?= isset($sticky_title) ? $sticky_title : "Welcome to ScriptLog"; ?></h2>
+                <h2 class="h3"><?= isset($sticky_title) ? $sticky_title : theme_escape_html(t('home.intro.welcome', array('sitename' => $site_name))); ?></h2>
                 <p class="text-big">
-                   <?= isset($sticky_content) ? $sticky_content : t('home.intro.welcome', ['%name%' => 'ScriptLog']); ?>
+                   <?= isset($sticky_content) ? $sticky_content : theme_escape_html(t('home.intro.description')); ?>
                 </p>
 
             </div>

@@ -21,8 +21,8 @@
     Deny from all
 </FilesMatch>
 
-# Block access to specific sensitive file extensions
-<FilesMatch "\.(env|log|sql|sh|bak|old|tmp|swp|yaml|yml|ini|dist|example)$">
+# Block access to specific sensitive file extensions (except CodeCity visualization data)
+<FilesMatch "^(?!codecity-data\.json$).*\.(env|log|sql|sh|bak|old|tmp|swp|yaml|yml|ini|dist|example|json|ratelimit)$">
     Order allow,deny
     Deny from all
 </FilesMatch>
@@ -63,6 +63,16 @@
 # Block access to sensitive directories
 <IfModule mod_rewrite.c>
     RewriteRule ^(lib)/ - [F,L]
+    # C2: migration scripts run DDL unauthenticated over the web; they are
+    # CLI-only (each script 404s off-CLI too — defense in depth).
+    RewriteRule ^install/migrate-.*\.php$ - [F,L]
+</IfModule>
+
+# Block web access to runtime state/log directories (RCE remediation F6:
+# unlock-attempt and rate-limit state must never be web-readable).
+<IfModule mod_rewrite.c>
+    RewriteRule ^public/log/ - [F,L]
+    RewriteRule ^public/cache/ - [F,L]
 </IfModule>
 
 # =============================================
@@ -71,20 +81,24 @@
 # START ScriptLog
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    RewriteBase /
+    # RewriteBase is intentionally omitted. A hard-coded "/" sends rewritten
+    # requests to the document-root index.php, which breaks installs that live
+    # in a sub-directory (for example http://localhost/weblog/). Without it,
+    # relative targets resolve against the directory holding this file, which
+    # is correct for both root and sub-directory deployments.
     # Ensure all front-end UI-UX files readable
     RewriteCond %{REQUEST_FILENAME} !\.(ico|css|png|jpg|jpeg|webp|gif|js|txt|htm|html|eot|svg|ttf|woff|woff2|webm|ogg|mp4|wav|mp3|pdf)$ [NC]
     RewriteRule ^public/.*$ index.php
-    # API routes
-    RewriteCond %{REQUEST_URI} ^/api [NC]
+    # API routes (the ^api/ pattern is already scoped to this directory; do not
+    # add a root-absolute %{REQUEST_URI} ^/api condition - it fails in sub-dirs)
     RewriteRule ^api/(.*)$ api/index.php [QSA,L]
     RewriteCond %{REQUEST_FILENAME} !-d 
     RewriteCond %{REQUEST_FILENAME} !-f 
     RewriteCond %{REQUEST_FILENAME} !-l 
     # Only route known application prefixes to index.php
-    RewriteRule ^(post|page|blog|category|archive|archives|tag|privacy|search|download|download_file)(/.*)?$ index.php [QSA,L]
+    RewriteRule ^(post|page|blog|category|archive|archives|tag|privacy|search|locale|download|download_file)(/.*)?$ index.php [QSA,L]
     RewriteRule ^$ index.php [QSA,L]
-    RewriteRule ^[a-z]{2}/(post|page|blog|category|archive|archives|tag|privacy|search|download|download_file)(/.*)?$ index.php [QSA,L]
+    RewriteRule ^[a-z]{2}/(post|page|blog|category|archive|archives|tag|privacy|search|locale|download|download_file)(/.*)?$ index.php [QSA,L]
     RewriteRule ^[a-z]{2}/?$ index.php [QSA,L]
 </IfModule>
 # FINISH ScriptLog

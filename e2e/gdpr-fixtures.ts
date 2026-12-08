@@ -253,6 +253,9 @@ export function dbRows(sql: string): Array<Record<string, string>> {
 export function clearRateLimiters(): void {
   if (!fs.existsSync(RATE_LIMIT_DIR)) return;
   for (const f of fs.readdirSync(RATE_LIMIT_DIR)) {
+    // Never remove dotfiles: the directory ships a tracked .htaccess that
+    // denies web access to rate-limit state. Only clear counter files.
+    if (f.startsWith('.')) continue;
     fs.rmSync(path.join(RATE_LIMIT_DIR, f), { force: true });
   }
 }
@@ -455,6 +458,18 @@ export function seedGdprFixtures(): void {
     DELETE FROM tbl_posts WHERE post_author IN (SELECT ID FROM tbl_users WHERE user_login IN ('${gdprUser}','${noaccessUser}'));
     DELETE FROM tbl_users WHERE user_login IN ('${gdprUser}','${noaccessUser}');
     DELETE FROM tbl_languages WHERE lang_code IN ('en','ar','zh','fr','ru','es','id');
+    -- The locale feature reads its switchboard from tbl_settings (lang_default,
+    -- lang_available, lang_auto_detect, lang_prefix_required). Databases that
+    -- were bootstrapped without the installer (or imported before those rows
+    -- existed) lack them, and an empty available-locale list silently disables
+    -- every non-default locale - including the Arabic RTL switch the prismjs-rtl
+    -- suite drives. Re-create the canonical e2e values on every seed.
+    DELETE FROM tbl_settings WHERE setting_name IN ('lang_default','lang_available','lang_auto_detect','lang_prefix_required');
+    INSERT INTO tbl_settings (setting_name, setting_value) VALUES
+      ('lang_default', 'en'),
+      ('lang_available', 'en,ar,zh,fr,ru,es,id'),
+      ('lang_auto_detect', '1'),
+      ('lang_prefix_required', '1');
     UPDATE tbl_users
     SET user_pass = '${adminHash}', user_locked_until = NULL, user_banned = 0, user_signin_count = 0
     WHERE user_login = '${adminUser}';

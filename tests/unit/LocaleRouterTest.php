@@ -165,4 +165,19 @@ class LocaleRouterTest extends TestCase
         $this->assertIsArray($result);
         $this->assertEquals('single', $result['route']);
     }
+
+    public function testInjectedDetectorIsReused()
+    {
+        $detector = new LocaleDetector([
+            'default' => 'fr',
+            'available' => ['en', 'fr'],
+            'auto_detect' => '0'
+        ]);
+
+        $router = new LocaleRouter([], $detector);
+
+        $this->assertSame($detector, $router->getDetector());
+        $this->assertEquals('fr', $router->extractLocale('/fr/blog'));
+        $this->assertEquals('/fr/blog', $router->buildUrl('/blog', 'fr'));
+    }
 }

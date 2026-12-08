@@ -592,6 +592,50 @@ class ApiRouterCompiledRegexTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals('LanguagesApiController@index', $result['handler']);
     }
 
+    /**
+     * A closure registered as a route handler is invoked with the captured
+     * route params.
+     *
+     * Guards the `string|callable` handler contract used by api/index.php
+     * for the health, openapi.json and csrf-token endpoints.
+     *
+     * @return void
+     */
+    public function testClosureHandlerReceivesRouteParams()
+    {
+        $router = new ApiRouter();
+        $received = null;
+
+        $router->get('posts/(?P<id>[0-9]+)', function ($params) use (&$received) {
+            $received = $params;
+        });
+
+        $router->dispatch('GET', 'posts/42');
+
+        $this->assertSame(['id' => '42'], $received);
+    }
+
+    /**
+     * A zero-argument closure handler is dispatched too: the params array is
+     * passed as a single argument, which extra-argument tolerant closures
+     * simply ignore.
+     *
+     * @return void
+     */
+    public function testZeroArgumentClosureHandlerIsDispatched()
+    {
+        $router = new ApiRouter();
+        $invoked = false;
+
+        $router->get('health', function () use (&$invoked) {
+            $invoked = true;
+        });
+
+        $router->dispatch('GET', 'health');
+
+        $this->assertTrue($invoked);
+    }
+
     // ========================================
     // Helper
     // ========================================

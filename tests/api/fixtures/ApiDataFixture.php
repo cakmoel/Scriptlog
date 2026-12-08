@@ -179,6 +179,29 @@ class ApiDataFixture
     }
 
     /**
+     * Set the visibility flag of a seeded topic.
+     *
+     * Used by public-read tests to verify that hidden categories are treated
+     * as not found. Each test re-seeds in setUp(), so no explicit restore is
+     * required.
+     *
+     * @param int $topicId Seeded topic ID
+     * @param string $status "Y" for active, "N" for hidden
+     * @return void
+     */
+    public static function setTopicStatus($topicId, $status)
+    {
+        $pdo = self::connect();
+
+        if ($pdo === null) {
+            return;
+        }
+
+        $stmt = $pdo->prepare("UPDATE tbl_topics SET topic_status = ? WHERE ID = ?");
+        $stmt->execute([(string)$status, (int)$topicId]);
+    }
+
+    /**
      * Delete all API-related content rows (idempotent, safe to re-run).
      *
      * tbl_users is preserved so the setup_test_db administrator remains.
@@ -203,6 +226,7 @@ class ApiDataFixture
             'tbl_posts',
             'tbl_topics',
             'tbl_consents',
+            'tbl_api_idempotency',
         ];
 
         foreach ($tables as $table) {

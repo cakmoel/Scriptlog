@@ -118,6 +118,11 @@ for (const target of TARGETS) {
       const response = await page.goto(urlOf(target, '/'));
 
       expect(response?.status()).toBe(200);
+      // Retry-aware redirect assertion: the server answers with a 302 into the
+      // wizard, and the final URL must settle on <base>/install/ before the
+      // base-path contract below is checked. A one-shot pathname read raced the
+      // redirect on slow CI runners and failed first attempts spuriously.
+      await expect(page).toHaveURL(`${target.origin}${target.basePath}/install/`);
       expect(new URL(page.url()).pathname).toBe(`${target.basePath}/install/`);
 
       /* The wizard must post back to itself, not to the document root. */
