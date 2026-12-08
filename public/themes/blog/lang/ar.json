@@ -57,6 +57,7 @@
     "form.email.label": "البريد الإلكتروني (لن يُنشر)",
     "form.email.placeholder": "أدخل البريد الإلكتروني",
     "footer.copyright": "جميع الحقوق محفوظة",
+    "footer.powered_by": "مدعوم بواسطة %software%",
     "footer.navigation.aria_label": "التنقل في التذييل",
     "footer.navigation.home": "الرئيسية",
     "footer.navigation.blog": "المدونة",

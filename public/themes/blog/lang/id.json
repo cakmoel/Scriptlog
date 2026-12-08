@@ -57,6 +57,7 @@
     "form.email.label": "Email (tidak akan dipublikasikan)",
     "form.email.placeholder": "Masukkan email",
     "footer.copyright": "Semua hak dilindungi",
+    "footer.powered_by": "Diberdayakan oleh %software%",
     "footer.navigation.aria_label": "Navigasi Footer",
     "footer.navigation.home": "Beranda",
     "footer.navigation.blog": "Blog",

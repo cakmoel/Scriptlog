@@ -57,6 +57,7 @@
     "form.email.label": "Email (no se publicará)",
     "form.email.placeholder": "Ingresa email",
     "footer.copyright": "Todos los derechos reservados",
+    "footer.powered_by": "Desarrollado por %software%",
     "footer.navigation.aria_label": "Navegación del pie de página",
     "footer.navigation.home": "Inicio",
     "footer.navigation.blog": "Blog",

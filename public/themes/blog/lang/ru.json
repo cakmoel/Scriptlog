@@ -57,6 +57,7 @@
     "form.email.label": "Email (не будет опубликован)",
     "form.email.placeholder": "Введите email",
     "footer.copyright": "Все права защищены",
+    "footer.powered_by": "Работает на %software%",
     "footer.navigation.aria_label": "Навигация в подвале",
     "footer.navigation.home": "Главная",
     "footer.navigation.blog": "Блог",

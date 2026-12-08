@@ -57,6 +57,7 @@
     "form.email.label": "邮箱（不会公开）",
     "form.email.placeholder": "输入邮箱",
     "footer.copyright": "版权所有",
+    "footer.powered_by": "由 %software% 提供技术支持",
     "footer.navigation.aria_label": "页脚导航",
     "footer.navigation.home": "首页",
     "footer.navigation.blog": "博客",
