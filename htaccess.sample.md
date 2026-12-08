@@ -63,8 +63,8 @@
 RewriteEngine On
 #RewriteCond %{HTTP_USER_AGENT} libwww-perl.* 
 #RewriteRule .* – [F,L]
-# The RewriteBase of the system (change if you are using this system in a sub-folder)
-#RewriteBase /
+# RewriteBase is intentionally omitted: relative targets resolve against the
+# directory holding this file, which is correct for root and sub-directory installs.
 # Force HTTPS and remove www (canonical: https://yourdomain.TLD) 
 #RewriteCond %{HTTPS} off [OR]
 #RewriteCond %{HTTP_HOST} ^www\.yourdomain\.TLD$
@@ -72,16 +72,16 @@ RewriteEngine On
 # Ensure all front-end UI-UX files readable
 RewriteCond %{REQUEST_FILENAME} !\.(ico|css|png|jpg|jpeg|webp|gif|js|txt|htm|html|eot|svg|ttf|woff|woff2|webm|ogg|mp4|wav|mp3|pdf)$ [NC]
 RewriteRule ^public/.*$ index.php
-# API routes
-RewriteCond %{REQUEST_URI} ^/api [NC]
+# API routes (the ^api/ pattern is scoped to this directory; a root-absolute
+# %{REQUEST_URI} ^/api condition breaks sub-directory installations)
 RewriteRule ^api/(.*)$ api/index.php [QSA,L]
 RewriteCond %{REQUEST_FILENAME} !-d 
 RewriteCond %{REQUEST_FILENAME} !-f 
 RewriteCond %{REQUEST_FILENAME} !-l 
 # Only route known application prefixes to index.php
-RewriteRule ^(post|page|blog|category|archive|archives|tag|privacy|download|download_file)(/.*)?$ index.php [QSA,L]
+RewriteRule ^(post|page|blog|category|archive|archives|tag|privacy|search|locale|download|download_file)(/.*)?$ index.php [QSA,L]
 RewriteRule ^$ index.php [QSA,L]
-RewriteRule ^[a-z]{2}/(post|page|blog|category|archive|archives|tag|privacy|download|download_file)(/.*)?$ index.php [QSA,L]
+RewriteRule ^[a-z]{2}/(post|page|blog|category|archive|archives|tag|privacy|search|locale|download|download_file)(/.*)?$ index.php [QSA,L]
 RewriteRule ^[a-z]{2}/?$ index.php [QSA,L]
 </IfModule>
 # FINISH ScriptLog
