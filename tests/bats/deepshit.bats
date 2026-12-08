@@ -670,7 +670,7 @@ INI
     [[ "$output" == *"XDEBUG_MODE=profile XDEBUG_TRIGGER=1 php8.5"* ]]
     [[ "$output" == *"xdebug.output_dir=$DS_PROFILE"* ]]
     [[ "$output" == *"cachegrind.out.%s.%u path/to/script.php"* ]]
-    [[ "$output" == *"XDEBUG_MODE=coverage php -d error_reporting=... lib/vendor/bin/phpunit --coverage-text"* ]]
+    [[ "$output" == *"XDEBUG_MODE=coverage php -d error_reporting='E_ALL' lib/vendor/bin/phpunit --coverage-text"* ]]
 }
 
 @test "phase 3 explains why xd-mode.sh cannot be relied on" {
@@ -1189,6 +1189,18 @@ BODY
     [ "${lines[0]}" = "${DS_ETC}/php/8.5/fpm/conf.d/99-xdebug-profiler.ini" ]
     [ "${lines[1]}" = "${DS_ETC}/php/8.4/mods-available/xdebug.ini" ]
     [ "${lines[2]}" = "php8.5-fpm" ]
+}
+
+@test "the default PHP_ETC_DIR resolves to the real /etc/php version trees" {
+    # The path builders append /php/<version>/..., so the default must be the
+    # parent (/etc), not /etc/php. The sandbox exports PHP_ETC_DIR, which hid a
+    # doubled "php/php" segment on the live host; unset it and assert the real
+    # default through a dry run (no sudo, no writes).
+    run bash -c "env -u PHP_ETC_DIR SITE_URL='https://blogware.invalid' \
+        '$DEEPSHIT_SCRIPT' --yes --dry-run --phase 1 < /dev/null"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"/etc/php/8.5/fpm/conf.d/99-xdebug-profiler.ini"* ]]
+    [[ "$output" != *"/etc/php/php/"* ]]
 }
 
 @test "the path builders target the FPM SAPI, never mod_php" {

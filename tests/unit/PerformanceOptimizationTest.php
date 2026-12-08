@@ -22,7 +22,13 @@ class PerformanceOptimizationTest extends TestCase
         // Load required files
         require_once __DIR__ . '/../../lib/common.php';
         require_once __DIR__ . '/../../lib/utility-loader.php';
-        
+
+        // Keep cache-key generation DB-free in the unit suite.
+        if (function_exists('app_settings_cache')) {
+            $settings = &app_settings_cache();
+            $settings = ['cache_generation' => '1'];
+        }
+
         // Read header.php content
         $headerPath = dirname(__FILE__) . '/../../public/themes/blog/header.php';
         if (file_exists($headerPath)) {
@@ -33,6 +39,11 @@ class PerformanceOptimizationTest extends TestCase
     protected function tearDown(): void
     {
         $_SERVER = $this->originalServer;
+
+        if (function_exists('app_settings_cache')) {
+            $settings = &app_settings_cache();
+            $settings = null;
+        }
     }
 
     // ==================== PHASE 1: Page Caching ====================
