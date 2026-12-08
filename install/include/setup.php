@@ -1488,6 +1488,15 @@ function purge_installation()
 
     $length = 16;
 
+    // The wizard writes config.php while the (single-worker) PHP built-in
+    // server process is still running the same install, and then purges within
+    // that same process. install/index.php clears the file-status cache at
+    // bootstrap, but that clearstatcache() happens BEFORE the config file is
+    // written, so the is_readable() below would otherwise be served from the
+    // stale negative cache and silently skip the purge - leaving the wizard
+    // file in place after a "successful" install.
+    clearstatcache();
+
     if (is_readable(__DIR__ . '/../../config.php')) {
         if (function_exists("random_bytes")) {
             $bytes = random_bytes(ceil($length / 2));
