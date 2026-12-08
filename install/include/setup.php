@@ -1494,8 +1494,9 @@ function purge_installation()
     // bootstrap, but that clearstatcache() happens BEFORE the config file is
     // written, so the is_readable() below would otherwise be served from the
     // stale negative cache and silently skip the purge - leaving the wizard
-    // file in place after a "successful" install.
-    clearstatcache();
+    // file in place after a "successful" install. The realpath cache has to be
+    // cleared too, hence the `true` argument.
+    clearstatcache(true);
 
     if (is_readable(__DIR__ . '/../../config.php')) {
         if (function_exists("random_bytes")) {
@@ -1508,13 +1509,26 @@ function purge_installation()
         }
 
         $disabled = APP_PATH . substr(bin2hex($bytes), 0, $length) . '.log';
+        $installerIndex = __DIR__ . '/../index.php';
 
-        if ((is_writable(APP_PATH)) && (rename(__DIR__ . '/../index.php', $disabled))) {
+        if ((is_writable(APP_PATH)) && (rename($installerIndex, $disabled))) {
             $clean_installation = '<?php ';
 
-            file_put_contents(__DIR__ . '/../index.php', $clean_installation, LOCK_EX);
+            file_put_contents($installerIndex, $clean_installation, LOCK_EX);
 
-            chmod(__DIR__ . '/../index.php', 0664);
+            chmod($installerIndex, 0664);
+
+            // The built-in server can keep the pre-purge script in the opcode
+            // cache (its default revalidate_freq is two seconds), so a request
+            // that lands immediately after the installer finishes would still
+            // execute the old wizard and render the "System Already Installed"
+            // lock page instead of the empty purged file. Invalidate both the
+            // stat cache and the opcode cache for the rewritten entry point.
+            clearstatcache(true, $installerIndex);
+
+            if (function_exists('opcache_invalidate')) {
+                @opcache_invalidate($installerIndex, true);
+            }
 
             unset($_SESSION['token']);
 
