@@ -42,8 +42,27 @@ class PostApplicationServiceTest extends TestCase
             define('SCRIPTLOG', 'test');
         }
 
+        // date_for_database() resolves the configured timezone through
+        // app_info(). The unit suite has no database, so seed the memo to keep
+        // this test focused on the service orchestration.
+        $settings = &app_settings_cache();
+        $settings = array(
+            'site_name' => 'Scriptlog Test',
+            'app_url' => 'https://example.test',
+            'timezone_setting' => '{"timezone_identifier":"UTC"}',
+        );
+        reset_app_info_cache();
+
         $this->postService = $this->createMock(PostService::class);
         $this->service = new PostApplicationService($this->postService);
+    }
+
+    protected function tearDown(): void
+    {
+        reset_app_info_cache();
+
+        $settings = &app_settings_cache();
+        $settings = null;
     }
 
     /**

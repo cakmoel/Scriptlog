@@ -18,6 +18,25 @@ class EscapingAndAppInfoCacheTest extends TestCase
 {
     protected function setUp(): void
     {
+        // The unit suite runs without a database. Seed the settings memo with a
+        // deterministic map so app_info() never reaches medoo_init()/PDO.
+        $settings = &app_settings_cache();
+        $settings = array(
+            'site_name' => 'Scriptlog Test',
+            'site_tagline' => 'Test tagline',
+            'site_description' => 'Test description',
+            'site_keywords' => 'test',
+            'site_email' => 'test@example.com',
+            'app_key' => 'test-key',
+            'app_url' => 'https://example.test',
+            'post_per_page' => '10',
+            'post_per_rss' => '10',
+            'post_per_archive' => '10',
+            'comment_per_post' => '10',
+            'permalink_setting' => 'yes',
+            'timezone_setting' => '{"timezone_identifier":"UTC"}',
+        );
+
         reset_app_info_cache();
 
         // Start each test from a clean escaper cache.
@@ -28,6 +47,9 @@ class EscapingAndAppInfoCacheTest extends TestCase
     protected function tearDown(): void
     {
         reset_app_info_cache();
+
+        $settings = &app_settings_cache();
+        $settings = null;
 
         $escapers = &escape_html_escaper_cache();
         $escapers = array();

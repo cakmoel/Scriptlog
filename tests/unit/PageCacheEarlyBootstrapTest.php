@@ -318,6 +318,13 @@ class PageCacheEarlyBootstrapTest extends TestCase
             $this->markTestSkipped('exec() is required for the subprocess test');
         }
 
+        // The early path deliberately refuses to start without config.php
+        // (APP_KEY, app URL). CI's database-free unit job does not materialize
+        // one, so skip rather than assert the fallback path.
+        if (!is_file($this->appRoot . '/config.php')) {
+            $this->markTestSkipped('config.php is required for the early-cache subprocess');
+        }
+
         $uri = '/?p=early-cache-test-' . bin2hex(random_bytes(6));
         $key = md5('http' . 'localhost' . $uri . '|g=7');
         $this->cacheFile = APP_CACHE_DIR . $key . '.html';
