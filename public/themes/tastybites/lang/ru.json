@@ -68,7 +68,7 @@
     "comments.load_more": "Загрузить ещё комментарии",
     "pagination.navigation": "Постраничная навигация",
     "post.permalink": "Постоянная ссылка на %s",
-    "footer.powered_by": "Работает на %software%",
+    "footer.powered_by": "Работает на",
     "single.comment.leave_reply": "Оставить комментарий",
     "single.comment.label": "Напишите комментарий",
     "single.comment.placeholder": "Введите комментарий",

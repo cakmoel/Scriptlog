@@ -68,7 +68,7 @@
     "comments.load_more": "تحميل المزيد من التعليقات",
     "pagination.navigation": "التنقل بين الصفحات",
     "post.permalink": "رابط دائم إلى %s",
-    "footer.powered_by": "مدعوم بواسطة %software%",
+    "footer.powered_by": "مدعوم بواسطة",
     "single.comment.leave_reply": "اترك تعليقاً",
     "single.comment.label": "اكتب تعليقك",
     "single.comment.placeholder": "أدخل تعليقك",

@@ -68,7 +68,7 @@
     "comments.load_more": "Charger plus de commentaires",
     "pagination.navigation": "Pagination",
     "post.permalink": "Lien permanent vers %s",
-    "footer.powered_by": "Propulsé par %software%",
+    "footer.powered_by": "Propulsé par",
     "single.comment.leave_reply": "Laisser un commentaire",
     "single.comment.label": "Tapez votre commentaire",
     "single.comment.placeholder": "Entrez votre commentaire",

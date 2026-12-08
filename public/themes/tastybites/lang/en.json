@@ -68,7 +68,7 @@
     "comments.load_more": "Load more comments",
     "pagination.navigation": "Pagination",
     "post.permalink": "Permalink to %s",
-    "footer.powered_by": "Powered by %software%",
+    "footer.powered_by": "Powered by",
     "single.comment.leave_reply": "Leave a comment",
     "single.comment.label": "Type your comment",
     "single.comment.placeholder": "Enter your comment",

@@ -12,19 +12,6 @@ defined('SCRIPTLOG') || die('Direct access not permitted');
         if (isset($footerMenus['items']) && !empty($footerMenus['items'])) {
             $footerMenuItems = array_values($footerMenus['items']);
         }
-
-        $permalinkEnabled = function_exists('is_permalink_enabled') && is_permalink_enabled() === 'yes';
-
-        // Site identity always comes from settings; fallbacks apply only when unset.
-        // Explicit trim() characters keep the pre-8.6 behaviour (PHP 8.6 also strips \f).
-        $siteName = function_exists('app_sitename') ? trim((string)app_sitename(), " \n\r\t\v\x00") : "";
-        if ($siteName === "") {
-            $siteName = "TastyBites";
-        }
-        $tagline = function_exists('app_tagline') ? trim((string)app_tagline(), " \n\r\t\v\x00") : "";
-        if ($tagline === "") {
-            $tagline = "Sharing delicious recipes and food stories";
-        }
         ?>
 
         <?php if (!empty($footerMenuItems)) : ?>
@@ -44,7 +31,7 @@ defined('SCRIPTLOG') || die('Direct access not permitted');
                         }
                         ?>
                     <li class="list-inline-item">
-                        <a href="<?= theme_escape_html(function_exists('convert_menu_link') ? convert_menu_link((string)($item['menu_link'] ?? '#'), $permalinkEnabled) : (string)($item['menu_link'] ?? '#')); ?>" class="footer-nav-link"><?= theme_escape_title($item['menu_label'] ?? ''); ?></a>
+                        <a href="<?= theme_escape_html($item['menu_link'] ?? '#'); ?>" class="footer-nav-link"><?= theme_escape_title($item['menu_label'] ?? ''); ?></a>
                     </li>
                     <?php endforeach; ?>
                 </ul>
@@ -55,8 +42,14 @@ defined('SCRIPTLOG') || die('Direct access not permitted');
 
         <div class="row">
             <div class="col-lg-4 mb-4">
-                <h5><?= theme_escape_title($siteName); ?></h5>
-                <p><?= theme_escape_title($tagline); ?></p>
+                <h5><?php
+                $siteName = function_exists('app_sitename') ? app_sitename() : '';
+                echo !empty($siteName) && $siteName !== 'Scriptlog 1.0' ? theme_escape_title($siteName) : 'TastyBites';
+                ?></h5>
+                <p><?php
+                $tagline = function_exists('app_tagline') ? app_tagline() : '';
+                echo !empty($tagline) && $tagline !== 'Just another personal weblog' ? theme_escape_title($tagline) : 'Sharing delicious recipes and food stories';
+                ?></p>
                 <div class="social-links">
                     <a href="#" aria-label="Facebook"><i class="fa fa-facebook" aria-hidden="true"></i></a>
                     <a href="#" aria-label="Twitter"><i class="fa fa-twitter" aria-hidden="true"></i></a>
@@ -86,7 +79,10 @@ defined('SCRIPTLOG') || die('Direct access not permitted');
             </div>
         </div>
         <div class="copyright">
-            &copy; <?= date('Y'); ?> <?= theme_escape_title($siteName); ?>. <?= theme_escape_html(t('footer.copyright')); ?>. <?= theme_escape_html(t('footer.powered_by', array('software' => 'Scriptlog'))); ?>
+            &copy; <?= date('Y'); ?> <?php
+            $siteName = function_exists('app_sitename') ? app_sitename() : '';
+            echo !empty($siteName) && $siteName !== 'Scriptlog 1.0' ? theme_escape_title($siteName) : 'TastyBites';
+            ?>. <?= theme_escape_html(t('footer.powered_by')); ?>.
         </div>
     </div>
 </footer>

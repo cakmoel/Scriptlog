@@ -68,7 +68,7 @@
     "comments.load_more": "加载更多评论",
     "pagination.navigation": "分页导航",
     "post.permalink": "%s 的永久链接",
-    "footer.powered_by": "由 %software% 提供技术支持",
+    "footer.powered_by": "技术支持",
     "single.comment.leave_reply": "发表评论",
     "single.comment.label": "输入您的评论",
     "single.comment.placeholder": "输入评论内容",
