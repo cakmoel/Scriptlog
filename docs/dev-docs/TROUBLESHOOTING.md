@@ -644,6 +644,31 @@ php tmp/minify.php blog                               # scoped rebuild + hash sy
 
 **Files**: `public/themes/valdur/assets/js/htmx-enhanced.js`
 
+### 62. Comment Section Shows "Failed to Load Comments. Please Try Again Later."
+
+**Problem**: On single-post pages, the lazy comment feed rendered "Failed to load comments. Please try again later." whenever the AJAX request to `GET /fetch-comments.php` failed - network fault, HTTP error status, or JSON parse failure of a non-JSON error body.
+
+**Root Cause**: The theme comment loaders (`public/themes/blog/assets/js/load-comment.js` and `public/themes/tastybites/assets/js/load-comment.js`) issued the feed request via `$.ajax({ dataType: "json" })`, so jQuery routes any failure into the `error` callback. The handler appended the error text to the `#comments` container and hid the `#load-more` button, leaving a full page reload as the only recovery - a dead end for the visitor. On the server side, `fetch-comments.php` invoked the feed read without a `try`/`catch`, so an uncaught exception produced a fatal-error HTML body that also failed the JSON parse and landed in the same `error` callback - compounding the failure UX.
+
+**Solution**:
+
+- `fetch-comments.php`: wrap the feed read in `try`/`catch`, coerce the result to an array, and always emit a JSON array (`Content-Type: application/json`). Posts with `post_id <= 0` or missing keep returning `[]`.
+- `public/themes/<theme>/assets/js/load-comment.js` (+ regenerated `.min.js` via `php tmp/minify.php <theme>`, which also refreshes the sha384 SRI and `?v=` cache-busters in the theme footer):
+  - clear the `#comments` container before appending new content (prevents error/comment stacking on retry),
+  - on error keep the Load More affordance enabled ("Load More Comments") so the visitor can retry, instead of hiding it into a dead end.
+
+**Verification**:
+
+```bash
+curl -s -i "https://<host>/fetch-comments.php?post_id={id}&offset=0"
+npx playwright test e2e/tastybites/tb-single.spec.ts
+npx playwright test e2e/security-html-injection.spec.ts
+```
+
+**Files**: `fetch-comments.php`, `public/themes/blog/assets/js/load-comment.js`, `public/themes/blog/assets/js/load-comment.min.js`, `public/themes/blog/footer.php`, `public/themes/tastybites/assets/js/load-comment.js`, `public/themes/tastybites/assets/js/load-comment.min.js`, `public/themes/tastybites/footer.php`, `tmp/minify.php`, `plan/COMMENT_SECTION_FAILURE_FIX_PLAN.md`
+
+**Related**: `specs/comments-reply-system.md` §8.3 (Feed) and §15 (Recovery Behaviour). The same generic-error-through-JSON-parse pattern as [Issue 55](#55-sidebar-search-autocomplete-fails-on-nginxddev---apiv1-returns-the-theme-404) (sidebar search autocomplete).
+
 ---
 
 ## Admin Panel UI Issues
@@ -792,6 +817,36 @@ $xml .= '<rss version="2.0">' . "\n";
 
 **Files**: `lib/utility/export-wordpress.php`, `lib/utility/export-blogspot.php`
 
+### 61. Frontend Redirect Loop / 503 When Config Points to a Missing or Mismatched Database
+
+**Problem**: The public site (`/` or `/index.php`) returns a `301 Moved Permanently` redirect loop to `/index.php`, or fails during bootstrap, even though `config.php` exists.
+
+**Root Cause**: `config.php`/`.env` pointed at a database/prefix that did not contain an initialized Scriptlog schema (for example the configured database existed but had no `{$prefix}tbl_settings` / `{$prefix}tbl_themes` tables, or the prefix did not match the real tables). Bootstrap logged DB "table doesn't exist" errors, `Bootstrap::createDispatcher()` could not build a dispatcher and returned `null`, then `index.php` called `$app->dispatcher->dispatch()` on `null`. In the web error path this surfaced as the redirect loop handled by `LogError`/`MessageLog::messageException()` (`direct_page('index.php', 301)`).
+
+**Solution**: `index.php` now guards a missing dispatcher before dispatch. Instead of fatalling/looping, it returns `503 Service Unavailable` with a self-contained, accessible HTML page (`scriptlog_dispatcher_unavailable_html()` / `scriptlog_render_dispatcher_unavailable()`) that explains the likely config/DB/prefix/schema mismatch and gives actionable admin steps. The page is intentionally DB/theme-independent and does not leak credentials, DSNs, hostnames, or file paths. Normal requests are unaffected (a single null check on the healthy path).
+
+**Recovery**:
+1. Confirm `config.php` and `.env` point to the same intended DB (`DB_NAME`/host/port/user/pass), table prefix (`DB_PREFIX`), `APP_URL`, and defuse key path.
+2. Confirm the configured database contains the Scriptlog tables for that prefix (at minimum `{$prefix}tbl_settings`, `{$prefix}tbl_themes`, `{$prefix}tbl_users`).
+3. If the DB is empty/new, restore the intended dump or install the schema (`install/include/dbtable.php`) and seed/default settings (`install/include/setup.php`). If config is stale, point it at the correct existing DB/prefix instead.
+4. Reload the site; the 503 should clear once the dispatcher can initialize.
+
+**Prevention**:
+- Treat `config.php` and `.env` as a pair when moving/restoring environments; restore the matching DB dump at the same time.
+- Before cutover, verify `SHOW TABLES LIKE '<prefix>%'` is non-empty for the configured DB/prefix.
+- Keep the 503 guard as the runtime safety net; consider a CLI/bootstrap preflight that validates DB connectivity and required prefixed tables and reports the DB name/prefix/missing table explicitly.
+
+**Verification**:
+
+```bash
+php -l index.php
+php -d error_reporting='E_ALL' lib/vendor/bin/phpunit --bootstrap tests/bootstrap.php tests/unit/DispatcherUnavailableTest.php
+npm run test:e2e:dispatcher-misconfig   # isolated Playwright suite, own port/DB
+curl -sk -i https://<host>/   # misconfigured DB/prefix => HTTP/1.1 503 + actionable HTML (not a 301 loop)
+```
+
+**Files**: `index.php`, `lib/utility/dispatcher-unavailable.php`, `lib/utility-loader.php`, `tests/unit/DispatcherUnavailableTest.php`, `playwright.dispatcher-misconfig.config.ts`, `e2e/dispatcher-misconfig/`
+
 ---
 
 ## Testing/CI Issues
@@ -899,3 +954,4 @@ Do not drop `blogware_e2e` (used by the main suite). Override DB credentials/bin
 8. [ ] For theme issues: verify no duplicate header/footer calls, check browser console for JS errors
 9. [ ] After a CLI/e2e run: restore `public/files/cache/translations/` and re-own `public/cache/rate_limit/` + `public/log/` to `www-data` (issues 52 and 54)
 10. [ ] If admin e2e specs fail at `adminLogin()` with "Invalid username, email, or password", reseed the e2e admin hash (issue 56)
+11. [ ] If a post page shows "Failed to load comments. Please try again later.", confirm `GET /fetch-comments.php?post_id=<id>&offset=0` returns `200` JSON (not an HTML/PHP error body), and that the active theme's `load-comment.min.js` + footer SRI/`?v=` are in sync (`php tmp/minify.php <theme>`); see [issue 62](#62-comment-section-shows-failed-to-load-comments-please-try-again-later)
