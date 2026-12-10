@@ -34,15 +34,15 @@ This project uses two complementary testing approaches:
 
 | Metric | Value |
 |--------|-------|
-| **Total Tests** | 2,664 |
-| **Test Files** | 203 |
-| **Assertions** | 8,890 |
-| **Skipped / Risky** | 32 skipped, 59 risky, 0 failures |
+| **Total Tests** | 2,828 |
+| **Test Files** | 207 |
+| **Assertions** | 6,555 |
+| **Failures / Skipped / Risky** | 15 failures (14 smoke tests need a live server, 1 duplicate root license file), 22 skipped, 59 risky, 0 errors |
 | **PHPUnit Version** | 9.6.38 |
-| **Target Coverage** | 40% |
-| **Current Coverage** | 29.40% lines (7,963/27,085); 8.97% classes, 31.56% methods |
+| **Target Coverage** | 40% reached; 90% plan in progress |
+| **Current Coverage** | **44.04% lines overall** (12,369/28,083), **45.60% first-party** (11,980/26,271), 44.06% methods (957/2,172) |
 
-> These totals are a snapshot from the **last recorded run (November 2026)** - rerun the suite to refresh them.
+> Measured 2026-12-10 with subprocess and bootstrap coverage merged (see the coverage pipeline below). The parent-only measurement, which cannot see subprocess tests, was 35.62% (10,153/28,507). Rerun the suite to refresh these totals.
 
 ### Test Categories
 
@@ -58,22 +58,38 @@ This project uses two complementary testing approaches:
 ## 3. Test Coverage Plan
 
 The phases below were the plan used to grow the suite, and all of them are
-complete. Line coverage is 29.40%, so the 40% target is still open; the
-remaining work is tracked in `plan/COVERAGE_40_PERCENT_PLAN.md`.
+complete. The 40% line goal is met under the corrected measurement
+(44.04% overall on 2026-12-10). The follow-up 90% plan is in progress:
+`plan/COVERAGE_90_PERCENT_PLAN.md` (Stage 0 complete, re-baselined at 45.60%
+first-party). The original 40% plan remains at
+`plan/COVERAGE_40_PERCENT_PLAN.md`.
 
 ### Current State
 
 | Category | Files |
 |----------|-------|
 | Core classes (`lib/core`, excl. HTMLPurifier) | 104 |
-| DAO classes | 19 |
-| Service classes | 24 |
+| DAO classes | 20 |
+| Service classes | 26 |
 | Controller classes (incl. 12 API) | 32 |
 | Handler classes (incl. admin commands) | 48 |
 | Model classes | 9 |
 | Validator classes | 5 |
 | DTO classes (incl. `dto/api/`) | 5 |
-| Utility function files | 230 |
+| Utility function files | 231 |
+
+### Coverage Measurement Pipeline (December 2026)
+
+The parent PHPUnit process cannot see code executed in subprocesses (API controller tests run in child processes) or in bootstrap files loaded before coverage starts. The measured pipeline merges both:
+
+| Component | Path | Purpose |
+|-----------|------|---------|
+| Child coverage in API runner | `tests/api/runner.php` | Records raw Xdebug lines when `SCRIPTLOG_CHILD_COVERAGE_DIR` is set |
+| Bootstrap request runner | `tests/coverage/request-runner.php` | Executes one real `index.php` request so bootstrap files are measured |
+| Merge tool | `bin/coverage-merge.php` | Appends child data to the parent `--coverage-php` report and writes Clover |
+| Budget gate | `bin/coverage-budget.php` | Fails when first-party lines are below the threshold |
+
+Measured on 2026-12-10: **44.04% overall** and **45.60% first-party**, against the parent-only 35.62%. Child data is collected with `XDEBUG_CC_UNUSED | XDEBUG_CC_DEAD_CODE` so unexecuted lines stay in the denominator. Replication commands are in section 5 and in `plan/COVERAGE_BASELINE_2026-12-10.md`.
 
 ### Test-Scenario Plan to Reach 40%
 
@@ -160,15 +176,29 @@ Fill gaps in utility function testing.
 | Phase 3: Core Classes | MEDIUM | ✅ Complete | 65 | 1,138 |
 | Phase 4: Controllers | MEDIUM | ✅ Complete | 34 | 1,172 |
 | Phase 5: Utilities | LOW | ✅ Complete | 68 | 1,240 |
-| Password Protected Posts | HIGH | ✅ Complete | 59 | separate batch |
+| Password Protected Posts | HIGH | ✅ Complete | 42 | separate batch |
 
 **New tests added in phases 1-5**: 407
 **Cumulative total after phases 1-5**: 1,240
-**Total Suite**: 2,664 tests across 203 files, 8,890 assertions
+**Total Suite at plan time**: 2,664 tests across 203 files, 8,890 assertions
+**Total Suite now (2026-12-10)**: 2,828 tests across 207 files, 6,555 assertions
 
-> The table records the original coverage plan and its completion status. The password-protected batch (59 tests) was recorded separately, so its row does not continue the cumulative column. For the current state, use the measured totals: last recorded run (November 2026) was 2,664 tests across 203 files with 8,890 assertions (32 skipped, 59 risky, 0 failures). These totals are a snapshot - rerun the suite to refresh them.
+> The table records the original coverage plan and its completion status. The password-protected batch (42 tests) was recorded separately, so its row does not continue the cumulative column. The current totals come from the measured run described in section 2; these numbers move with every commit, so rerun the suite to refresh them.
 
 ### Recently Added Tests
+
+#### Coverage Sprint (December 2026)
+31 new test files added while executing the coverage plans (all pass in isolation):
+
+| Area | Files |
+|------|-------|
+| Services | `tests/service/{ReplyService,LanguageService,TranslationService,ExportService,MigrationService}Test.php`, `tests/unit/CacheVersionServiceTest.php` |
+| Core | `tests/unit/{DateGenerator,ResponsiveCaptcha,Html,SitemapService,SyntaxHighlight,DbMySQLi,AuthenticationAccess}Test.php` |
+| Controllers | `tests/unit/{Reply,Menu,Theme,Configuration,Page,Plugin,Media,User,Locale,Export,Import,Language,Translation,Post}ControllerTest.php` |
+| Handlers | `tests/unit/handlers/FrontHandlersTest.php` |
+| Models | `tests/unit/DownloadModelTest.php` |
+| DAO | `tests/unit/ApiIdempotencyDaoTest.php` |
+| Coverage gate | `tests/unit/CoverageBudgetTest.php` |
 
 #### Medoo and Membership Utilities Tests (April 2026)
 - ✓ `tests/unit/MedooinFunctionsTest.php` (26 tests)
@@ -188,8 +218,10 @@ Fill gaps in utility function testing.
 - ✓ `tests/integration/MembershipIntegrationTest.php` (8 tests)
   - Integration tests for membership settings and role configuration
 
-#### API Entry Point Tests (November 2026)
-- ✓ `tests/api/unit/ApiEntryPointTest.php` (44 tests)
+#### API Entry Point Tests (November 2026, no longer present)
+- The former `tests/api/unit/ApiEntryPointTest.php` (44 tests) is not in the
+  current tree. Current API coverage lives in `tests/api/unit/` and
+  `tests/smoke/`.
   - Route-table wiring for every GET, write and search sub-route in `api/index.php`
   - QUERY routes verified through the OPTIONS `Allow` header (PHP's built-in
     server rejects unknown methods with 501 before the entry point runs)
@@ -201,8 +233,11 @@ Fill gaps in utility function testing.
   - Pins `api/index.php` to `require` (no `require_once`) for hard dependencies,
     with the OpenAPI helper behind a `function_exists()` guard
 
-#### OpenAPI Route Coverage Tests (November 2026)
-- ✓ `tests/unit/OpenApiSpecRouteCoverageTest.php` (6 tests, 130 assertions)
+#### OpenAPI Route Coverage Tests (November 2026, no longer present)
+- The former `tests/unit/OpenApiSpecRouteCoverageTest.php` (6 tests, 130
+  assertions) is not in the current tree; OpenAPI verification continues in
+  `tests/unit/OpenApiSpecVerificationTest.php` and
+  `tests/unit/GenerateOpenApiSpecTest.php`.
   - Contract test between the route table in `api/index.php` and `openapi.json`
     (the file `GET /api/v1/openapi.json` serves verbatim)
   - Both directions: every registered path is documented, every documented
@@ -242,9 +277,9 @@ All planned test files are in place.
 
 #### Password-Protected Posts Tests (April 2026)
 
-**Total: 59 tests across 3 files**
+**Total: 42 tests across 3 files**
 
-- ✓ `tests/unit/ProtectedPostTest.php` (12 tests)
+- ✓ `tests/unit/ProtectedPostTest.php` (11 tests)
   - Tests for `protect_post()`, `encrypt_post()`, `decrypt_post()`
   - Tests for `checking_post_password()`, `grab_post_protected()`
   - Visibility validation tests (public, private, protected)
@@ -257,7 +292,7 @@ All planned test files are in place.
   - Session-based unlock storage tests
   - Tests for: `is_unlock_rate_limited()`, `track_failed_unlock_attempt()`, `clear_failed_unlock_attempts()`, `get_failed_unlock_attempts()`, `check_post_password_strength()`
 
-- ✓ `tests/unit/PostControllerProtectedPostTest.php` (27 tests)
+- ✓ `tests/unit/PostControllerProtectedPostTest.php` (11 tests)
   - Visibility validation tests (public, private, protected)
   - Password validation for protected posts
   - Content encryption/decryption flow
@@ -292,7 +327,7 @@ Core tests live in `tests/core/` and `tests/unit/`. The dedicated `SessionMaker`
 
 The original `tests/controller/*` files were consolidated into `tests/unit/` and `tests/api/unit/`. Current controller test files:
 
-- ✓ `tests/unit/PostControllerProtectedPostTest.php` (27 tests)
+- ✓ `tests/unit/PostControllerProtectedPostTest.php` (11 tests)
 - ✓ `tests/unit/PostControllerValidationTest.php`
 - ✓ `tests/unit/SearchControllerTest.php`
 - ✓ `tests/unit/ApiControllerTest.php`
@@ -330,12 +365,12 @@ The original `tests/controller/*` files were consolidated into `tests/unit/` and
 - ✓ `tests/unit/OpenApiSpecVerificationTest.php`
 - ✓ `tests/unit/PageCacheTest.php`
 - ✓ `tests/unit/PerformanceOptimizationTest.php`
-- ✓ `tests/unit/PostControllerProtectedPostTest.php` (27 tests)
+- ✓ `tests/unit/PostControllerProtectedPostTest.php` (11 tests)
 - ✓ `tests/unit/PostControllerValidationTest.php`
 - ✓ `tests/unit/PostDaoSecurityTest.php`
 - ✓ `tests/unit/PostDaoUpdateFixTest.php`
 - ✓ `tests/unit/ProtectedPostRateLimitTest.php` (20 tests)
-- ✓ `tests/unit/ProtectedPostTest.php` (12 tests)
+- ✓ `tests/unit/ProtectedPostTest.php` (11 tests)
 - ✓ `tests/unit/RateLimiterTest.php`
 - ✓ `tests/unit/ScriptlogCryptonizeTest.php`
 - ✓ `tests/unit/SidebarNavigationTest.php`
@@ -410,6 +445,19 @@ composer test
 # Run with coverage (requires Xdebug with coverage mode enabled)
 php -d xdebug.mode=coverage lib/vendor/bin/phpunit --coverage-html coverage
 
+# Measured coverage: merge subprocess and bootstrap coverage (plan/COVERAGE_90_PERCENT_PLAN.md)
+rm -rf build/coverage && mkdir -p build/coverage/children
+XDEBUG_MODE=coverage SCRIPTLOG_CHILD_COVERAGE_DIR="$PWD/build/coverage/children" \
+  php -d error_reporting='E_ALL' lib/vendor/bin/phpunit --configuration phpunit.xml \
+  --coverage-php build/coverage/parent.cov
+XDEBUG_MODE=coverage SCRIPTLOG_CHILD_COVERAGE_DIR="$PWD/build/coverage/children" \
+  php tests/coverage/request-runner.php /
+php bin/coverage-merge.php build/coverage/parent.cov build/coverage/children build/coverage/clover.xml
+php bin/coverage-budget.php build/coverage/clover.xml
+
+# Budget gate only (after a Clover report exists)
+php bin/coverage-budget.php build/coverage/clover.xml --threshold=90
+
 # Run specific test file
 lib/vendor/bin/phpunit tests/EmailValidationTest.php
 
@@ -456,20 +504,20 @@ lib/vendor/bin/phpstan analyse --memory-limit=1G
 ### Smoke Tests (live server required)
 
 `tests/smoke/` makes real HTTP requests against a running instance. It targets
-`TEST_BASE_URL`, defaulting to `http://blogware.site`:
+`TEST_BASE_URL`, defaulting to `http://blogware.site` (`phpunit.xml` sets
+`http://127.0.0.1:8099`):
 
 ```bash
-# Point at your local dev server
-TEST_BASE_URL=http://localhost:8080 php -d error_reporting='E_ALL' lib/vendor/bin/phpunit tests/smoke
-
-# No server? The suite skips itself (14 tests are marked skipped) instead of
-# failing, so a full run stays green on a machine with no web server.
+# Start the app first, then point the smoke suite at it
+php -S 127.0.0.1:8099 &
+TEST_BASE_URL=http://127.0.0.1:8099 php -d error_reporting='E_ALL' lib/vendor/bin/phpunit tests/smoke
 ```
 
-`RoutingTest::setUpBeforeClass()` probes the base URL with `get_headers()`; when
-nothing answers, every test in the class is skipped with an explanatory message.
-Header capture deliberately avoids both `http_get_last_response_headers()`
-(PHP 8.4+) and the `$http_response_header` local (deprecated in PHP 8.5).
+Without a server the tests **fail** with HTTP status 0; they do not skip. With
+the built-in server running from the project root, 13 of 14 passed on
+2026-12-10; `testExistingPostReturns200` additionally needs at least one
+published post in the database. Smoke requests run in the server process, so
+they add no `lib/` line coverage.
 
 ### Shell (BATS) Tests
 
@@ -641,6 +689,9 @@ jobs:
       - name: Run PHPStan
         run: composer phpstan
 ```
+
+> The coverage budget gate (`bin/coverage-budget.php`) is not wired into CI
+> yet; it is part of the 90% plan's Definition of Done.
 
 End-to-end tests run separately via Playwright (`.github/workflows/playwright.yml`):
 
