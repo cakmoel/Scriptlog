@@ -476,7 +476,9 @@ class DbMySQLi
      */
     private function getConfiguration()
     {
-        return (class_exists('AppConfig')) ? AppConfig::readConfiguration(invoke_config()) : [];
+        $config = class_exists('AppConfig') ? AppConfig::readConfiguration(invoke_config()) : [];
+
+        return is_array($config) ? $config : [];
     }
 
     /**
