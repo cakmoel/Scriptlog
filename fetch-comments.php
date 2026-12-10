@@ -11,5 +11,13 @@ if ($post_id <= 0) {
     exit;
 }
 
-$comments = fetch_comments($post_id, $offset);
-echo json_encode($comments, JSON_PRETTY_PRINT);
+try {
+    $comments = fetch_comments($post_id, $offset);
+} catch (Throwable $e) {
+    // Never leak a non-JSON response (fatal error body) to the comment feed
+    // consumer; an empty batch keeps the lazy UI in its idle state.
+    error_log('Error fetching comments: ' . $e->getMessage());
+    $comments = [];
+}
+
+echo json_encode(is_array($comments) ? $comments : [], JSON_PRETTY_PRINT);
