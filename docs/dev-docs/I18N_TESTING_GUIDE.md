@@ -64,7 +64,7 @@ The i18n-focused unit tests total **181 tests** (3 skipped). The language-switch
 
 ### Prerequisites
 
-1. PHP 7.4+ with PHPUnit 9.5+ (current binary: `lib/vendor/bin/phpunit`, PHPUnit 9.6.38)
+1. PHP 7.4+ with PHPUnit 9.5+ (current binary: `lib/vendor/bin/phpunit`, PHPUnit 9.6.39)
 2. MySQL/MariaDB for integration tests that use a database
 3. Composer dependencies installed
 

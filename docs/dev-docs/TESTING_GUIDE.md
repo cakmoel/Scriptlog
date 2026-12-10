@@ -34,11 +34,11 @@ This project uses two complementary testing approaches:
 
 | Metric | Value |
 |--------|-------|
-| **Total Tests** | 2,828 |
-| **Test Files** | 207 |
-| **Assertions** | 6,555 |
-| **Failures / Skipped / Risky** | 15 failures (14 smoke tests need a live server, 1 duplicate root license file), 22 skipped, 59 risky, 0 errors |
-| **PHPUnit Version** | 9.6.38 |
+| **Total Tests** | 3,288 (3,076 default suite + 212 API suite) |
+| **Test Files** | 258 |
+| **Assertions** | 16,096 (14,478 default suite + 1,618 API suite) |
+| **Failures / Skipped / Risky** | 0 failures, 0 errors, 37 skipped (environment-gated checks), 59 risky |
+| **PHPUnit Version** | 9.6.39 |
 | **Target Coverage** | 40% reached; 90% plan in progress |
 | **Current Coverage** | **44.04% lines overall** (12,369/28,083), **45.60% first-party** (11,980/26,271), 44.06% methods (957/2,172) |
 

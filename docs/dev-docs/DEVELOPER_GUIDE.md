@@ -4121,12 +4121,12 @@ This project uses two complementary testing approaches:
 
 | Metric | Value |
 |--------|-------|
-| **Test Files** | 176 (`find tests -name "*Test.php"`) |
-| **PHPUnit Version** | 9.6.38 |
+| **Test Files** | 258 (`find tests -name "*Test.php"`) |
+| **PHPUnit Version** | 9.6.39 |
 | **Target Coverage** | 40% |
 | **Current Coverage** | Run `composer test:coverage` (requires Xdebug) for the current figure |
 
-Exact test, assertion, and pass counts change with every commit, so run the suite rather than trusting a stored number. A full run on 9 December 2026 (PHP 8.5.13) executed 2,500 tests with 5,572 assertions and reported 33 errors, 16 failures, 20 skipped, and 59 risky tests. The errors came from integration and service test doubles that had not been updated for changed constructors (`MigrationService`, `PageService`, `PostController`). The failures were 14 smoke tests that expect the application to be running at `http://127.0.0.1:8099`, a download-settings expiry expectation (`DownloadSettingsIntegrationTest`), and a license-file check that finds both `LICENSE.md` and `license.txt` at the repository root. Rerun the suite after changes to confirm the current state.
+Exact test, assertion, and pass counts change with every commit, so run the suite rather than trusting a stored number. A full run of the default suite on 10 December 2026 (PHP 8.5.13) executed 3,076 tests with 14,478 assertions and reported 0 errors, 0 failures, 37 skipped, and 59 risky tests. The separate API suite added 212 tests and 1,618 assertions with no failures. Skips are environment-gated checks (for example smoke tests that require a live server at `TEST_BASE_URL`). Rerun the suite after changes to confirm the current state.
 
 ### Test Coverage Plan
 
