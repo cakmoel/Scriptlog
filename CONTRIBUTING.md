@@ -88,8 +88,12 @@ When contributing new features:
 Run tests before submitting:
 
 ```bash
-vendor/bin/phpunit
+php lib/vendor/bin/phpunit --configuration phpunit.xml
 ```
+
+The PHPUnit bootstrap automatically uses the disposable `blogware_test`
+database (see `tests/test-environment.php`), so tests never touch the live
+site database. Seed it once with `php tests/setup_test_db.php` if needed.
 
 ## Documentation
 

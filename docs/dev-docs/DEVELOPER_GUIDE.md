@@ -4126,7 +4126,7 @@ This project uses two complementary testing approaches:
 | **Target Coverage** | 40% |
 | **Current Coverage** | Run `composer test:coverage` (requires Xdebug) for the current figure |
 
-Exact test, assertion, and pass counts change with every commit, so run the suite rather than trusting a stored number. A full run of the default suite on 10 December 2026 (PHP 8.5.13) executed 3,076 tests with 14,478 assertions and reported 0 errors, 0 failures, 37 skipped, and 59 risky tests. The separate API suite added 212 tests and 1,618 assertions with no failures. Skips are environment-gated checks (for example smoke tests that require a live server at `TEST_BASE_URL`). Rerun the suite after changes to confirm the current state.
+Exact test, assertion, and pass counts change with every commit, so run the suite rather than trusting a stored number. A full run of the default suite on 10 December 2026 (PHP 8.5.13) executed 3,076 tests with 14,478 assertions and reported 0 errors, 0 failures, 37 skipped, and 59 risky tests. The separate API suite added 212 tests and 1,620 assertions with no failures. Skips are environment-gated checks (for example smoke tests that require a live server at `TEST_BASE_URL`). Rerun the suite after changes to confirm the current state.
 
 ### Test Coverage Plan
 
@@ -4289,6 +4289,13 @@ Both `composer phpstan` and `composer psalm` must report zero errors before comm
 
 Tests use a separate database (`blogware_test`) to avoid affecting production data.
 
+`tests/test-environment.php` pins every PHPUnit run to that disposable
+database before the application bootstrap loads. It uses `putenv()` and
+`$_ENV`, so API runner subprocesses and the built-in PHP test server inherit
+the settings. A local `.env` or `config.php` that points at the runtime site
+(`blogwaredb`, possibly with a generated table prefix) cannot leak into tests.
+No manual config switching is required.
+
 ```bash
 # Create test database
 php tests/setup_test_db.php
@@ -4296,6 +4303,10 @@ php tests/setup_test_db.php
 # Or manually
 mysql -u root -p -e "CREATE DATABASE blogware_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 ```
+
+To use a different disposable test database, set `TEST_DB_NAME` (and the other
+`TEST_DB_*` variables) for that run. The runtime database name `blogwaredb` is
+rejected by the bootstrap.
 
 ### Writing Tests
 

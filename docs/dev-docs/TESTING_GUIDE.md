@@ -36,7 +36,7 @@ This project uses two complementary testing approaches:
 |--------|-------|
 | **Total Tests** | 3,288 (3,076 default suite + 212 API suite) |
 | **Test Files** | 258 |
-| **Assertions** | 16,096 (14,478 default suite + 1,618 API suite) |
+| **Assertions** | 16,098 (14,478 default suite + 1,620 API suite) |
 | **Failures / Skipped / Risky** | 0 failures, 0 errors, 37 skipped (environment-gated checks), 59 risky |
 | **PHPUnit Version** | 9.6.39 |
 | **Target Coverage** | 40% reached; 90% plan in progress |
@@ -599,6 +599,37 @@ mysql -u root -p -e "CREATE DATABASE blogware_test CHARACTER SET utf8mb4 COLLATE
 ### Test Database Configuration
 
 Tests use a separate database (`blogware_test`) to avoid affecting production data.
+
+Every PHPUnit run is pinned to this database by `tests/test-environment.php`.
+The file runs before the application bootstrap and exports the values with
+`putenv()` as well as `$_ENV`, so the API runner subprocesses and the built-in
+PHP test server inherit the same settings. A local `.env` or `config.php` that
+points at the live site (`blogwaredb`, or a database with a generated table
+prefix) therefore cannot leak into a test run, and no manual config switching
+is needed.
+
+The forced defaults are:
+
+```text
+DB_HOST=localhost
+DB_USER=blogwareuser
+DB_PASS=userblogware
+DB_NAME=blogware_test
+DB_PORT=3306
+DB_PREFIX=
+```
+
+Use `TEST_DB_HOST`, `TEST_DB_USER`, `TEST_DB_PASS`, `TEST_DB_NAME`,
+`TEST_DB_PORT`, and `TEST_DB_PREFIX` only to select another **disposable** test
+database. The runtime database name `blogwaredb` is rejected by the bootstrap.
+
+```bash
+# Create the test database manually (once)
+mysql -u root -p -e "CREATE DATABASE blogware_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+
+# Create/seed the test tables (idempotent)
+php tests/setup_test_db.php
+```
 
 ---
 
