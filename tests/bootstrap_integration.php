@@ -8,6 +8,10 @@
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
+// Force the isolated test database before any application bootstrap reads
+// config.php / .env. See tests/test-environment.php.
+require_once __DIR__ . '/test-environment.php';
+
 require_once __DIR__ . '/../lib/vendor/autoload.php';
 require_once __DIR__ . '/../lib/common.php';
 
@@ -66,13 +70,16 @@ $_SERVER['SERVER_NAME'] = 'localhost';
 
 function get_test_config(): array 
 {
+    // tests/test-environment.php forces these values for the test process and
+    // its children, so the runtime .env/config.php cannot leak in here.
     return [
         'db' => [
-            'host' => 'localhost',
-            'user' => 'blogwareuser',
-            'pass' => 'userblogware',
-            'name' => 'blogware_test',
-            'port' => '3306'
+            'host' => getenv('DB_HOST') ?: 'localhost',
+            'user' => getenv('DB_USER') ?: 'blogwareuser',
+            'pass' => getenv('DB_PASS') ?: 'userblogware',
+            'name' => getenv('DB_NAME') ?: 'blogware_test',
+            'port' => getenv('DB_PORT') ?: '3306',
+            'prefix' => getenv('DB_PREFIX') !== false ? getenv('DB_PREFIX') : ''
         ],
         'app' => [
             'url'   => 'https://blogware.site',

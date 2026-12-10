@@ -19,6 +19,10 @@
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
+// Force the isolated test database before any application bootstrap reads
+// config.php / .env. See tests/test-environment.php.
+require_once __DIR__ . '/test-environment.php';
+
 require_once __DIR__ . '/../lib/vendor/autoload.php';
 require_once __DIR__ . '/../lib/common.php';
 

@@ -7,8 +7,21 @@
 
 require_once __DIR__ . '/../lib/vendor/autoload.php';
 
+// Force the isolated test database, even if the shell or .env points at the
+// runtime site database. See tests/test-environment.php.
+require_once __DIR__ . '/test-environment.php';
+
 try {
-    $pdo = new PDO('mysql:host=localhost;dbname=blogware_test', 'blogwareuser', 'userblogware');
+    $pdo = new PDO(
+        sprintf(
+            'mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4',
+            getenv('DB_HOST'),
+            getenv('DB_PORT'),
+            getenv('DB_NAME')
+        ),
+        getenv('DB_USER'),
+        getenv('DB_PASS')
+    );
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     
     $sqls = [

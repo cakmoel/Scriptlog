@@ -74,7 +74,7 @@ $dsn = sprintf(
 $db = new \Scriptlog\Core\Db([$dsn, $config['db']['user'], $config['db']['pass']]);
 \Scriptlog\Core\Registry::set('dbc', $db);
 \Scriptlog\Core\Registry::set('db', $db);
-$GLOBALS['__test_prefix'] = true;
+$GLOBALS['__test_prefix'] = '';
 \Scriptlog\Core\Registry::set('app_url', $config['app']['url']);
 
 // Suppress warnings/deprecations so they cannot pollute the captured body.

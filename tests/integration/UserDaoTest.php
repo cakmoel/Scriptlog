@@ -397,10 +397,14 @@ class UserDaoTest extends TestCase
         $stmt = self::$pdo->prepare("SELECT user_email FROM tbl_users WHERE ID = ?");
         $stmt->execute([$userId]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
-        
+
+        // Freeze the key so a second-boundary time() tick cannot make the
+        // assertion compare two different values.
+        $resetKey = 'new_reset_key_' . time();
+
         $this->userDao->updateResetKey(
             [
-                'user_reset_key' => 'new_reset_key_' . time(),
+                'user_reset_key' => $resetKey,
                 'user_reset_complete' => 'No'
             ],
             $row['user_email']
@@ -410,7 +414,7 @@ class UserDaoTest extends TestCase
         $stmt->execute([$userId]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         
-        $this->assertEquals('new_reset_key_' . time(), $row['user_reset_key']);
+        $this->assertEquals($resetKey, $row['user_reset_key']);
     }
     
     // ==================== recoverNewPassword ====================

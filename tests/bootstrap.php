@@ -8,6 +8,10 @@
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
+// Force the isolated test database for this process and every subprocess
+// (API runner, built-in web server). See tests/test-environment.php.
+require_once __DIR__ . '/test-environment.php';
+
 // Flag test mode: get_table_prefix() and whoops_error() (and other
 // environment-dependent bootstrapping) skip production behavior so the
 // PHPUnit process stays deterministic.
