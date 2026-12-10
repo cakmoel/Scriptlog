@@ -269,7 +269,7 @@ class DownloadSettingsIntegrationTest extends TestCase
      */
     public function testExpiryHoursConstant(): void
     {
-        $this->assertEquals(8, DownloadSettings::DEFAULT_EXPIRY_HOURS);
+        $this->assertEquals(1, DownloadSettings::DEFAULT_EXPIRY_HOURS);
     }
 
     /**

@@ -9,6 +9,7 @@
  */
 
 use PHPUnit\Framework\TestCase;
+use Scriptlog\Dao\UserDao;
 
 class MigrationServiceIntegrationTest extends TestCase
 {
@@ -100,7 +101,7 @@ class MigrationServiceIntegrationTest extends TestCase
         }
 
         $sanitizer = new Sanitize();
-        $service = new MigrationService($sanitizer);
+        $service = new MigrationService($sanitizer, $this->createMock(UserDao::class));
 
         // Check initial stats
         $stats = $service->getStats();
@@ -118,7 +119,7 @@ class MigrationServiceIntegrationTest extends TestCase
         }
 
         $sanitizer = new Sanitize();
-        $service = new MigrationService($sanitizer);
+        $service = new MigrationService($sanitizer, $this->createMock(UserDao::class));
 
         // Try preview with invalid source
         $result = $service->previewImport($this->wxrSample, 'invalid_source');
@@ -153,7 +154,7 @@ class MigrationServiceIntegrationTest extends TestCase
         }
 
         $sanitizer = new Sanitize();
-        $service = new MigrationService($sanitizer);
+        $service = new MigrationService($sanitizer, $this->createMock(UserDao::class));
 
         // Preview WordPress import
         $result = $service->previewImport($this->wxrSample, 'wordpress');
@@ -204,7 +205,7 @@ class MigrationServiceIntegrationTest extends TestCase
         ]);
 
         $sanitizer = new Sanitize();
-        $service = new MigrationService($sanitizer);
+        $service = new MigrationService($sanitizer, $this->createMock(UserDao::class));
 
         $result = $service->previewImport($ghostJson, 'ghost');
 
@@ -254,7 +255,7 @@ class MigrationServiceIntegrationTest extends TestCase
 </feed>';
 
         $sanitizer = new Sanitize();
-        $service = new MigrationService($sanitizer);
+        $service = new MigrationService($sanitizer, $this->createMock(UserDao::class));
 
         $result = $service->previewImport($blogspotXml, 'blogspot');
 
@@ -288,7 +289,7 @@ class MigrationServiceIntegrationTest extends TestCase
         }
 
         $sanitizer = new Sanitize();
-        $service = new MigrationService($sanitizer);
+        $service = new MigrationService($sanitizer, $this->createMock(UserDao::class));
 
         // Set author ID
         $service->setAuthorId(5);

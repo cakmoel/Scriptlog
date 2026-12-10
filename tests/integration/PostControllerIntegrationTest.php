@@ -20,10 +20,8 @@ class PostControllerIntegrationTest extends TestCase
     protected function setUp(): void
     {
         $this->postServiceMock = $this->createMock(PostService::class);
-        $topicDaoMock = $this->createMock(TopicDao::class);
-        $mediaDaoMock = $this->createMock(MediaDao::class);
         $appServiceMock = $this->createMock(PostApplicationService::class);
-        $this->postController = new PostController($this->postServiceMock, $topicDaoMock, $mediaDaoMock, $appServiceMock);
+        $this->postController = new PostController($this->postServiceMock, $appServiceMock);
     }
 
     protected function tearDown(): void

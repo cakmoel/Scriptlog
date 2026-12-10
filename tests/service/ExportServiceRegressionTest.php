@@ -15,7 +15,7 @@ use Scriptlog\Service\ExportService;
  * @category Tests
  * @coversDefaultClass Scriptlog\Service\ExportService
  */
-class ExportServiceTest extends TestCase
+class ExportServiceRegressionTest extends TestCase
 {
     /**
      * Mocked database wrapper.

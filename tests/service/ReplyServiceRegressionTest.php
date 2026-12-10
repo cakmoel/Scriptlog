@@ -15,7 +15,7 @@ use Scriptlog\Service\ReplyService;
  * @category Tests
  * @coversDefaultClass Scriptlog\Service\ReplyService
  */
-class ReplyServiceTest extends TestCase
+class ReplyServiceRegressionTest extends TestCase
 {
     /**
      * Mocked reply DAO.

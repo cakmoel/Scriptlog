@@ -15,7 +15,7 @@ use Scriptlog\Service\MigrationService;
  * @category Tests
  * @coversDefaultClass Scriptlog\Service\MigrationService
  */
-class MigrationServiceTest extends TestCase
+class MigrationServiceRegressionTest extends TestCase
 {
     /**
      * Minimal WordPress WXR document.
