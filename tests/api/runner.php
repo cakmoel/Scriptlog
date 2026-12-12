@@ -46,6 +46,41 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 
+// Optional child-process coverage collection.
+// The parent PHPUnit process cannot see lines executed in this subprocess, so
+// when SCRIPTLOG_CHILD_COVERAGE_DIR is set the runner records raw Xdebug line
+// coverage and writes it on shutdown (including exit() from ApiResponse::send).
+$childCoverageDir = getenv('SCRIPTLOG_CHILD_COVERAGE_DIR');
+$coverageMode = (string) ini_get('xdebug.mode');
+$coverageEnv = (string) getenv('XDEBUG_MODE');
+$coverageEnabled = stripos($coverageMode, 'coverage') !== false
+    || stripos($coverageEnv, 'coverage') !== false;
+
+if ($childCoverageDir !== false
+    && $childCoverageDir !== ''
+    && $coverageEnabled
+    && function_exists('xdebug_start_code_coverage')
+) {
+    xdebug_start_code_coverage(XDEBUG_CC_UNUSED | XDEBUG_CC_DEAD_CODE);
+
+    register_shutdown_function(static function () use ($childCoverageDir) {
+        $coverage = xdebug_get_code_coverage();
+
+        if (!is_array($coverage) || $coverage === array()) {
+            return;
+        }
+
+        if (!is_dir($childCoverageDir)) {
+            @mkdir($childCoverageDir, 0777, true);
+        }
+
+        $target = $childCoverageDir . DIRECTORY_SEPARATOR
+            . 'runner-' . getmypid() . '-' . uniqid('', true) . '.json';
+
+        @file_put_contents($target, json_encode($coverage));
+    });
+}
+
 $envFile = $argv[1] ?? '';
 
 if ($envFile === '' || !is_file($envFile)) {
@@ -74,7 +109,7 @@ $dsn = sprintf(
 $db = new \Scriptlog\Core\Db([$dsn, $config['db']['user'], $config['db']['pass']]);
 \Scriptlog\Core\Registry::set('dbc', $db);
 \Scriptlog\Core\Registry::set('db', $db);
-$GLOBALS['__test_prefix'] = '';
+$GLOBALS['__test_prefix'] = true;
 \Scriptlog\Core\Registry::set('app_url', $config['app']['url']);
 
 // Suppress warnings/deprecations so they cannot pollute the captured body.

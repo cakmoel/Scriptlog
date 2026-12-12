@@ -121,7 +121,15 @@ abstract class ApiTestCase extends \PHPUnit\Framework\TestCase
 
         file_put_contents($envFile, json_encode($env));
 
-        $command = escapeshellarg(PHP_BINARY)
+        $command = '';
+        $childCoverageDir = getenv('SCRIPTLOG_CHILD_COVERAGE_DIR');
+
+        if (is_string($childCoverageDir) && $childCoverageDir !== '') {
+            $command .= 'XDEBUG_MODE=coverage SCRIPTLOG_CHILD_COVERAGE_DIR='
+                . escapeshellarg($childCoverageDir) . ' ';
+        }
+
+        $command .= escapeshellarg(PHP_BINARY)
             . ' ' . escapeshellarg(__DIR__ . '/runner.php')
             . ' ' . escapeshellarg($envFile)
             . ' 2>&1';
