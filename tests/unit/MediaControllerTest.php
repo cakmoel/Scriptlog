@@ -69,6 +69,24 @@ class MediaControllerTest extends TestCase
         $this->errorLog = ini_get('error_log');
         ini_set('error_log', '/dev/null');
 
+        // The edit form calls app_url(), which reads the request-scoped
+        // settings memo and would otherwise reach medoo_init()/PDO. The
+        // unit suite runs without a database (see CI), so seed a
+        // deterministic memo; the DAOs are mocked.
+        if (function_exists('app_settings_cache')) {
+            $settings = &app_settings_cache();
+            $settings = array(
+                'site_name' => 'Scriptlog Test',
+                'app_url' => 'https://example.test',
+                'timezone_setting' => '{"timezone_identifier":"UTC"}',
+            );
+            unset($settings);
+
+            if (function_exists('reset_app_info_cache')) {
+                reset_app_info_cache();
+            }
+        }
+
         $this->sessionSnapshot = isset($_SESSION) ? $_SESSION : array();
         $this->requestMethod = isset($_SERVER['REQUEST_METHOD']) ? $_SERVER['REQUEST_METHOD'] : null;
 
@@ -95,6 +113,10 @@ class MediaControllerTest extends TestCase
      */
     protected function tearDown(): void
     {
+        if (function_exists('reset_app_settings_cache')) {
+            reset_app_settings_cache();
+        }
+
         $_SESSION = $this->sessionSnapshot;
         ini_set('error_log', (string) $this->errorLog);
 

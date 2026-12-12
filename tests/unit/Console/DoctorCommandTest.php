@@ -60,7 +60,19 @@ final class DoctorCommandTest extends TestCase
         }
         $this->assertNotNull($db);
         $this->assertSame('WARN', $db['status']);
-        $this->assertSame(0, $code);
+
+        // The exit code mirrors the aggregate result: SUCCESS only when no
+        // check reported ERROR. Host-specific checks (extensions, patched
+        // runtime) may legitimately fail on a given runner, so derive the
+        // expectation from the payload instead of pinning it to 0.
+        $hasFailure = false;
+        foreach ($payload['data']['checks'] as $check) {
+            if (($check['status'] ?? '') === 'ERROR') {
+                $hasFailure = true;
+                break;
+            }
+        }
+        $this->assertSame($hasFailure ? 1 : 0, $code);
 
         $this->removeTree($root);
     }
