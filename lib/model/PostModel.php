@@ -188,7 +188,8 @@ class PostModel extends BaseModel
      * retrieving post record by slug
      *
      * @param string $slug
-     * @return mixed
+     * @param int|null $fetchMode
+     * @return array|false Post row, or false when no post matches
      *
      */
     public function getPostBySlug($slug, $fetchMode = null)
@@ -215,9 +216,9 @@ class PostModel extends BaseModel
 
         $this->setSQL($sql);
 
-        $postBySlug = is_null($fetchMode) ? $this->findRow([':ID' => $slug_sanitized]) : $this->findRow([':ID' => $slug_sanitized], $fetchMode);
+        $postBySlug = is_null($fetchMode) ? $this->findRow([':slug' => $slug_sanitized]) : $this->findRow([':slug' => $slug_sanitized], $fetchMode);
 
-        return (empty($postBySlug)) ?: $postBySlug;
+        return (empty($postBySlug)) ? false : $postBySlug;
     }
 
     /**
@@ -315,23 +316,24 @@ class PostModel extends BaseModel
      * retrieving related post records
      *
      * @param string $post_title
-     * @return mixed
+     * @return array Related posts (empty array when none match)
      *
      */
     public function getRelatedPosts($post_title)
     {
 
         $sql = "SELECT ID, media_id, post_author, post_date, post_modified,
-                 post_title, post_slug, post_content, MATCH(post_title, post_content, post_tags)
-                 AGAINST(?) AS score
-          FROM tbl_posts WHERE MATCH(post_title, post_content) AGAINTS(?)
-          ORDER BY score ASC LIMIT 3";
+                 post_title, post_slug, post_content,
+                 MATCH(post_tags, post_title, post_content) AGAINST(?) AS score
+          FROM tbl_posts
+          WHERE MATCH(post_tags, post_title, post_content) AGAINST(?)
+          ORDER BY score DESC LIMIT 3";
 
         $this->setSQL($sql);
 
-        $relatedPosts = $this->findRow([$post_title]);
+        $relatedPosts = $this->findAll([$post_title, $post_title]);
 
-        return (empty($relatedPosts)) ?: $relatedPosts;
+        return (empty($relatedPosts)) ? [] : $relatedPosts;
     }
 
     /**

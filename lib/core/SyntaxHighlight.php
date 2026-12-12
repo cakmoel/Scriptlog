@@ -29,7 +29,7 @@ class SyntaxHighlight
                 \/\/.*?\n|
                 \#.*?\n|
                 (?<!\\\)&quot;.*?(?<!\\\)&quot;|
-                (?<!\\\)\'(.*?)(?<!\\\)\'
+                (?<!\\\)(&\#039;|\')(.*?)(?<!\\\)(&\#039;|\')
             )/isx'
             => static function ($matches) use (&$tokens) {
                 return self::replaceId($tokens, $matches[1]);
@@ -68,7 +68,13 @@ class SyntaxHighlight
         );
 
         $tokens = array(); // This array will be filled from the regexp-callback
-        $s = preg_replace(array_keys($regexp), array_values($regexp), $s);
+        foreach ($regexp as $pattern => $replacement) {
+            if ($replacement instanceof \Closure) {
+                $s = preg_replace_callback($pattern, $replacement, $s);
+            } else {
+                $s = preg_replace($pattern, $replacement, $s);
+            }
+        }
 
         // Paste the comments and strings back in again
         $s = str_replace(array_keys($tokens), array_values($tokens), $s);
