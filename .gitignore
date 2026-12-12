@@ -23,6 +23,7 @@ composer.phar
 /storage/
 /lib/utility/.lts/
 sess_*
+*.csv
 
 # Public page cache and rate-limit data
 /public/cache/*
@@ -114,6 +115,7 @@ Thumbs.db
 desktop.ini
 .idea/
 .vscode/
+.editorconfig
 *.iml
 *.swp
 *~
@@ -137,3 +139,7 @@ check-headers.php
 # and caches inside .opencode are ignored (see .opencode/.gitignore).
 .opencode/node_modules/
 .opencode/.cache/
+.opencode/bun.lock
+
+# SQL
+*.sql

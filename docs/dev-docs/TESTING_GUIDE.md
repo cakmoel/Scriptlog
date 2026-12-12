@@ -34,10 +34,10 @@ This project uses two complementary testing approaches:
 
 | Metric | Value |
 |--------|-------|
-| **Total Tests** | 3,288 (3,076 default suite + 212 API suite) |
-| **Test Files** | 258 |
-| **Assertions** | 16,098 (14,478 default suite + 1,620 API suite) |
-| **Failures / Skipped / Risky** | 0 failures, 0 errors, 37 skipped (environment-gated checks), 59 risky |
+| **Total Tests** | 3,462 (3,250 default suite + 212 API suite) |
+| **Test Files** | 285 |
+| **Assertions** | 16,534 (14,918 default suite + 1,616 API suite) |
+| **Failures / Skipped / Risky** | 0 failures, 0 errors, 37 skipped (environment-gated), 59 risky |
 | **PHPUnit Version** | 9.6.39 |
 | **Target Coverage** | 40% reached; 90% plan in progress |
 | **Current Coverage** | **44.04% lines overall** (12,369/28,083), **45.60% first-party** (11,980/26,271), 44.06% methods (957/2,172) |
@@ -181,7 +181,7 @@ Fill gaps in utility function testing.
 **New tests added in phases 1-5**: 407
 **Cumulative total after phases 1-5**: 1,240
 **Total Suite at plan time**: 2,664 tests across 203 files, 8,890 assertions
-**Total Suite now (2026-12-10)**: 2,828 tests across 207 files, 6,555 assertions
+**Total Suite now (2026-12-12)**: 3,462 tests across 285 files, 16,534 assertions
 
 > The table records the original coverage plan and its completion status. The password-protected batch (42 tests) was recorded separately, so its row does not continue the cumulative column. The current totals come from the measured run described in section 2; these numbers move with every commit, so rerun the suite to refresh them.
 
@@ -416,14 +416,14 @@ parameters:
 
     reportUnmatchedIgnoredErrors: false
 
-    level: 3
+    level: 0
 ```
 
 ### Key Settings
 
 - **phpVersion**: Set to `70400` for PHP 7.4 compatibility
-- **level**: Currently at level 3. The `composer phpstan` script runs at level 1; `composer phpstan:strict` runs at level 5.
-- **excludePaths**: Excludes vendor and third-party code (HTMLPurifier) plus the test suite itself
+- **level**: `phpstan.neon` pins level 0, so a bare `phpstan analyse` runs at level 0. The `composer phpstan` script overrides to level 1 (CI gate); `composer phpstan:strict` overrides to level 5.
+- **excludePaths**: Excludes vendor and third-party code (`lib/vendor/*`, `lib/core/HTMLPurifier/*`), the test suite, and `lib/core/ServiceException.php` (legacy exception currently kept out of the gate because its constructor discards the supplied `$code`)
 - **bootstrapFiles**: Loads `tests/phpstan-bootstrap.php` before analysis
 
 ---

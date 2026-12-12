@@ -4121,12 +4121,12 @@ This project uses two complementary testing approaches:
 
 | Metric | Value |
 |--------|-------|
-| **Test Files** | 258 (`find tests -name "*Test.php"`) |
+| **Test Files** | 285 (`find tests -name "*Test.php"`) |
 | **PHPUnit Version** | 9.6.39 |
 | **Target Coverage** | 40% |
 | **Current Coverage** | Run `composer test:coverage` (requires Xdebug) for the current figure |
 
-Exact test, assertion, and pass counts change with every commit, so run the suite rather than trusting a stored number. A full run of the default suite on 10 December 2026 (PHP 8.5.13) executed 3,076 tests with 14,478 assertions and reported 0 errors, 0 failures, 37 skipped, and 59 risky tests. The separate API suite added 212 tests and 1,620 assertions with no failures. Skips are environment-gated checks (for example smoke tests that require a live server at `TEST_BASE_URL`). Rerun the suite after changes to confirm the current state.
+Exact test, assertion, and pass counts change with every commit, so run the suite rather than trusting a stored number. A full run on 12 December 2026 (PHP 8.5.13) executed 3,250 tests with 14,918 assertions and reported 0 errors, 0 failures, 37 skipped, and 59 risky tests. The separate API suite added 212 tests and 1,616 assertions with no failures. Skips are environment-gated checks (for example smoke tests that require a live server at `TEST_BASE_URL`). Rerun the suite after changes to confirm the current state.
 
 ### Test Coverage Plan
 
