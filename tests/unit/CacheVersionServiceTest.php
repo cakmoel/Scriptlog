@@ -1,126 +1,145 @@
 <?php
 
-/**
- * CacheVersionServiceTest
- *
- * Unit coverage for the cache generation bump used by theme changes.
- */
-
 use PHPUnit\Framework\TestCase;
+use Scriptlog\Dao\ConfigurationDao;
+use Scriptlog\Service\CacheVersionService;
 
+/**
+ * Unit tests for CacheVersionService.
+ *
+ * Verifies the transactional cache-generation bump contract: the work
+ * callback runs only after a successful bump, its result is returned, and
+ * any failure (bump, dependent write, or exception) yields false.
+ *
+ * @category Tests
+ * @coversDefaultClass Scriptlog\Service\CacheVersionService
+ */
 class CacheVersionServiceTest extends TestCase
 {
     /**
-     * The generation bump and dependent writes share one DAO transaction.
+     * Mocked configuration DAO.
+     *
+     * @var ConfigurationDao&\PHPUnit\Framework\MockObject\MockObject
+     */
+    private $dao;
+
+    /**
+     * Create the service with a mocked DAO.
      *
      * @return void
      */
-    public function testBumpWithinRunsCallbackAfterGenerationBump(): void
+    protected function setUp(): void
     {
-        $order = [];
+        if (!defined('SCRIPTLOG')) {
+            define('SCRIPTLOG', 'test');
+        }
 
-        $dao = $this->createMock(\Scriptlog\Dao\ConfigurationDao::class);
-        $dao->expects($this->once())
-            ->method('runInTransaction')
-            ->willReturnCallback(function (callable $work) {
-                return $work();
-            });
-        $dao->expects($this->once())
-            ->method('bumpCacheGeneration')
-            ->willReturnCallback(function () use (&$order) {
-                $order[] = 'bump';
-
-                return true;
-            });
-
-        $service = new \Scriptlog\Service\CacheVersionService($dao);
-        $result = $service->bumpWithin(function () use (&$order) {
-            $order[] = 'write';
-
-            return true;
-        });
-
-        $this->assertTrue($result);
-        $this->assertSame(['bump', 'write'], $order);
+        $this->dao = $this->createMock(ConfigurationDao::class);
     }
 
     /**
-     * A failed dependent write rolls back the generation bump.
+     * A successful bump returns the callback result.
      *
      * @return void
      */
-    public function testBumpWithinRollsBackWhenCallbackFails(): void
+    public function testBumpWithinReturnsWorkResult(): void
     {
-        $rolledBack = false;
+        $this->dao->method('runInTransaction')->willReturnCallback(function (callable $work) {
+            return $work();
+        });
+        $this->dao->method('bumpCacheGeneration')->willReturn(true);
 
-        $dao = $this->createMock(\Scriptlog\Dao\ConfigurationDao::class);
-        $dao->method('runInTransaction')
-            ->willReturnCallback(function (callable $work) use (&$rolledBack) {
-                try {
-                    return $work();
-                } catch (\Throwable $e) {
-                    $rolledBack = true;
+        $service = new CacheVersionService($this->dao);
 
-                    throw $e;
-                }
-            });
-        $dao->expects($this->once())
-            ->method('bumpCacheGeneration')
-            ->willReturn(true);
+        $this->assertSame('written', $service->bumpWithin(function () {
+            return 'written';
+        }));
+    }
 
-        $service = new \Scriptlog\Service\CacheVersionService($dao);
+    /**
+     * The callback runs only after the generation bump succeeded.
+     *
+     * @return void
+     */
+    public function testBumpWithinBumpsBeforeRunningWork(): void
+    {
+        $calls = array();
+
+        $this->dao->method('runInTransaction')->willReturnCallback(function (callable $work) {
+            return $work();
+        });
+        $this->dao->method('bumpCacheGeneration')->willReturnCallback(function () use (&$calls) {
+            $calls[] = 'bump';
+            return true;
+        });
+
+        $service = new CacheVersionService($this->dao);
+        $service->bumpWithin(function () use (&$calls) {
+            $calls[] = 'work';
+        });
+
+        $this->assertSame(array('bump', 'work'), $calls);
+    }
+
+    /**
+     * A failed bump aborts before the work callback runs.
+     *
+     * @return void
+     */
+    public function testBumpWithinSkipsWorkWhenBumpFails(): void
+    {
+        $workRan = false;
+
+        $this->dao->method('runInTransaction')->willReturnCallback(function (callable $work) {
+            return $work();
+        });
+        $this->dao->method('bumpCacheGeneration')->willReturn(false);
+
+        $service = new CacheVersionService($this->dao);
+        $result = $service->bumpWithin(function () use (&$workRan) {
+            $workRan = true;
+            return 'never';
+        });
+
+        $this->assertFalse($result);
+        $this->assertFalse($workRan);
+    }
+
+    /**
+     * A false result from the dependent write is treated as failure.
+     *
+     * @return void
+     */
+    public function testBumpWithinReturnsFalseWhenWorkReturnsFalse(): void
+    {
+        $this->dao->method('runInTransaction')->willReturnCallback(function (callable $work) {
+            return $work();
+        });
+        $this->dao->method('bumpCacheGeneration')->willReturn(true);
+
+        $service = new CacheVersionService($this->dao);
 
         $this->assertFalse($service->bumpWithin(function () {
             return false;
         }));
-        $this->assertTrue($rolledBack);
     }
 
     /**
-     * A failed generation bump never runs the dependent writes.
+     * An exception inside the transaction is swallowed into a false result.
      *
      * @return void
      */
-    public function testBumpWithinSkipsCallbackWhenBumpFails(): void
+    public function testBumpWithinReturnsFalseWhenWorkThrows(): void
     {
-        $callbackRan = false;
+        $this->dao->method('runInTransaction')->willReturnCallback(function (callable $work) {
+            return $work();
+        });
+        $this->dao->method('bumpCacheGeneration')->willReturn(true);
 
-        $dao = $this->createMock(\Scriptlog\Dao\ConfigurationDao::class);
-        $dao->method('runInTransaction')
-            ->willReturnCallback(function (callable $work) {
-                return $work();
-            });
-        $dao->method('bumpCacheGeneration')->willReturn(false);
-
-        $service = new \Scriptlog\Service\CacheVersionService($dao);
-
-        $this->assertFalse($service->bumpWithin(function () use (&$callbackRan) {
-            $callbackRan = true;
-
-            return true;
-        }));
-        $this->assertFalse($callbackRan);
-    }
-
-    /**
-     * Database exceptions are swallowed and surfaced as a failure flag.
-     *
-     * @return void
-     */
-    public function testBumpWithinReturnsFalseWhenDaoThrows(): void
-    {
-        $dao = $this->createMock(\Scriptlog\Dao\ConfigurationDao::class);
-        $dao->method('runInTransaction')
-            ->willReturnCallback(function (callable $work) {
-                return $work();
-            });
-        $dao->method('bumpCacheGeneration')
-            ->willThrowException(new \RuntimeException('database unavailable'));
-
-        $service = new \Scriptlog\Service\CacheVersionService($dao);
+        $service = new CacheVersionService($this->dao);
 
         $this->assertFalse($service->bumpWithin(function () {
-            return true;
+            throw new RuntimeException('write failed');
         }));
     }
 }

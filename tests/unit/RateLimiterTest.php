@@ -9,7 +9,7 @@ use Scriptlog\Core\RateLimiter;
  * Tests for the RateLimiter class
  *
  * @category Unit Test
- * @author M.Noermoehammad
+ * @author Blogware Team
  * @license MIT
  */
 class RateLimiterTest extends TestCase

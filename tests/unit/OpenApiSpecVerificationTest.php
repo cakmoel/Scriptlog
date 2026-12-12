@@ -6,7 +6,7 @@
  * and correspond to the actual RESTful API implementation.
  *
  * @category   tests
- * @author    M.Noermoehammad
+ * @author    Blogware Team
  * @license   MIT
  * @version   1.0.0
  * @since     April 2026

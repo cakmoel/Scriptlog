@@ -41,7 +41,6 @@
             <file name="lib/core/Pagination.php" />
             <file name="lib/core/Util.php" />
             <file name="lib/core/Sitemap.php" />
-            <file name="lib/core/PageCache.php" />
             <file name="lib/core/RSSWriter.php" />
             <file name="lib/utility/htmlawed.php" />
         </ignoreFiles>

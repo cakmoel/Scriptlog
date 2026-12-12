@@ -37,7 +37,7 @@ class DownloadServiceTest extends TestCase
 
         $this->downloadModel->expects($this->once())
             ->method('getMediaDownloadURL')
-            ->with($uuid, $this->isInstanceOf(Sanitize::class))
+            ->with($uuid, $this->isInstanceOf(\Scriptlog\Core\Sanitize::class))
             ->willReturn($expected);
 
         $result = $this->downloadService->validateDownloadRequest($uuid);
@@ -51,7 +51,7 @@ class DownloadServiceTest extends TestCase
 
         $this->downloadModel->expects($this->once())
             ->method('getMediaDownloadURL')
-            ->with($uuid, $this->isInstanceOf(Sanitize::class))
+            ->with($uuid, $this->isInstanceOf(\Scriptlog\Core\Sanitize::class))
             ->willReturn($expected);
 
         $result = $this->downloadService->getDownloadInfo($uuid);
@@ -77,7 +77,7 @@ class DownloadServiceTest extends TestCase
         $this->downloadModel->method('getMediaDownloadURL')->willReturn($downloadInfo);
         $this->mediaDao->expects($this->once())
             ->method('findMediaById')
-            ->with(5, $this->isInstanceOf(Sanitize::class))
+            ->with(5, $this->isInstanceOf(\Scriptlog\Core\Sanitize::class))
             ->willReturn($expectedMedia);
 
         $result = $this->downloadService->getMediaByIdentifier($uuid);
@@ -243,7 +243,7 @@ class DownloadServiceTest extends TestCase
         $this->downloadModel->expects($this->once())
             ->method('updateMediaDownload')
             ->with(
-                $this->isInstanceOf(Sanitize::class),
+                $this->isInstanceOf(\Scriptlog\Core\Sanitize::class),
                 $this->arrayHasKey('before_expired'),
                 $uuid
             );
@@ -266,7 +266,7 @@ class DownloadServiceTest extends TestCase
 
         $this->downloadModel->expects($this->once())
             ->method('deleteMediaDownload')
-            ->with($uuid, $this->isInstanceOf(Sanitize::class));
+            ->with($uuid, $this->isInstanceOf(\Scriptlog\Core\Sanitize::class));
 
         $this->downloadService->deleteDownloadRecord($uuid);
     }

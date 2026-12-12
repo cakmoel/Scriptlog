@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <files psalm-version="6.16.1@f1f5de594dc76faf8784e02d3dc4716c91c6f6ac">
-  <file src="index.php">
-    <UndefinedGlobalVariable>
-      <code><![CDATA[$app]]></code>
-    </UndefinedGlobalVariable>
-  </file>
   <file src="lib/common.php">
     <InvalidScalarArgument>
       <code><![CDATA[substr(PHP_OS, 0, 3) == 'DAR']]></code>
@@ -18,9 +13,6 @@
     </UnusedClass>
   </file>
   <file src="lib/controller/ConfigurationController.php">
-    <InvalidReturnStatement>
-      <code><![CDATA[$this->view->render()]]></code>
-    </InvalidReturnStatement>
     <TypeDoesNotContainType>
       <code><![CDATA[!$checkError]]></code>
       <code><![CDATA[!$checkError]]></code>
@@ -34,20 +26,11 @@
     <UnusedClass>
       <code><![CDATA[ConfigurationController]]></code>
     </UnusedClass>
-    <UnusedDocblockParam>
-      <code><![CDATA[$args]]></code>
-    </UnusedDocblockParam>
     <UnusedVariable>
       <code><![CDATA[$langSettingKeys]]></code>
     </UnusedVariable>
   </file>
   <file src="lib/controller/DownloadAdminController.php">
-    <InvalidReturnStatement>
-      <code><![CDATA[$this->downloadService->createDownloadRecord($mediaId, $ipAddress)]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[string|false]]></code>
-    </InvalidReturnType>
     <UnusedClass>
       <code><![CDATA[DownloadAdminController]]></code>
     </UnusedClass>
@@ -72,11 +55,25 @@
     </UnusedProperty>
   </file>
   <file src="lib/controller/ExportController.php">
+    <InvalidArgument>
+      <code><![CDATA[$users]]></code>
+    </InvalidArgument>
+    <InvalidCast>
+      <code><![CDATA[$users]]></code>
+    </InvalidCast>
     <UnusedClass>
       <code><![CDATA[ExportController]]></code>
     </UnusedClass>
   </file>
   <file src="lib/controller/ImportController.php">
+    <InvalidArgument>
+      <code><![CDATA[$preview]]></code>
+      <code><![CDATA[$users]]></code>
+    </InvalidArgument>
+    <InvalidCast>
+      <code><![CDATA[$preview]]></code>
+      <code><![CDATA[$users]]></code>
+    </InvalidCast>
     <UnusedClass>
       <code><![CDATA[ImportController]]></code>
     </UnusedClass>
@@ -87,25 +84,18 @@
     </UnusedClass>
   </file>
   <file src="lib/controller/MediaController.php">
+    <InvalidArgument>
+      <code><![CDATA[$file_size]]></code>
+    </InvalidArgument>
     <InvalidOperand>
       <code><![CDATA[$height]]></code>
       <code><![CDATA[$width]]></code>
     </InvalidOperand>
-    <MismatchingDocblockParamType>
-      <code><![CDATA[object]]></code>
-    </MismatchingDocblockParamType>
-    <UndefinedDocblockClass>
-      <code><![CDATA[int|num]]></code>
-    </UndefinedDocblockClass>
     <UnusedClass>
       <code><![CDATA[MediaController]]></code>
     </UnusedClass>
   </file>
   <file src="lib/controller/MenuController.php">
-    <UndefinedDocblockClass>
-      <code><![CDATA[int|num]]></code>
-      <code><![CDATA[int|num]]></code>
-    </UndefinedDocblockClass>
     <UnusedClass>
       <code><![CDATA[MenuController]]></code>
     </UnusedClass>
@@ -114,23 +104,11 @@
     <RedundantCondition>
       <code><![CDATA[!empty($_POST['image_id'])]]></code>
     </RedundantCondition>
-    <UndefinedDocblockClass>
-      <code><![CDATA[int|num]]></code>
-    </UndefinedDocblockClass>
     <UnusedClass>
       <code><![CDATA[PageController]]></code>
     </UnusedClass>
   </file>
   <file src="lib/controller/PluginController.php">
-    <PossiblyUnusedParam>
-      <code><![CDATA[$id]]></code>
-      <code><![CDATA[$id]]></code>
-    </PossiblyUnusedParam>
-    <UndefinedDocblockClass>
-      <code><![CDATA[int|num]]></code>
-      <code><![CDATA[int|num]]></code>
-      <code><![CDATA[int|num]]></code>
-    </UndefinedDocblockClass>
     <UnusedClass>
       <code><![CDATA[PluginController]]></code>
     </UnusedClass>
@@ -151,10 +129,10 @@
     </UnusedClass>
   </file>
   <file src="lib/controller/TopicController.php">
-    <UndefinedDocblockClass>
-      <code><![CDATA[int|num]]></code>
-      <code><![CDATA[int|num]]></code>
-    </UndefinedDocblockClass>
+    <InvalidArrayOffset>
+      <code><![CDATA[$data_topic['topic_locale']]]></code>
+      <code><![CDATA[$data_topic['topic_locale']]]></code>
+    </InvalidArrayOffset>
     <UnusedClass>
       <code><![CDATA[TopicController]]></code>
     </UnusedClass>
@@ -248,9 +226,6 @@
     </UnusedClass>
   </file>
   <file src="lib/controller/api/TranslationsApiController.php">
-    <PossiblyUnusedParam>
-      <code><![CDATA[$params]]></code>
-    </PossiblyUnusedParam>
     <UnusedClass>
       <code><![CDATA[TranslationsApiController]]></code>
     </UnusedClass>
@@ -258,7 +233,6 @@
   <file src="lib/core/ApiAuth.php">
     <PossiblyUnusedMethod>
       <code><![CDATA[generateApiKey]]></code>
-      <code><![CDATA[generateCsrfToken]]></code>
       <code><![CDATA[getAuthType]]></code>
       <code><![CDATA[revokeApiKey]]></code>
       <code><![CDATA[revokeApiKeyById]]></code>
@@ -279,30 +253,16 @@
     </InvalidReturnType>
     <PossiblyUnusedMethod>
       <code><![CDATA[initRateLimit]]></code>
-      <code><![CDATA[notAcceptable]]></code>
       <code><![CDATA[setCorsHeaders]]></code>
-      <code><![CDATA[tooManyRequests]]></code>
-      <code><![CDATA[validateAccept]]></code>
     </PossiblyUnusedMethod>
   </file>
   <file src="lib/core/ApiRouter.php">
     <PossiblyUnusedMethod>
       <code><![CDATA[any]]></code>
-      <code><![CDATA[delete]]></code>
-      <code><![CDATA[dispatch]]></code>
-      <code><![CDATA[get]]></code>
       <code><![CDATA[getParams]]></code>
-      <code><![CDATA[getRoutes]]></code>
-      <code><![CDATA[patch]]></code>
-      <code><![CDATA[post]]></code>
-      <code><![CDATA[put]]></code>
-      <code><![CDATA[query]]></code>
     </PossiblyUnusedMethod>
   </file>
   <file src="lib/core/AppConfig.php">
-    <InvalidCast>
-      <code><![CDATA[$config]]></code>
-    </InvalidCast>
     <InvalidReturnType>
       <code><![CDATA[mixed]]></code>
     </InvalidReturnType>
@@ -313,19 +273,12 @@
     </PossiblyUnusedProperty>
   </file>
   <file src="lib/core/AtomWriter.php">
-    <PossiblyUnusedParam>
-      <code><![CDATA[$feed_link]]></code>
-      <code><![CDATA[$limit]]></code>
-      <code><![CDATA[$title]]></code>
-      <code><![CDATA[$uri]]></code>
-    </PossiblyUnusedParam>
+    <InvalidScalarArgument>
+      <code><![CDATA[$feed_id]]></code>
+    </InvalidScalarArgument>
     <RedundantPropertyInitializationCheck>
       <code><![CDATA[isset($this->atomFeed)]]></code>
     </RedundantPropertyInitializationCheck>
-    <UndefinedDocblockClass>
-      <code><![CDATA[int|num]]></code>
-      <code><![CDATA[int|num]]></code>
-    </UndefinedDocblockClass>
     <UnusedClass>
       <code><![CDATA[AtomWriter]]></code>
     </UnusedClass>
@@ -334,10 +287,6 @@
     <InvalidArgument>
       <code><![CDATA[0]]></code>
     </InvalidArgument>
-    <InvalidReturnStatement>
-      <code><![CDATA[$this->userToken->updateTokenExpired($tokenId)]]></code>
-      <code><![CDATA[$this->userToken->updateUserToken($bind, $login)]]></code>
-    </InvalidReturnStatement>
     <PossiblyUnusedMethod>
       <code><![CDATA[activateUserAccount]]></code>
       <code><![CDATA[checkEmailExists]]></code>
@@ -349,20 +298,20 @@
       <code><![CDATA[updateNewPassword]]></code>
       <code><![CDATA[validateUserAccount]]></code>
     </PossiblyUnusedMethod>
-    <PossiblyUnusedParam>
-      <code><![CDATA[$id]]></code>
-    </PossiblyUnusedParam>
-    <UndefinedDocblockClass>
-      <code><![CDATA[integer|num]]></code>
-    </UndefinedDocblockClass>
     <UnusedVariable>
       <code><![CDATA[$verified]]></code>
     </UnusedVariable>
   </file>
   <file src="lib/core/Authorization.php">
-    <MismatchingDocblockReturnType>
-      <code><![CDATA[object]]></code>
-    </MismatchingDocblockReturnType>
+    <InvalidReturnStatement>
+      <code><![CDATA[self::getAuthInstance()->accessLevel()]]></code>
+    </InvalidReturnStatement>
+    <InvalidReturnType>
+      <code><![CDATA[string]]></code>
+    </InvalidReturnType>
+    <NullableReturnStatement>
+      <code><![CDATA[self::getAuthInstance()->accessLevel()]]></code>
+    </NullableReturnStatement>
     <PossiblyUnusedMethod>
       <code><![CDATA[__construct]]></code>
       <code><![CDATA[authorizeRole]]></code>
@@ -404,27 +353,8 @@
       <code><![CDATA[$singlePost->url]]></code>
       <code><![CDATA[$singlePost->wordCount]]></code>
     </UndefinedMagicPropertyAssignment>
-    <UnusedDocblockParam>
-      <code><![CDATA[$postId]]></code>
-    </UnusedDocblockParam>
   </file>
   <file src="lib/core/Bootstrap.php">
-    <InvalidArgument>
-      <code><![CDATA[$handlerRegistry]]></code>
-      <code><![CDATA[[
-                    'mysql:host=' . $core_vars['db_host'] . ';port=' . $core_vars['db_port'] . ';dbname=' . $core_vars['db_name'] . ';charset=utf8mb4',
-                    $core_vars['db_user'],
-                    $core_vars['db_pwd']
-                ]]]></code>
-    </InvalidArgument>
-    <InvalidCast>
-      <code><![CDATA[$handlerRegistry]]></code>
-      <code><![CDATA[[
-                    'mysql:host=' . $core_vars['db_host'] . ';port=' . $core_vars['db_port'] . ';dbname=' . $core_vars['db_name'] . ';charset=utf8mb4',
-                    $core_vars['db_user'],
-                    $core_vars['db_pwd']
-                ]]]></code>
-    </InvalidCast>
     <UnusedFunctionCall>
       <code><![CDATA[session_save_path]]></code>
     </UnusedFunctionCall>
@@ -457,22 +387,19 @@
       <code><![CDATA[string]]></code>
     </InvalidNullableReturnType>
     <NullableReturnStatement>
-      <code><![CDATA[$sql]]></code>
+      <code><![CDATA[preg_replace($this->tablePrefixPattern, $this->tablePrefix . '$1', $sql)]]></code>
     </NullableReturnStatement>
     <ParamNameMismatch>
       <code><![CDATA[$args]]></code>
     </ParamNameMismatch>
     <PossiblyUnusedMethod>
       <code><![CDATA[__construct]]></code>
+      <code><![CDATA[clearStatementCache]]></code>
       <code><![CDATA[getTablePrefix]]></code>
       <code><![CDATA[prepare]]></code>
-      <code><![CDATA[setTablePrefix]]></code>
     </PossiblyUnusedMethod>
   </file>
   <file src="lib/core/DbException.php">
-    <PossiblyUnusedParam>
-      <code><![CDATA[$code]]></code>
-    </PossiblyUnusedParam>
     <PossiblyUnusedProperty>
       <code><![CDATA[$previous]]></code>
     </PossiblyUnusedProperty>
@@ -496,17 +423,6 @@
     <EmptyArrayAccess>
       <code><![CDATA[$result[$i]]]></code>
     </EmptyArrayAccess>
-    <FalsableReturnStatement>
-      <code><![CDATA[false]]></code>
-    </FalsableReturnStatement>
-    <InvalidReturnStatement>
-      <code><![CDATA[$this->dbc]]></code>
-      <code><![CDATA[true]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[bol]]></code>
-      <code><![CDATA[bool]]></code>
-    </InvalidReturnType>
     <InvalidScalarArgument>
       <code><![CDATA[$this->dbport]]></code>
       <code><![CDATA[$this->dbport]]></code>
@@ -516,6 +432,7 @@
       <code><![CDATA[dbMySQLCommit]]></code>
       <code><![CDATA[dbMySQLInsertId]]></code>
       <code><![CDATA[dbMySQLTransaction]]></code>
+      <code><![CDATA[filterData]]></code>
       <code><![CDATA[getNumRows]]></code>
       <code><![CDATA[getResult]]></code>
       <code><![CDATA[isTableExists]]></code>
@@ -528,18 +445,9 @@
       <code><![CDATA[$counter]]></code>
       <code><![CDATA[$errors]]></code>
     </PossiblyUnusedProperty>
-    <PossiblyUnusedReturnValue>
-      <code><![CDATA[bool]]></code>
-    </PossiblyUnusedReturnValue>
-    <UndefinedDocblockClass>
-      <code><![CDATA[bol]]></code>
-    </UndefinedDocblockClass>
     <UndefinedFunction>
       <code><![CDATA['escape_string']]></code>
     </UndefinedFunction>
-    <UnusedDocblockParam>
-      <code><![CDATA[$ca]]></code>
-    </UnusedDocblockParam>
     <UnusedProperty>
       <code><![CDATA[$report_mode]]></code>
     </UnusedProperty>
@@ -592,11 +500,8 @@
   </file>
   <file src="lib/core/HandleRequest.php">
     <FalsableReturnStatement>
-      <code><![CDATA[$path]]></code>
+      <code><![CDATA[self::$requestPathProcessed = $path]]></code>
     </FalsableReturnStatement>
-    <InvalidPropertyFetch>
-      <code><![CDATA[self::$requestPathURI->matched]]></code>
-    </InvalidPropertyFetch>
     <PossiblyUnusedMethod>
       <code><![CDATA[findRequestToRules]]></code>
     </PossiblyUnusedMethod>
@@ -661,18 +566,8 @@
     <PossiblyUnusedReturnValue>
       <code><![CDATA[void|bool]]></code>
     </PossiblyUnusedReturnValue>
-    <UnusedDocblockParam>
-      <code><![CDATA[$_printError]]></code>
-      <code><![CDATA[$clear]]></code>
-      <code><![CDATA[$error_file]]></code>
-    </UnusedDocblockParam>
   </file>
   <file src="lib/core/Mailer.php">
-    <InvalidPropertyAssignmentValue>
-      <code><![CDATA[true]]></code>
-      <code><![CDATA[true]]></code>
-      <code><![CDATA[true]]></code>
-    </InvalidPropertyAssignmentValue>
     <PossiblyUnusedMethod>
       <code><![CDATA[setFrom]]></code>
       <code><![CDATA[setHTMLBody]]></code>
@@ -695,31 +590,11 @@
     <InvalidScalarArgument>
       <code><![CDATA[1]]></code>
     </InvalidScalarArgument>
-    <UndefinedDocblockClass>
-      <code><![CDATA[num|int]]></code>
-    </UndefinedDocblockClass>
-    <UnusedMethod>
-      <code><![CDATA[errorCodeMessage]]></code>
-      <code><![CDATA[writeMessageToFile]]></code>
-    </UnusedMethod>
-    <UnusedParam>
-      <code><![CDATA[$code]]></code>
-      <code><![CDATA[$description]]></code>
-      <code><![CDATA[$file]]></code>
-      <code><![CDATA[$line]]></code>
-      <code><![CDATA[$logPath]]></code>
-    </UnusedParam>
-    <UnusedProperty>
-      <code><![CDATA[$display_errors]]></code>
-    </UnusedProperty>
     <UnusedVariable>
       <code><![CDATA[$msg]]></code>
     </UnusedVariable>
   </file>
   <file src="lib/core/ModelException.php">
-    <PossiblyUnusedParam>
-      <code><![CDATA[$code]]></code>
-    </PossiblyUnusedParam>
     <UnusedClass>
       <code><![CDATA[ModelException]]></code>
     </UnusedClass>
@@ -733,12 +608,15 @@
     </UnusedVariable>
   </file>
   <file src="lib/core/ProviderException.php">
-    <PossiblyUnusedParam>
-      <code><![CDATA[$code]]></code>
-    </PossiblyUnusedParam>
     <UnusedClass>
       <code><![CDATA[ProviderException]]></code>
     </UnusedClass>
+  </file>
+  <file src="lib/core/PhpRuntimeSecurityGuard.php">
+    <PossiblyUnusedMethod>
+      <code><![CDATA[fixedReleases]]></code>
+      <code><![CDATA[isVulnerable]]></code>
+    </PossiblyUnusedMethod>
   </file>
   <file src="lib/core/Psr4AutoloadTest.php">
     <UnusedClass>
@@ -755,12 +633,6 @@
     <InvalidDocblock>
       <code><![CDATA[private static $data = [];]]></code>
     </InvalidDocblock>
-    <InvalidReturnStatement>
-      <code><![CDATA[isset(self::$data[$key])]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[array]]></code>
-    </InvalidReturnType>
     <PossiblyUnusedMethod>
       <code><![CDATA[__construct]]></code>
       <code><![CDATA[getObjectRegistered]]></code>
@@ -783,6 +655,11 @@
       <code><![CDATA[break;]]></code>
     </UnevaluatedCode>
   </file>
+  <file src="lib/core/ScriptlogCryptonize.php">
+    <PossiblyUnusedMethod>
+      <code><![CDATA[resetCipherKeyCache]]></code>
+    </PossiblyUnusedMethod>
+  </file>
   <file src="lib/core/ScriptlogScanner.php">
     <PossiblyUnusedMethod>
       <code><![CDATA[getFilter]]></code>
@@ -793,14 +670,6 @@
     <PossiblyUnusedMethod>
       <code><![CDATA[getError]]></code>
     </PossiblyUnusedMethod>
-  </file>
-  <file src="lib/core/ServiceException.php">
-    <PossiblyUnusedParam>
-      <code><![CDATA[$code]]></code>
-    </PossiblyUnusedParam>
-    <PossiblyUnusedProperty>
-      <code><![CDATA[$previous]]></code>
-    </PossiblyUnusedProperty>
   </file>
   <file src="lib/core/Session.php">
     <PossiblyUnusedMethod>
@@ -813,19 +682,13 @@
     </TypeDoesNotContainType>
   </file>
   <file src="lib/core/SessionMaker.php">
-    <InvalidReturnStatement>
-      <code><![CDATA[false]]></code>
-      <code><![CDATA[session_destroy()]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[void]]></code>
-    </InvalidReturnType>
     <ParamNameMismatch>
       <code><![CDATA[$data]]></code>
       <code><![CDATA[$id]]></code>
       <code><![CDATA[$id]]></code>
     </ParamNameMismatch>
     <PossiblyUnusedReturnValue>
+      <code><![CDATA[bool]]></code>
       <code><![CDATA[bool]]></code>
     </PossiblyUnusedReturnValue>
   </file>
@@ -838,9 +701,6 @@
     <InvalidArrayAccess>
       <code><![CDATA[$pages[$key]]]></code>
     </InvalidArrayAccess>
-    <UnusedDocblockParam>
-      <code><![CDATA[$sitemap]]></code>
-    </UnusedDocblockParam>
   </file>
   <file src="lib/core/Tokenizer.php">
     <FalsableReturnStatement>
@@ -849,9 +709,6 @@
     <UndefinedDocblockClass>
       <code><![CDATA[integer|number]]></code>
     </UndefinedDocblockClass>
-    <UnusedDocblockParam>
-      <code><![CDATA[$key]]></code>
-    </UnusedDocblockParam>
     <UnusedParam>
       <code><![CDATA[$length]]></code>
     </UnusedParam>
@@ -878,12 +735,6 @@
     </UnusedClass>
   </file>
   <file src="lib/dao/CommentDao.php">
-    <InvalidReturnStatement>
-      <code><![CDATA[$stmt > 0]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[integer|numeric]]></code>
-    </InvalidReturnType>
     <PossiblyUnusedMethod>
       <code><![CDATA[anonymizeComment]]></code>
       <code><![CDATA[checkCommentId]]></code>
@@ -911,9 +762,6 @@
     </UndefinedDocblockClass>
   </file>
   <file src="lib/dao/ConfigurationDao.php">
-    <InvalidParamDefault>
-      <code><![CDATA[integer]]></code>
-    </InvalidParamDefault>
     <InvalidReturnStatement>
       <code><![CDATA[(empty($configs)) ?: $configs]]></code>
       <code><![CDATA[(empty($detailConfig)) ?: $detailConfig]]></code>
@@ -933,8 +781,10 @@
       <code><![CDATA[findConfig]]></code>
       <code><![CDATA[findConfigs]]></code>
       <code><![CDATA[findGeneralConfigs]]></code>
+      <code><![CDATA[findReadingConfigs]]></code>
       <code><![CDATA[totalConfigRecords]]></code>
       <code><![CDATA[updateConfig]]></code>
+      <code><![CDATA[findSettingsByNames]]></code>
     </PossiblyUnusedMethod>
   </file>
   <file src="lib/dao/ConsentDao.php">
@@ -969,7 +819,6 @@
       <code><![CDATA[countLanguages]]></code>
       <code><![CDATA[createLanguage]]></code>
       <code><![CDATA[deleteLanguage]]></code>
-      <code><![CDATA[findActiveLanguages]]></code>
       <code><![CDATA[findAllLanguages]]></code>
       <code><![CDATA[findById]]></code>
       <code><![CDATA[findDefaultLanguage]]></code>
@@ -981,42 +830,25 @@
     <InvalidArgument>
       <code><![CDATA["media_id = {$idsanitized}"]]></code>
     </InvalidArgument>
-    <InvalidParamDefault>
-      <code><![CDATA[int]]></code>
-    </InvalidParamDefault>
     <InvalidReturnStatement>
-      <code><![CDATA[$stmt > 0]]></code>
       <code><![CDATA[(empty($allMedia)) ?: $allMedia]]></code>
       <code><![CDATA[(empty($mediaByType)) ?: $mediaByType]]></code>
     </InvalidReturnStatement>
     <InvalidReturnType>
       <code><![CDATA[array]]></code>
-      <code><![CDATA[numeric]]></code>
     </InvalidReturnType>
-    <MismatchingDocblockReturnType>
-      <code><![CDATA[integer|numeric]]></code>
-    </MismatchingDocblockReturnType>
     <PossiblyUnusedMethod>
       <code><![CDATA[checkMediaId]]></code>
       <code><![CDATA[dropDownMediaAccess]]></code>
-      <code><![CDATA[dropDownMediaSelect]]></code>
       <code><![CDATA[dropDownMediaStatus]]></code>
       <code><![CDATA[dropDownMediaTarget]]></code>
       <code><![CDATA[findAllMedia]]></code>
       <code><![CDATA[findMediaByType]]></code>
       <code><![CDATA[findMediaPage]]></code>
-      <code><![CDATA[imageUploadHandler]]></code>
       <code><![CDATA[totalMediaRecords]]></code>
       <code><![CDATA[updateMedia]]></code>
       <code><![CDATA[updateMediaMeta]]></code>
     </PossiblyUnusedMethod>
-    <PossiblyUnusedParam>
-      <code><![CDATA[$data]]></code>
-    </PossiblyUnusedParam>
-    <UnusedDocblockParam>
-      <code><![CDATA[$mediaId]]></code>
-      <code><![CDATA[$sanitize]]></code>
-    </UnusedDocblockParam>
     <UnusedVariable>
       <code><![CDATA[$image_src]]></code>
       <code><![CDATA[$m]]></code>
@@ -1025,20 +857,6 @@
     </UnusedVariable>
   </file>
   <file src="lib/dao/MenuDao.php">
-    <InvalidParamDefault>
-      <code><![CDATA[integer]]></code>
-    </InvalidParamDefault>
-    <InvalidReturnStatement>
-      <code><![CDATA[$dropDown]]></code>
-      <code><![CDATA[$stmt > 0]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[numeric]]></code>
-      <code><![CDATA[void]]></code>
-    </InvalidReturnType>
-    <MismatchingDocblockReturnType>
-      <code><![CDATA[integer|numeric]]></code>
-    </MismatchingDocblockReturnType>
     <PossiblyUnusedMethod>
       <code><![CDATA[__construct]]></code>
       <code><![CDATA[activateMenu]]></code>
@@ -1055,31 +873,8 @@
       <code><![CDATA[totalMenuRecords]]></code>
       <code><![CDATA[updateMenu]]></code>
     </PossiblyUnusedMethod>
-    <PossiblyUnusedParam>
-      <code><![CDATA[$data]]></code>
-      <code><![CDATA[$parentId]]></code>
-      <code><![CDATA[$sanitizing]]></code>
-    </PossiblyUnusedParam>
-    <UndefinedDocblockClass>
-      <code><![CDATA[num|int]]></code>
-      <code><![CDATA[num|int]]></code>
-      <code><![CDATA[num|int]]></code>
-    </UndefinedDocblockClass>
-    <UnusedDocblockParam>
-      <code><![CDATA[$fetchMode]]></code>
-      <code><![CDATA[$sanitize]]></code>
-    </UnusedDocblockParam>
   </file>
   <file src="lib/dao/PageDao.php">
-    <InvalidReturnStatement>
-      <code><![CDATA[$stmt > 0]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[numeric]]></code>
-    </InvalidReturnType>
-    <MismatchingDocblockReturnType>
-      <code><![CDATA[numeric]]></code>
-    </MismatchingDocblockReturnType>
     <PossiblyUnusedMethod>
       <code><![CDATA[checkPageId]]></code>
       <code><![CDATA[createPage]]></code>
@@ -1092,23 +887,8 @@
       <code><![CDATA[totalPageRecords]]></code>
       <code><![CDATA[updatePage]]></code>
     </PossiblyUnusedMethod>
-    <PossiblyUnusedParam>
-      <code><![CDATA[$data]]></code>
-    </PossiblyUnusedParam>
   </file>
   <file src="lib/dao/PluginDao.php">
-    <InvalidArrayAccess>
-      <code><![CDATA[$rows['plugin_sort']]]></code>
-    </InvalidArrayAccess>
-    <InvalidReturnStatement>
-      <code><![CDATA[$stmt > 0]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[numeric]]></code>
-    </InvalidReturnType>
-    <MismatchingDocblockReturnType>
-      <code><![CDATA[numeric]]></code>
-    </MismatchingDocblockReturnType>
     <PossiblyUnusedMethod>
       <code><![CDATA[activatePlugin]]></code>
       <code><![CDATA[checkPluginId]]></code>
@@ -1121,13 +901,6 @@
       <code><![CDATA[totalPluginRecords]]></code>
       <code><![CDATA[updatePlugin]]></code>
     </PossiblyUnusedMethod>
-    <PossiblyUnusedParam>
-      <code><![CDATA[$data]]></code>
-    </PossiblyUnusedParam>
-    <UnusedDocblockParam>
-      <code><![CDATA[$limit]]></code>
-      <code><![CDATA[$position]]></code>
-    </UnusedDocblockParam>
   </file>
   <file src="lib/dao/PostDao.php">
     <PossiblyUnusedMethod>
@@ -1189,49 +962,30 @@
     </PossiblyUnusedMethod>
   </file>
   <file src="lib/dao/ThemeDao.php">
-    <FalsableReturnStatement>
-      <code><![CDATA[false]]></code>
-    </FalsableReturnStatement>
-    <InvalidParamDefault>
-      <code><![CDATA[integer]]></code>
-    </InvalidParamDefault>
-    <InvalidReturnStatement>
-      <code><![CDATA[$stmt > 0]]></code>
-      <code><![CDATA[(empty($is_actived)) ?: $is_actived]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[boolen|string]]></code>
-      <code><![CDATA[numeric]]></code>
-    </InvalidReturnType>
-    <MismatchingDocblockReturnType>
-      <code><![CDATA[numeric|integer|null]]></code>
-    </MismatchingDocblockReturnType>
     <PossiblyUnusedMethod>
       <code><![CDATA[activateTheme]]></code>
       <code><![CDATA[checkThemeId]]></code>
       <code><![CDATA[deactivateTheme]]></code>
       <code><![CDATA[deleteTheme]]></code>
       <code><![CDATA[findTheme]]></code>
+      <code><![CDATA[findThemeLicense]]></code>
+      <code><![CDATA[findThemeLicensesByThemeId]]></code>
       <code><![CDATA[findThemes]]></code>
+      <code><![CDATA[getThemeType]]></code>
       <code><![CDATA[insertTheme]]></code>
+      <code><![CDATA[insertThemeLicense]]></code>
       <code><![CDATA[isThemeActived]]></code>
+      <code><![CDATA[saveLicense]]></code>
+      <code><![CDATA[setLicenseStatus]]></code>
       <code><![CDATA[totalThemeRecords]]></code>
       <code><![CDATA[updateTheme]]></code>
+      <code><![CDATA[updateThemeLicense]]></code>
     </PossiblyUnusedMethod>
-    <PossiblyUnusedParam>
-      <code><![CDATA[$data]]></code>
-    </PossiblyUnusedParam>
-    <UndefinedDocblockClass>
-      <code><![CDATA[boolen|string]]></code>
-    </UndefinedDocblockClass>
   </file>
   <file src="lib/dao/TopicDao.php">
-    <InvalidReturnStatement>
-      <code><![CDATA[$stmt > 0]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[numeric]]></code>
-    </InvalidReturnType>
+    <InvalidArgument>
+      <code><![CDATA[$sanitize]]></code>
+    </InvalidArgument>
     <PossiblyUnusedMethod>
       <code><![CDATA[checkTopicId]]></code>
       <code><![CDATA[countActiveTopics]]></code>
@@ -1239,20 +993,16 @@
       <code><![CDATA[deleteTopic]]></code>
       <code><![CDATA[deleteTopicCascade]]></code>
       <code><![CDATA[dropDownLocale]]></code>
+      <code><![CDATA[findActiveTopicWithPostCount]]></code>
       <code><![CDATA[findActiveTopicsPaginated]]></code>
       <code><![CDATA[findPostsByTopicPaginated]]></code>
       <code><![CDATA[findTopicBySlug]]></code>
       <code><![CDATA[findTopicWithPostCount]]></code>
       <code><![CDATA[insertTopicApi]]></code>
-      <code><![CDATA[setCheckBoxTopic]]></code>
       <code><![CDATA[totalTopicRecords]]></code>
       <code><![CDATA[updateTopic]]></code>
       <code><![CDATA[updateTopicApi]]></code>
     </PossiblyUnusedMethod>
-    <UnusedDocblockParam>
-      <code><![CDATA[$limit]]></code>
-      <code><![CDATA[$position]]></code>
-    </UnusedDocblockParam>
     <UnusedVariable>
       <code><![CDATA[$checked]]></code>
       <code><![CDATA[$checked]]></code>
@@ -1283,19 +1033,6 @@
     </PossiblyUnusedMethod>
   </file>
   <file src="lib/dao/UserDao.php">
-    <InvalidDocblock>
-      <code><![CDATA[[type]]]></code>
-    </InvalidDocblock>
-    <InvalidReturnStatement>
-      <code><![CDATA[$stmt > 0]]></code>
-      <code><![CDATA[$userAccount]]></code>
-      <code><![CDATA[true]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[false]]></code>
-      <code><![CDATA[int]]></code>
-      <code><![CDATA[numeric]]></code>
-    </InvalidReturnType>
     <PossiblyUnusedMethod>
       <code><![CDATA[activateUser]]></code>
       <code><![CDATA[checkUserId]]></code>
@@ -1306,17 +1043,15 @@
       <code><![CDATA[updateResetKey]]></code>
       <code><![CDATA[updateUserSession]]></code>
     </PossiblyUnusedMethod>
-    <UnusedDocblockParam>
-      <code><![CDATA[$accessLevel]]></code>
-      <code><![CDATA[$limit]]></code>
-      <code><![CDATA[$position]]></code>
-      <code><![CDATA[$sanitize]]></code>
-    </UnusedDocblockParam>
     <UnusedVariable>
       <code><![CDATA[$userAccount]]></code>
     </UnusedVariable>
   </file>
   <file src="lib/dao/UserTokenDao.php">
+    <InvalidArgument>
+      <code><![CDATA[$fetchMode]]></code>
+      <code><![CDATA[$fetchMode]]></code>
+    </InvalidArgument>
     <PossiblyUnusedMethod>
       <code><![CDATA[createUserToken]]></code>
       <code><![CDATA[deleteUserToken]]></code>
@@ -1324,9 +1059,11 @@
       <code><![CDATA[updateTokenExpired]]></code>
       <code><![CDATA[updateUserToken]]></code>
     </PossiblyUnusedMethod>
-    <UnusedDocblockParam>
-      <code><![CDATA[$sanitize]]></code>
-    </UnusedDocblockParam>
+  </file>
+  <file src="lib/dao/ApiIdempotencyDao.php">
+    <PossiblyUnusedMethod>
+      <code><![CDATA[cleanupExpired]]></code>
+    </PossiblyUnusedMethod>
   </file>
   <file src="lib/dto/PostRequestDto.php">
     <PossiblyUnusedMethod>
@@ -1350,27 +1087,21 @@
       <code><![CDATA[hasUploadError]]></code>
     </PossiblyUnusedMethod>
   </file>
+  <file src="lib/handler/AdminActionCommand.php">
+    <PossiblyUnusedMethod>
+      <code><![CDATA[execute]]></code>
+    </PossiblyUnusedMethod>
+  </file>
   <file src="lib/handler/AdminActionRegistry.php">
     <PossiblyUnusedMethod>
       <code><![CDATA[execute]]></code>
-      <code><![CDATA[has]]></code>
+      <code><![CDATA[register]]></code>
     </PossiblyUnusedMethod>
   </file>
   <file src="lib/handler/HomeHandler.php">
     <UnusedClass>
       <code><![CDATA[HomeHandler]]></code>
     </UnusedClass>
-  </file>
-  <file src="lib/main.php">
-    <UnusedVariable>
-      <code><![CDATA[$redirectUrl]]></code>
-    </UnusedVariable>
-  </file>
-  <file src="lib/model/ArchivesModel.php">
-    <MismatchingDocblockParamType>
-      <code><![CDATA[object]]></code>
-      <code><![CDATA[object]]></code>
-    </MismatchingDocblockParamType>
   </file>
   <file src="lib/model/DownloadModel.php">
     <PossiblyUnusedMethod>
@@ -1387,25 +1118,18 @@
       <code><![CDATA[getRecentDownloads]]></code>
       <code><![CDATA[updateMediaDownload]]></code>
     </PossiblyUnusedMethod>
-    <PossiblyUnusedParam>
-      <code><![CDATA[$bind]]></code>
-      <code><![CDATA[$mediaId]]></code>
-      <code><![CDATA[$sanitize]]></code>
-    </PossiblyUnusedParam>
-    <UndefinedDocblockClass>
-      <code><![CDATA[int|num]]></code>
-    </UndefinedDocblockClass>
   </file>
   <file src="lib/model/FrontContentModel.php">
     <InvalidArgument>
       <code><![CDATA[self::frontSanitizer()]]></code>
+      <code><![CDATA[self::frontSanitizer()]]></code>
     </InvalidArgument>
-    <InvalidClass>
-      <code><![CDATA[postModel]]></code>
-    </InvalidClass>
-    <InvalidDocblock>
-      <code><![CDATA[public static function frontLatestPosts($limit, PostModel $postModel, $position = null)]]></code>
-    </InvalidDocblock>
+    <InvalidReturnStatement>
+      <code><![CDATA[(function_exists('front_paginator')) ? front_paginator($perPage, $instance) : ""]]></code>
+    </InvalidReturnStatement>
+    <InvalidReturnType>
+      <code><![CDATA[object|string]]></code>
+    </InvalidReturnType>
     <PossiblyUnusedMethod>
       <code><![CDATA[frontArchiveIndex]]></code>
       <code><![CDATA[frontBlogPosts]]></code>
@@ -1419,7 +1143,6 @@
       <code><![CDATA[frontPostsByArchive]]></code>
       <code><![CDATA[frontPostsByTag]]></code>
       <code><![CDATA[frontPostsByTopic]]></code>
-      <code><![CDATA[frontPostsFeed]]></code>
       <code><![CDATA[frontRandomHeadlines]]></code>
       <code><![CDATA[frontRandomPosts]]></code>
       <code><![CDATA[frontRandomStickyPage]]></code>
@@ -1429,75 +1152,31 @@
       <code><![CDATA[frontTopicBySlug]]></code>
     </PossiblyUnusedMethod>
     <UndefinedDocblockClass>
-      <code><![CDATA[int|num]]></code>
-      <code><![CDATA[int|num]]></code>
-      <code><![CDATA[int|num]]></code>
       <code><![CDATA[int|number]]></code>
-      <code><![CDATA[num|int]]></code>
-      <code><![CDATA[num|int]]></code>
     </UndefinedDocblockClass>
     <UnusedParam>
-      <code><![CDATA[$id]]></code>
-      <code><![CDATA[$limit]]></code>
-      <code><![CDATA[$pageModel]]></code>
       <code><![CDATA[$postId]]></code>
       <code><![CDATA[$postModel]]></code>
-      <code><![CDATA[$postModel]]></code>
-      <code><![CDATA[$topicId]]></code>
-      <code><![CDATA[$topicId]]></code>
-      <code><![CDATA[$topicModel]]></code>
-      <code><![CDATA[$topicModel]]></code>
     </UnusedParam>
   </file>
-  <file src="lib/model/GalleryModel.php">
-    <PossiblyUnusedParam>
-      <code><![CDATA[$limit]]></code>
-      <code><![CDATA[$start]]></code>
-    </PossiblyUnusedParam>
-    <UndefinedDocblockClass>
-      <code><![CDATA[int|num]]></code>
-      <code><![CDATA[int|num]]></code>
-    </UndefinedDocblockClass>
-  </file>
   <file src="lib/model/PageModel.php">
-    <PossiblyUnusedMethod>
-      <code><![CDATA[getPageById]]></code>
-    </PossiblyUnusedMethod>
+    <InvalidArgument>
+      <code><![CDATA[$fetchMode]]></code>
+    </InvalidArgument>
   </file>
   <file src="lib/model/PostModel.php">
     <InvalidReturnStatement>
-      <code><![CDATA[(empty($entries)) ?: ['blogPosts' => $entries, 'paginationLink' => $this->pagination]]]></code>
-      <code><![CDATA[(empty($feeds)) ?: $feeds]]></code>
+      <code><![CDATA[(empty($sidebar_posts)) ?: ['sidebarPosts' => $sidebar_posts]]]></code>
     </InvalidReturnStatement>
     <InvalidReturnType>
-      <code><![CDATA[void]]></code>
-      <code><![CDATA[void]]></code>
+      <code><![CDATA[array]]></code>
     </InvalidReturnType>
     <PossiblyUnusedMethod>
       <code><![CDATA[getPostByAuthor]]></code>
       <code><![CDATA[getPostById]]></code>
       <code><![CDATA[getPostBySlug]]></code>
-      <code><![CDATA[getPostFeeds]]></code>
       <code><![CDATA[getRelatedPosts]]></code>
     </PossiblyUnusedMethod>
-    <PossiblyUnusedParam>
-      <code><![CDATA[$id]]></code>
-      <code><![CDATA[$limit]]></code>
-      <code><![CDATA[$limit]]></code>
-    </PossiblyUnusedParam>
-    <UndefinedDocblockClass>
-      <code><![CDATA[int|num]]></code>
-      <code><![CDATA[int|num]]></code>
-      <code><![CDATA[int|num]]></code>
-    </UndefinedDocblockClass>
-    <UnusedDocblockParam>
-      <code><![CDATA[$limit]]></code>
-      <code><![CDATA[$position]]></code>
-      <code><![CDATA[$sanitize]]></code>
-      <code><![CDATA[$start]]></code>
-      <code><![CDATA[$start]]></code>
-      <code><![CDATA[$status]]></code>
-    </UnusedDocblockParam>
     <UnusedVariable>
       <code><![CDATA[$entries]]></code>
     </UnusedVariable>
@@ -1506,9 +1185,6 @@
     <InvalidScalarArgument>
       <code><![CDATA[$tags]]></code>
     </InvalidScalarArgument>
-    <UnusedDocblockParam>
-      <code><![CDATA[$paginator]]></code>
-    </UnusedDocblockParam>
     <UnusedVariable>
       <code><![CDATA[$entries]]></code>
     </UnusedVariable>
@@ -1516,27 +1192,10 @@
   <file src="lib/model/TopicModel.php">
     <InvalidReturnStatement>
       <code><![CDATA[(empty($active_topics)) ?: $active_topics]]></code>
-      <code><![CDATA[implode("", $link)]]></code>
     </InvalidReturnStatement>
     <InvalidReturnType>
       <code><![CDATA[array]]></code>
-      <code><![CDATA[array]]></code>
     </InvalidReturnType>
-    <PossiblyUnusedMethod>
-      <code><![CDATA[getPostsPublishedByTopic]]></code>
-      <code><![CDATA[getTopicById]]></code>
-    </PossiblyUnusedMethod>
-    <PossiblyUnusedParam>
-      <code><![CDATA[$fetchMode]]></code>
-      <code><![CDATA[$id]]></code>
-    </PossiblyUnusedParam>
-    <UndefinedDocblockClass>
-      <code><![CDATA[int|num]]></code>
-    </UndefinedDocblockClass>
-    <UnusedDocblockParam>
-      <code><![CDATA[$fetchMode]]></code>
-      <code><![CDATA[$sanitize]]></code>
-    </UnusedDocblockParam>
     <UnusedVariable>
       <code><![CDATA[$entries]]></code>
     </UnusedVariable>
@@ -1553,9 +1212,6 @@
     </InvalidScalarArgument>
   </file>
   <file src="lib/service/CommentService.php">
-    <InvalidDocblock>
-      <code><![CDATA[private $sanitizer;]]></code>
-    </InvalidDocblock>
     <PossiblyUnusedMethod>
       <code><![CDATA[commentStatementDropDown]]></code>
       <code><![CDATA[countReplies]]></code>
@@ -1582,19 +1238,14 @@
   </file>
   <file src="lib/service/ConfigurationService.php">
     <PossiblyUnusedMethod>
-      <code><![CDATA[addSetting]]></code>
       <code><![CDATA[grabGeneralSettings]]></code>
       <code><![CDATA[grabReadingSettings]]></code>
       <code><![CDATA[grabSetting]]></code>
-      <code><![CDATA[grabSettings]]></code>
       <code><![CDATA[membershipDefaultRoleDropDown]]></code>
-      <code><![CDATA[modifySetting]]></code>
       <code><![CDATA[removeSetting]]></code>
-      <code><![CDATA[setConfigId]]></code>
-      <code><![CDATA[setConfigName]]></code>
-      <code><![CDATA[setConfigValue]]></code>
       <code><![CDATA[timezoneIdentifierDropDown]]></code>
       <code><![CDATA[totalSettings]]></code>
+      <code><![CDATA[getApiRateLimitSettings]]></code>
     </PossiblyUnusedMethod>
   </file>
   <file src="lib/service/ConsentService.php">
@@ -1624,27 +1275,6 @@
     </UnusedClass>
   </file>
   <file src="lib/service/DownloadService.php">
-    <FalsableReturnStatement>
-      <code><![CDATA[function_exists('generate_media_identifier')
-            ? generate_media_identifier()
-            : sprintf(
-                '%04x%04x-%04x-%04x-%04x-%04x%04x%04x',
-                mt_rand(0, 0xffff),
-                mt_rand(0, 0xffff),
-                mt_rand(0, 0xffff),
-                mt_rand(0, 0x0fff) | 0x4000,
-                mt_rand(0, 0x3fff) | 0x8000,
-                mt_rand(0, 0xffff),
-                mt_rand(0, 0xffff),
-                mt_rand(0, 0xffff)
-            )]]></code>
-    </FalsableReturnStatement>
-    <InvalidReturnStatement>
-      <code><![CDATA[$identifier]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[int]]></code>
-    </InvalidReturnType>
     <PossiblyUnusedMethod>
       <code><![CDATA[refreshDownloadExpiry]]></code>
     </PossiblyUnusedMethod>
@@ -1655,16 +1285,11 @@
   <file src="lib/service/ExportService.php">
     <PossiblyUnusedMethod>
       <code><![CDATA[__construct]]></code>
-      <code><![CDATA[exportToBlogspot]]></code>
-      <code><![CDATA[exportToGhost]]></code>
-      <code><![CDATA[exportToScriptlog]]></code>
-      <code><![CDATA[exportToWordPress]]></code>
       <code><![CDATA[getCategories]]></code>
       <code><![CDATA[getPages]]></code>
       <code><![CDATA[getPosts]]></code>
       <code><![CDATA[getStats]]></code>
       <code><![CDATA[sanitizeInput]]></code>
-      <code><![CDATA[setAuthorId]]></code>
     </PossiblyUnusedMethod>
   </file>
   <file src="lib/service/FrontService.php">
@@ -1692,17 +1317,6 @@
     </UnusedProperty>
   </file>
   <file src="lib/service/MediaService.php">
-    <InvalidReturnStatement>
-      <code><![CDATA[$this->mediaDao->updateMediaMeta($this->sanitizer, [
-                'meta_key' => $this->meta_key,
-                'meta_value' => $this->meta_value
-            ], $this->mediaId)]]></code>
-    </InvalidReturnStatement>
-    <MismatchingDocblockParamType>
-      <code><![CDATA[object]]></code>
-      <code><![CDATA[object]]></code>
-      <code><![CDATA[object]]></code>
-    </MismatchingDocblockParamType>
     <PossiblyUnusedMethod>
       <code><![CDATA[__construct]]></code>
       <code><![CDATA[addMedia]]></code>
@@ -1763,23 +1377,17 @@
       <code><![CDATA[totalMenus]]></code>
       <code><![CDATA[visibilityDropDown]]></code>
     </PossiblyUnusedMethod>
-    <PossiblyUnusedParam>
-      <code><![CDATA[$sort]]></code>
-    </PossiblyUnusedParam>
-    <UndefinedDocblockClass>
-      <code><![CDATA[int|num]]></code>
-    </UndefinedDocblockClass>
   </file>
   <file src="lib/service/MigrationService.php">
+    <InvalidReturnStatement>
+      <code><![CDATA[empty($users) ? array() : $users]]></code>
+    </InvalidReturnStatement>
+    <InvalidReturnType>
+      <code><![CDATA[array]]></code>
+    </InvalidReturnType>
     <PossiblyUnusedMethod>
       <code><![CDATA[__construct]]></code>
       <code><![CDATA[getStats]]></code>
-      <code><![CDATA[importFromBlogspot]]></code>
-      <code><![CDATA[importFromGhost]]></code>
-      <code><![CDATA[importFromScriptlog]]></code>
-      <code><![CDATA[importFromWordPress]]></code>
-      <code><![CDATA[previewImport]]></code>
-      <code><![CDATA[setAuthorId]]></code>
     </PossiblyUnusedMethod>
     <UnusedProperty>
       <code><![CDATA[$sanitizer]]></code>
@@ -1797,13 +1405,13 @@
     </PossiblyUnusedReturnValue>
   </file>
   <file src="lib/service/PageService.php">
-    <InvalidPropertyAssignmentValue>
-      <code><![CDATA[$page_sticky]]></code>
-    </InvalidPropertyAssignmentValue>
     <PossiblyUnusedMethod>
       <code><![CDATA[__construct]]></code>
       <code><![CDATA[addPage]]></code>
       <code><![CDATA[commentStatusDropDown]]></code>
+      <code><![CDATA[createPageMedia]]></code>
+      <code><![CDATA[createPageMediaMeta]]></code>
+      <code><![CDATA[getImageRadioButton]]></code>
       <code><![CDATA[grabPage]]></code>
       <code><![CDATA[grabPages]]></code>
       <code><![CDATA[localeDropDown]]></code>
@@ -1828,13 +1436,8 @@
       <code><![CDATA[setSticky]]></code>
       <code><![CDATA[totalPages]]></code>
     </PossiblyUnusedMethod>
-    <PossiblyUnusedParam>
-      <code><![CDATA[$id]]></code>
-      <code><![CDATA[$post_image]]></code>
-    </PossiblyUnusedParam>
     <RedundantCondition>
       <code><![CDATA[method_exists($medialib, 'deleteMedia')]]></code>
-      <code><![CDATA[method_exists($medialib, 'findMediaById')]]></code>
     </RedundantCondition>
     <RedundantPropertyInitializationCheck>
       <code><![CDATA[$this->page_locale]]></code>
@@ -1843,20 +1446,13 @@
       <code><![CDATA['en']]></code>
     </RedundantPropertyInitializationCheck>
     <UndefinedDocblockClass>
-      <code><![CDATA[interger]]></code>
       <code><![CDATA[int|number]]></code>
-      <code><![CDATA[slug]]></code>
     </UndefinedDocblockClass>
-    <UnusedDocblockParam>
-      <code><![CDATA[$type]]></code>
-    </UnusedDocblockParam>
+    <UnusedParam>
+      <code><![CDATA[$id]]></code>
+    </UnusedParam>
   </file>
   <file src="lib/service/PluginService.php">
-    <MismatchingDocblockParamType>
-      <code><![CDATA[object]]></code>
-      <code><![CDATA[object]]></code>
-      <code><![CDATA[object]]></code>
-    </MismatchingDocblockParamType>
     <PossiblyUnusedMethod>
       <code><![CDATA[__construct]]></code>
       <code><![CDATA[activateInstalledPlugin]]></code>
@@ -1882,37 +1478,33 @@
       <code><![CDATA[$sort]]></code>
       <code><![CDATA[$status]]></code>
     </UnusedProperty>
-    <UnusedVariable>
-      <code><![CDATA[$result]]></code>
-    </UnusedVariable>
   </file>
   <file src="lib/service/PostApplicationService.php">
+    <InvalidArgument>
+      <code><![CDATA[$this->postService->postAuthorId()]]></code>
+      <code><![CDATA[$this->postService->postAuthorId()]]></code>
+    </InvalidArgument>
     <PossiblyUnusedMethod>
       <code><![CDATA[__construct]]></code>
     </PossiblyUnusedMethod>
   </file>
   <file src="lib/service/PostService.php">
-    <FalsableReturnStatement>
-      <code><![CDATA[false]]></code>
-    </FalsableReturnStatement>
     <InvalidArgument>
+      <code><![CDATA[$file_size]]></code>
       <code><![CDATA[$mediaId]]></code>
+      <code><![CDATA[$selected]]></code>
     </InvalidArgument>
-    <InvalidPropertyAssignmentValue>
-      <code><![CDATA[$post_image]]></code>
-      <code><![CDATA[$tags]]></code>
-    </InvalidPropertyAssignmentValue>
-    <MismatchingDocblockParamType>
-      <code><![CDATA[object]]></code>
-      <code><![CDATA[object]]></code>
-      <code><![CDATA[object]]></code>
-    </MismatchingDocblockParamType>
-    <PossiblyUnusedReturnValue>
-      <code><![CDATA[integer]]></code>
-    </PossiblyUnusedReturnValue>
+    <InvalidNullableReturnType>
+      <code><![CDATA[string]]></code>
+      <code><![CDATA[string]]></code>
+    </InvalidNullableReturnType>
+    <NullableReturnStatement>
+      <code><![CDATA[$this->mediaDao !== null ? $this->mediaDao->dropDownMediaSelect($selected) : null]]></code>
+      <code><![CDATA[$this->mediaDao !== null ? $this->mediaDao->imageUploadHandler($mediaId) : null]]></code>
+      <code><![CDATA[$this->topicDao !== null ? $this->topicDao->setCheckBoxTopic($postId) : null]]></code>
+    </NullableReturnStatement>
     <RedundantCondition>
       <code><![CDATA[method_exists($medialib, 'deleteMedia')]]></code>
-      <code><![CDATA[method_exists($medialib, 'findMediaBlog')]]></code>
     </RedundantCondition>
     <RedundantPropertyInitializationCheck>
       <code><![CDATA[$this->post_locale]]></code>
@@ -1944,38 +1536,49 @@
       <code><![CDATA[$created_at]]></code>
     </UnusedProperty>
   </file>
+  <file src="lib/service/ScheduledPostService.php">
+    <PossiblyUnusedReturnValue>
+      <code><![CDATA[int]]></code>
+    </PossiblyUnusedReturnValue>
+    <RedundantCast>
+      <code><![CDATA[(string)$cacheDir]]></code>
+    </RedundantCast>
+  </file>
+  <file src="lib/service/ThemeLicenseService.php">
+    <InvalidArgument>
+      <code><![CDATA[$context]]></code>
+      <code><![CDATA[false]]></code>
+    </InvalidArgument>
+    <PossiblyUnusedMethod>
+      <code><![CDATA[isPremiumTheme]]></code>
+      <code><![CDATA[validate]]></code>
+    </PossiblyUnusedMethod>
+    <PossiblyUnusedReturnValue>
+      <code><![CDATA[array{success: bool, message: string, data?: array}]]></code>
+    </PossiblyUnusedReturnValue>
+    <UnusedVariable>
+      <code><![CDATA[$ch]]></code>
+    </UnusedVariable>
+  </file>
   <file src="lib/service/ThemeService.php">
-    <MismatchingDocblockReturnType>
-      <code><![CDATA[integer|numeric|null]]></code>
-    </MismatchingDocblockReturnType>
     <PossiblyUnusedMethod>
       <code><![CDATA[__construct]]></code>
+      <code><![CDATA[activateInstalledTheme]]></code>
       <code><![CDATA[setThemeStatus]]></code>
     </PossiblyUnusedMethod>
-    <PossiblyUnusedParam>
-      <code><![CDATA[$data]]></code>
-    </PossiblyUnusedParam>
     <PossiblyUnusedReturnValue>
       <code><![CDATA[bool]]></code>
     </PossiblyUnusedReturnValue>
+    <RedundantCast>
+      <code><![CDATA[(string)$licenseKey]]></code>
+      <code><![CDATA[(string)$licenseKey]]></code>
+      <code><![CDATA[(string)$licenseKey]]></code>
+    </RedundantCast>
     <UnusedProperty>
       <code><![CDATA[$theme_status]]></code>
     </UnusedProperty>
   </file>
   <file src="lib/service/TopicService.php">
-    <MismatchingDocblockReturnType>
-      <code><![CDATA[integer|numeric|null]]></code>
-    </MismatchingDocblockReturnType>
-    <PossiblyUnusedMethod>
-      <code><![CDATA[grabTopic]]></code>
-      <code><![CDATA[modifyTopic]]></code>
-      <code><![CDATA[removeTopic]]></code>
-      <code><![CDATA[setTopicId]]></code>
-      <code><![CDATA[setTopicStatus]]></code>
-    </PossiblyUnusedMethod>
-    <PossiblyUnusedParam>
-      <code><![CDATA[$data]]></code>
-    </PossiblyUnusedParam>
     <RedundantPropertyInitializationCheck>
       <code><![CDATA[$this->topic_locale]]></code>
       <code><![CDATA[$this->topic_locale]]></code>
@@ -2007,39 +1610,25 @@
     <InvalidArgument>
       <code><![CDATA[0]]></code>
     </InvalidArgument>
+    <InvalidPropertyAssignmentValue>
+      <code><![CDATA[$user_banned]]></code>
+    </InvalidPropertyAssignmentValue>
     <PossiblyUnusedMethod>
-      <code><![CDATA[addUser]]></code>
       <code><![CDATA[checkUserLogin]]></code>
       <code><![CDATA[grabUser]]></code>
       <code><![CDATA[grabUserByLogin]]></code>
-      <code><![CDATA[grabUsers]]></code>
       <code><![CDATA[isEmailExists]]></code>
       <code><![CDATA[modifyTokenExpired]]></code>
-      <code><![CDATA[modifyUser]]></code>
       <code><![CDATA[reAuthenticateUserPrivilege]]></code>
-      <code><![CDATA[removeUser]]></code>
       <code><![CDATA[setCookieExpireDate]]></code>
       <code><![CDATA[setPwdHash]]></code>
       <code><![CDATA[setSelectorHash]]></code>
       <code><![CDATA[setUserActivationKey]]></code>
-      <code><![CDATA[setUserBanned]]></code>
-      <code><![CDATA[setUserEmail]]></code>
-      <code><![CDATA[setUserFullname]]></code>
-      <code><![CDATA[setUserId]]></code>
-      <code><![CDATA[setUserLevel]]></code>
-      <code><![CDATA[setUserLogin]]></code>
-      <code><![CDATA[setUserPass]]></code>
       <code><![CDATA[setUserSession]]></code>
       <code><![CDATA[setUserUrl]]></code>
       <code><![CDATA[totalUsers]]></code>
       <code><![CDATA[userLevelDropDown]]></code>
     </PossiblyUnusedMethod>
-    <PossiblyUnusedParam>
-      <code><![CDATA[$user_banned]]></code>
-    </PossiblyUnusedParam>
-    <UndefinedDocblockClass>
-      <code><![CDATA[strin]]></code>
-    </UndefinedDocblockClass>
     <UnusedProperty>
       <code><![CDATA[$key]]></code>
     </UnusedProperty>
@@ -2067,28 +1656,19 @@
       <code><![CDATA['nav.tools' => 'Tools']]></code>
     </DuplicateArrayKey>
   </file>
-  <file src="lib/utility/app-info.php">
-    <InvalidReturnStatement>
-      <code><![CDATA[(class_exists('AppConfig')) ? AppConfig::readConfiguration(invoke_config()) : ""]]></code>
-      <code><![CDATA[(class_exists('AppConfig')) ? AppConfig::readConfiguration(invoke_config()) : ""]]></code>
-      <code><![CDATA[(is_array($app_info)) ? $app_info : ""]]></code>
-    </InvalidReturnStatement>
-    <RedundantCondition>
-      <code><![CDATA[is_array($app_info)]]></code>
-    </RedundantCondition>
-    <TypeDoesNotContainType>
-      <code><![CDATA[""]]></code>
-    </TypeDoesNotContainType>
-  </file>
   <file src="lib/utility/app-key.php">
     <UnusedVariable>
       <code><![CDATA[$appKey]]></code>
     </UnusedVariable>
   </file>
+  <file src="lib/utility/app-settings.php">
+    <UnusedVariable>
+      <code><![CDATA[$settings]]></code>
+      <code><![CDATA[$settings]]></code>
+    </UnusedVariable>
+  </file>
   <file src="lib/utility/archive-scanner.php">
     <UndefinedClass>
-      <code><![CDATA[BombScanner]]></code>
-      <code><![CDATA[BombScanner]]></code>
       <code><![CDATA[RarBombEngine]]></code>
       <code><![CDATA[ZipBombEngine]]></code>
     </UndefinedClass>
@@ -2101,9 +1681,6 @@
     <NullArgument>
       <code><![CDATA[null]]></code>
     </NullArgument>
-    <ReferenceReusedFromConfusingScope>
-      <code><![CDATA[$ext]]></code>
-    </ReferenceReusedFromConfusingScope>
     <UnusedFunctionCall>
       <code><![CDATA[\spl_autoload_extensions]]></code>
     </UnusedFunctionCall>
@@ -2113,12 +1690,12 @@
       <code><![CDATA[$block]]></code>
     </UnusedVariable>
   </file>
-  <file src="lib/utility/catch-weblink.php">
+  <file src="lib/utility/build-query.php">
     <InvalidNullableReturnType>
-      <code><![CDATA[array]]></code>
+      <code><![CDATA[string]]></code>
     </InvalidNullableReturnType>
     <NullableReturnStatement>
-      <code><![CDATA[null]]></code>
+      <code><![CDATA[escape_html($url)]]></code>
     </NullableReturnStatement>
   </file>
   <file src="lib/utility/certificate-authority.php">
@@ -2142,9 +1719,6 @@
     <ParadoxicalCondition>
       <code><![CDATA[CONNECTION_ABORTED & CONNECTION_TIMEOUT]]></code>
     </ParadoxicalCondition>
-    <UnusedDocblockParam>
-      <code><![CDATA[$hostname]]></code>
-    </UnusedDocblockParam>
   </file>
   <file src="lib/utility/check-weblink.php">
     <UndefinedDocblockClass>
@@ -2153,23 +1727,12 @@
     </UndefinedDocblockClass>
   </file>
   <file src="lib/utility/comment-submission.php">
-    <MismatchingDocblockParamType>
-      <code><![CDATA[int|numeric]]></code>
-    </MismatchingDocblockParamType>
     <RedundantCondition>
       <code><![CDATA[$commentProvider instanceof CommentModel]]></code>
     </RedundantCondition>
     <UnusedVariable>
       <code><![CDATA[$errors]]></code>
     </UnusedVariable>
-  </file>
-  <file src="lib/utility/convert-to-paragraph.php">
-    <InvalidReturnStatement>
-      <code><![CDATA['<p>' . preg_replace('/[\r\n]+/', "</p>\n<p>", $text) . "</p>\n"]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[void]]></code>
-    </InvalidReturnType>
   </file>
   <file src="lib/utility/cookie-consent.php">
     <InvalidReturnType>
@@ -2178,12 +1741,8 @@
   </file>
   <file src="lib/utility/cookies-baked.php">
     <FalsableReturnStatement>
-      <code><![CDATA[false]]></code>
       <code><![CDATA[hash_hmac('sha384', $app_email . $app_key . get_ip_address(), hash('sha384', $app_email . $app_key . get_ip_address(), true))]]></code>
     </FalsableReturnStatement>
-    <InvalidArrayOffset>
-      <code><![CDATA[$_COOKIE[$cookies]]]></code>
-    </InvalidArrayOffset>
     <InvalidIterator>
       <code><![CDATA[$_COOKIE[$cookies]]]></code>
     </InvalidIterator>
@@ -2192,15 +1751,30 @@
     </UnusedForeachValue>
   </file>
   <file src="lib/utility/create-thumbnail.php">
-    <UndefinedDocblockClass>
-      <code><![CDATA[int|num]]></code>
-      <code><![CDATA[int|num]]></code>
-      <code><![CDATA[int|num]]></code>
-      <code><![CDATA[int|num]]></code>
-      <code><![CDATA[int|num]]></code>
-      <code><![CDATA[int|num]]></code>
-      <code><![CDATA[int|num]]></code>
-    </UndefinedDocblockClass>
+    <InvalidOperand>
+      <code><![CDATA[$current_height - ($y_offset * 2)]]></code>
+      <code><![CDATA[$current_width - ($x_offset * 2)]]></code>
+      <code><![CDATA[$img_scaled * $current_height]]></code>
+      <code><![CDATA[$img_scaled * $current_width]]></code>
+      <code><![CDATA[$x_offset * 2]]></code>
+      <code><![CDATA[$y_offset * 2]]></code>
+    </InvalidOperand>
+    <InvalidScalarArgument>
+      <code><![CDATA[$new_height]]></code>
+      <code><![CDATA[$new_height]]></code>
+      <code><![CDATA[$new_width]]></code>
+      <code><![CDATA[$new_width]]></code>
+      <code><![CDATA[$square_size]]></code>
+      <code><![CDATA[$square_size]]></code>
+      <code><![CDATA[$x_offset]]></code>
+      <code><![CDATA[$y_offset]]></code>
+    </InvalidScalarArgument>
+    <TypeDoesNotContainType>
+      <code><![CDATA[$new_canves instanceof \GdImage]]></code>
+      <code><![CDATA[$new_canves instanceof \GdImage]]></code>
+      <code><![CDATA[is_resource($new_canves) || $new_canves instanceof \GdImage]]></code>
+      <code><![CDATA[is_resource($new_canves) || $new_canves instanceof \GdImage]]></code>
+    </TypeDoesNotContainType>
   </file>
   <file src="lib/utility/current-load-page.php">
     <FalsableReturnStatement>
@@ -2227,24 +1801,19 @@
     <EmptyArrayAccess>
       <code><![CDATA[$result[ $i ]]]></code>
     </EmptyArrayAccess>
-    <InvalidReturnStatement>
-      <code><![CDATA[$dbscheme]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[void]]></code>
-    </InvalidReturnType>
-    <NullableReturnStatement>
-      <code><![CDATA[null]]></code>
-      <code><![CDATA[null]]></code>
-    </NullableReturnStatement>
     <UnusedVariable>
       <code><![CDATA[$dbscheme]]></code>
     </UnusedVariable>
   </file>
-  <file src="lib/utility/do-logout.php">
-    <InvalidReturnStatement>
-      <code><![CDATA[$authenticator->logout()]]></code>
-    </InvalidReturnStatement>
+  <file src="lib/utility/dotenv-cache.php">
+    <RedundantCondition>
+      <code><![CDATA[is_array($_ENV)]]></code>
+      <code><![CDATA[is_array($_ENV)]]></code>
+      <code><![CDATA[is_string($cacheFile)]]></code>
+    </RedundantCondition>
+    <TypeDoesNotContainType>
+      <code><![CDATA[array()]]></code>
+    </TypeDoesNotContainType>
   </file>
   <file src="lib/utility/download-handler.php">
     <FalsableReturnStatement>
@@ -2266,31 +1835,7 @@
       <code><![CDATA[$result]]></code>
     </RedundantCondition>
   </file>
-  <file src="lib/utility/email-validation.php">
-    <UnusedDocblockParam>
-      <code><![CDATA[$validation_type]]></code>
-    </UnusedDocblockParam>
-  </file>
-  <file src="lib/utility/encrypt-decrypt.php">
-    <RedundantCondition>
-      <code><![CDATA['openssl_random_pseudo_bytes']]></code>
-    </RedundantCondition>
-    <UnusedDocblockParam>
-      <code><![CDATA[$text]]></code>
-      <code><![CDATA[$text]]></code>
-    </UnusedDocblockParam>
-  </file>
   <file src="lib/utility/escape-html.php">
-    <InvalidDocblock>
-      <code><![CDATA[[type]]]></code>
-    </InvalidDocblock>
-    <InvalidReturnStatement>
-      <code><![CDATA[is_object($escaper) ? $escaper->escapeHtml($input) : ""]]></code>
-      <code><![CDATA[is_object($escaper) ? $escaper->escapeHtmlAttr($input) : ""]]></code>
-    </InvalidReturnStatement>
-    <NullableReturnStatement>
-      <code><![CDATA[base_escape($input, $type, $escaper)]]></code>
-    </NullableReturnStatement>
     <UnevaluatedCode>
       <code><![CDATA[return '';]]></code>
     </UnevaluatedCode>
@@ -2366,9 +1911,12 @@
     </InvalidOperand>
   </file>
   <file src="lib/utility/front-paginator.php">
-    <UndefinedDocblockClass>
-      <code><![CDATA[num|int]]></code>
-    </UndefinedDocblockClass>
+    <InvalidReturnStatement>
+      <code><![CDATA[(class_exists('Paginator')) ? new Paginator($perPage, $instance) : ""]]></code>
+    </InvalidReturnStatement>
+    <InvalidReturnType>
+      <code><![CDATA[object|bool]]></code>
+    </InvalidReturnType>
   </file>
   <file src="lib/utility/generate-media-identifier.php">
     <FalsableReturnStatement>
@@ -2394,18 +1942,6 @@
     </UndefinedDocblockClass>
   </file>
   <file src="lib/utility/get-browser-name.php">
-    <InvalidReturnStatement>
-      <code><![CDATA[array(
-        'userAgent' => $u_agent,
-        'name'      => $bname,
-        'version'   => $version,
-        'platform'  => $platform,
-        'pattern'    => $pattern
-    )]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[string]]></code>
-    </InvalidReturnType>
     <TypeDoesNotContainType>
       <code><![CDATA[$version == ""]]></code>
     </TypeDoesNotContainType>
@@ -2425,27 +1961,11 @@
     <InvalidPassByReference>
       <code><![CDATA[explode(".", $file_name)]]></code>
     </InvalidPassByReference>
-    <InvalidReturnStatement>
-      <code><![CDATA[$extension[1]]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[array]]></code>
-    </InvalidReturnType>
     <UnusedVariable>
       <code><![CDATA[$extension]]></code>
     </UnusedVariable>
   </file>
   <file src="lib/utility/get-ip-address.php">
-    <InvalidOperand>
-      <code><![CDATA[$netmask]]></code>
-      <code><![CDATA[pow(2, (32 - $netmask)) - 1]]></code>
-    </InvalidOperand>
-    <InvalidReturnStatement>
-      <code><![CDATA[(method_exists($ip, 'getIpAddress')) ? $ip->getIpAddress() : ""]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[void]]></code>
-    </InvalidReturnType>
     <RedundantCondition>
       <code><![CDATA[empty($d)]]></code>
       <code><![CDATA[empty($d)]]></code>
@@ -2642,6 +2162,14 @@
       <code><![CDATA['1']]></code>
       <code><![CDATA[date('Y-m-d H:i:s')]]></code>
     </TypeDoesNotContainNull>
+    <UnusedClosureParam>
+      <code><![CDATA[$context]]></code>
+      <code><![CDATA[$public]]></code>
+      <code><![CDATA[$system]]></code>
+    </UnusedClosureParam>
+    <UnusedFunctionCall>
+      <code><![CDATA[libxml_set_external_entity_loader]]></code>
+    </UnusedFunctionCall>
     <UnusedParam>
       <code><![CDATA[$namespaces]]></code>
     </UnusedParam>
@@ -2651,21 +2179,7 @@
       <code><![CDATA[$tags]]></code>
     </UnusedVariable>
   </file>
-  <file src="lib/utility/invoke-audio-uploaded.php">
-    <InvalidReturnStatement>
-      <code><![CDATA[app_url() . DS . APP_AUDIO . rawurlencode(basename($media_filename))]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[bool]]></code>
-    </InvalidReturnType>
-  </file>
   <file src="lib/utility/invoke-image-uploaded.php">
-    <InvalidReturnStatement>
-      <code><![CDATA[$image_src]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[false]]></code>
-    </InvalidReturnType>
     <UnusedVariable>
       <code><![CDATA[$image_src]]></code>
     </UnusedVariable>
@@ -2683,14 +2197,6 @@
     <InvalidOperand>
       <code><![CDATA[filesize(basename(__DIR__ . DS . '.guard' . DS . 'fortres.gzip'))]]></code>
     </InvalidOperand>
-    <InvalidReturnStatement>
-      <code><![CDATA[substr_compare($haystack, $needle, -strlen($needle)) === 0]]></code>
-      <code><![CDATA[substr_compare($haystack, $needle, 0, strlen($needle)) === 0]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[string]]></code>
-      <code><![CDATA[void]]></code>
-    </InvalidReturnType>
     <UnusedVariable>
       <code><![CDATA[$is_scanner]]></code>
     </UnusedVariable>
@@ -2701,12 +2207,6 @@
     </UnusedFunctionCall>
   </file>
   <file src="lib/utility/is-non-administrator.php">
-    <InvalidReturnStatement>
-      <code><![CDATA[$user_level]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[string]]></code>
-    </InvalidReturnType>
     <UnusedVariable>
       <code><![CDATA[$user_level]]></code>
     </UnusedVariable>
@@ -2716,13 +2216,23 @@
       <code><![CDATA[function is_valid_domain($url)]]></code>
     </InvalidDocblock>
   </file>
-  <file src="lib/utility/limit-word.php">
-    <InvalidReturnStatement>
-      <code><![CDATA[count(preg_split('~[^\p{L}\p{N}\']+~u', $str))]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[void]]></code>
-    </InvalidReturnType>
+  <file src="lib/utility/login-attempt.php">
+    <InvalidNullableReturnType>
+      <code><![CDATA[object]]></code>
+      <code><![CDATA[object]]></code>
+      <code><![CDATA[object]]></code>
+      <code><![CDATA[object]]></code>
+      <code><![CDATA[object]]></code>
+      <code><![CDATA[object]]></code>
+    </InvalidNullableReturnType>
+    <NullableReturnStatement>
+      <code><![CDATA[db_prepared_query($sql, [$ip], "s")]]></code>
+      <code><![CDATA[db_prepared_query($sql, [$ip], "s")]]></code>
+      <code><![CDATA[db_prepared_query($sql, [$login], 's')]]></code>
+      <code><![CDATA[db_prepared_query($sql, [$login], 's')]]></code>
+      <code><![CDATA[db_prepared_query($sql, [$sign_in_count, $locked_until, $login], "iss")]]></code>
+      <code><![CDATA[db_prepared_query($sql, [$sign_in_count, $login], "is")]]></code>
+    </NullableReturnStatement>
   </file>
   <file src="lib/utility/make-date.php">
     <TypeDoesNotContainType>
@@ -2754,51 +2264,35 @@
       <code><![CDATA[break;]]></code>
     </UnevaluatedCode>
   </file>
-  <file src="lib/utility/media-properties.php">
-    <InvalidParamDefault>
-      <code><![CDATA[string]]></code>
-    </InvalidParamDefault>
-  </file>
-  <file src="lib/utility/medooin.php">
-    <InvalidReturnStatement>
-      <code><![CDATA[!empty($result) ? $result[0] : null]]></code>
-      <code><![CDATA[$database->get($table, $join, $columns, $where)]]></code>
-      <code><![CDATA[null]]></code>
-    </InvalidReturnStatement>
-  </file>
-  <file src="lib/utility/membership.php">
-    <UnusedDocblockParam>
-      <code><![CDATA[$id]]></code>
-    </UnusedDocblockParam>
-  </file>
   <file src="lib/utility/navigation-helper.php">
     <UndefinedDocblockClass>
       <code><![CDATA[int|number]]></code>
     </UndefinedDocblockClass>
   </file>
-  <file src="lib/utility/page-cache.php">
-    <RedundantCondition>
-      <code><![CDATA[APP_CACHE !== true]]></code>
-    </RedundantCondition>
-    <TypeDoesNotContainType>
-      <code><![CDATA[APP_CACHE === true]]></code>
-      <code><![CDATA[APP_CACHE === true]]></code>
-    </TypeDoesNotContainType>
-  </file>
   <file src="lib/utility/paragraph-trim.php">
-    <UnusedDocblockParam>
-      <code><![CDATA[$limit]]></code>
-      <code><![CDATA[$schr]]></code>
-      <code><![CDATA[$scnt]]></code>
-    </UnusedDocblockParam>
     <UnusedVariable>
       <code><![CDATA[$entry]]></code>
     </UnusedVariable>
   </file>
   <file src="lib/utility/permalinks.php">
-    <UndefinedDocblockClass>
-      <code><![CDATA[num|int]]></code>
-    </UndefinedDocblockClass>
+    <InvalidCast>
+      <code><![CDATA[$request_path->param1]]></code>
+    </InvalidCast>
+    <InvalidPropertyFetch>
+      <code><![CDATA[$request_path->matched]]></code>
+      <code><![CDATA[$request_path->param1]]></code>
+      <code><![CDATA[$request_path->param1]]></code>
+      <code><![CDATA[$request_path->param1]]></code>
+      <code><![CDATA[$request_path->param1]]></code>
+      <code><![CDATA[$request_path->param2]]></code>
+    </InvalidPropertyFetch>
+    <InvalidScalarArgument>
+      <code><![CDATA[$id]]></code>
+    </InvalidScalarArgument>
+    <NoValue>
+      <code><![CDATA[$request_path->param1]]></code>
+      <code><![CDATA[$request_path->param1]]></code>
+    </NoValue>
     <UnevaluatedCode>
       <code><![CDATA[break;]]></code>
     </UnevaluatedCode>
@@ -2820,8 +2314,8 @@
   </file>
   <file src="lib/utility/random-generator.php">
     <InvalidOperand>
-      <code><![CDATA[$sec]]></code>
-      <code><![CDATA[$usec]]></code>
+      <code><![CDATA[(float)$usec * 1_000_000]]></code>
+      <code><![CDATA[(int)$sec + (float)$usec * 1_000_000]]></code>
     </InvalidOperand>
     <UndefinedDocblockClass>
       <code><![CDATA[number]]></code>
@@ -2842,12 +2336,6 @@
       <code><![CDATA[$newid]]></code>
     </FalsableReturnStatement>
   </file>
-  <file src="lib/utility/remove-accents.php">
-    <InvalidReturnStatement>
-      <code><![CDATA[$transliterator->transliterate($string)]]></code>
-      <code><![CDATA[class_exists('Util') ? Util::remove_accents($string) : ""]]></code>
-    </InvalidReturnStatement>
-  </file>
   <file src="lib/utility/remove-xss.php">
     <InvalidReturnStatement>
       <code><![CDATA[$filter]]></code>
@@ -2864,14 +2352,6 @@
       <code><![CDATA[break;]]></code>
     </UnevaluatedCode>
   </file>
-  <file src="lib/utility/sanitize-sql-orderby.php">
-    <InvalidReturnStatement>
-      <code><![CDATA[$orderby]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[bool | false]]></code>
-    </InvalidReturnType>
-  </file>
   <file src="lib/utility/sanitize-urls.php">
     <InvalidNullableReturnType>
       <code><![CDATA[string]]></code>
@@ -2882,6 +2362,7 @@
   </file>
   <file src="lib/utility/scriptlog-error.php">
     <InvalidArgument>
+      <code><![CDATA[$error_type]]></code>
       <code><![CDATA[false]]></code>
     </InvalidArgument>
     <UnusedVariable>
@@ -2894,25 +2375,14 @@
     <FalsableReturnStatement>
       <code><![CDATA[password_hash(base64_encode(hash('sha384', $password, true)), PASSWORD_DEFAULT, $options)]]></code>
     </FalsableReturnStatement>
-    <UnusedDocblockParam>
-      <code><![CDATA[$id]]></code>
-    </UnusedDocblockParam>
   </file>
   <file src="lib/utility/scriptlog-upload-filesize.php">
     <InvalidOperand>
-      <code><![CDATA[(intval($current_upload_filesize) * 10485760) / 10.29]]></code>
+      <code><![CDATA[(intval($current_upload_filesize) * 10_485_760) / 10.29]]></code>
     </InvalidOperand>
     <UnusedVariable>
       <code><![CDATA[$file_size]]></code>
     </UnusedVariable>
-  </file>
-  <file src="lib/utility/scriptlog-verify-password.php">
-    <InvalidReturnStatement>
-      <code><![CDATA[password_verify(base64_encode(hash('sha384', $user_input, true)), $stored)]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[string]]></code>
-    </InvalidReturnType>
   </file>
   <file src="lib/utility/simple-salt.php">
     <UndefinedDocblockClass>
@@ -2941,6 +2411,23 @@
       <code><![CDATA[$post_id]]></code>
     </UnusedVariable>
   </file>
+  <file src="lib/utility/theme-caller.php">
+    <InvalidNullableReturnType>
+      <code><![CDATA[array]]></code>
+    </InvalidNullableReturnType>
+    <NullableReturnStatement>
+      <code><![CDATA[$fallback]]></code>
+    </NullableReturnStatement>
+    <RedundantCondition>
+      <code><![CDATA[!empty($fallback) && is_array($fallback)]]></code>
+      <code><![CDATA[is_array($fallback)]]></code>
+    </RedundantCondition>
+    <UnusedVariable>
+      <code><![CDATA[$cache]]></code>
+      <code><![CDATA[$cache]]></code>
+      <code><![CDATA[$state]]></code>
+    </UnusedVariable>
+  </file>
   <file src="lib/utility/theme-meta.php">
     <InvalidScalarArgument>
       <code><![CDATA[$month]]></code>
@@ -2953,27 +2440,17 @@
       <code><![CDATA[is_null($month)]]></code>
       <code><![CDATA[is_null($month)]]></code>
     </TypeDoesNotContainNull>
+    <UnusedVariable>
+      <code><![CDATA[$holder]]></code>
+      <code><![CDATA[$holder]]></code>
+    </UnusedVariable>
   </file>
   <file src="lib/utility/time-elapsed-string.php">
     <InaccessibleProperty>
       <code><![CDATA[$diff->d]]></code>
     </InaccessibleProperty>
-    <InvalidOperand>
-      <code><![CDATA[$diff->d -= $w * 7]]></code>
-      <code><![CDATA[$w]]></code>
-      <code><![CDATA[$w * 7]]></code>
-    </InvalidOperand>
-    <InvalidPropertyAssignmentValue>
-      <code><![CDATA[$diff->d -= $w * 7]]></code>
-    </InvalidPropertyAssignmentValue>
   </file>
   <file src="lib/utility/timezone.php">
-    <InvalidReturnStatement>
-      <code><![CDATA[$timezoneList]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[string]]></code>
-    </InvalidReturnType>
     <UnusedVariable>
       <code><![CDATA[$offsets]]></code>
     </UnusedVariable>
@@ -3020,12 +2497,6 @@
       <code><![CDATA[$v]]></code>
     </UnusedForeachValue>
   </file>
-  <file src="lib/utility/upload-audio.php">
-    <UnusedDocblockParam>
-      <code><![CDATA[$file_size]]></code>
-      <code><![CDATA[$file_type]]></code>
-    </UnusedDocblockParam>
-  </file>
   <file src="lib/utility/upload-photo.php">
     <InvalidArgument>
       <code><![CDATA[$file_size]]></code>
@@ -3037,6 +2508,10 @@
       <code><![CDATA[$medium_scaled * $current_width]]></code>
       <code><![CDATA[$medium_size / $current_height]]></code>
       <code><![CDATA[$medium_size / $current_width]]></code>
+      <code><![CDATA[$regular_scaled * $current_height]]></code>
+      <code><![CDATA[$regular_scaled * $current_height]]></code>
+      <code><![CDATA[$regular_scaled * $current_width]]></code>
+      <code><![CDATA[$regular_scaled * $current_width]]></code>
       <code><![CDATA[$small_scaled * $current_height]]></code>
       <code><![CDATA[$small_scaled * $current_height]]></code>
       <code><![CDATA[$small_scaled * $current_width]]></code>
@@ -3044,43 +2519,19 @@
       <code><![CDATA[$small_size / $current_height]]></code>
       <code><![CDATA[$small_size / $current_width]]></code>
     </InvalidOperand>
-    <UndefinedDocblockClass>
-      <code><![CDATA[int|num]]></code>
-      <code><![CDATA[int|num]]></code>
-      <code><![CDATA[int|num]]></code>
-      <code><![CDATA[int|num]]></code>
-      <code><![CDATA[int|num]]></code>
-      <code><![CDATA[int|num]]></code>
-      <code><![CDATA[int|num]]></code>
-    </UndefinedDocblockClass>
-    <UnusedDocblockParam>
-      <code><![CDATA[$file_name]]></code>
-      <code><![CDATA[$file_type]]></code>
-    </UnusedDocblockParam>
   </file>
   <file src="lib/utility/upload-theme.php">
     <UnusedVariable>
       <code><![CDATA[$whitelist_mime_types]]></code>
     </UnusedVariable>
   </file>
-  <file src="lib/utility/upload-video.php">
-    <UnusedDocblockParam>
-      <code><![CDATA[$file_size]]></code>
-      <code><![CDATA[$file_type]]></code>
-    </UnusedDocblockParam>
-  </file>
   <file src="lib/utility/user-registration.php">
-    <InvalidReturnStatement>
-      <code><![CDATA[(class_exists('UserDao')) ? new UserDao() : ""]]></code>
-    </InvalidReturnStatement>
-    <InvalidReturnType>
-      <code><![CDATA[object|bool]]></code>
-    </InvalidReturnType>
-    <UndefinedDocblockClass>
-      <code><![CDATA[int|num]]></code>
-      <code><![CDATA[int|num]]></code>
-      <code><![CDATA[int|num]]></code>
-    </UndefinedDocblockClass>
+    <InvalidScalarArgument>
+      <code><![CDATA[ceil(32 / 2)]]></code>
+    </InvalidScalarArgument>
+    <UnusedVariable>
+      <code><![CDATA[$checkError]]></code>
+    </UnusedVariable>
   </file>
   <file src="lib/utility/write-ini.php">
     <TypeDoesNotContainType>
