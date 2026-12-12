@@ -31,6 +31,7 @@ $(document).ready(function () {
             data: { post_id: post_id, offset: offset },
             dataType: "json",
             success: function (comments) {
+                $commentsContainer.empty();
                 if (Array.isArray(comments) && comments.length > 0) {
                     comments.forEach(comment => {
                         $commentsContainer.append(`
@@ -55,8 +56,11 @@ $(document).ready(function () {
             },
             error: function (xhr, status, error) {
                 console.error("Error loading comments:", error);
-                $commentsContainer.append(`<p class="text-danger">Failed to load comments. Please try again later.</p>`);
-                $loadMoreBtn.hide();
+                $commentsContainer.empty();
+                $commentsContainer.append(`<p class="text-danger" id="comments-error">Failed to load comments. Please try again later.</p>`);
+                // Keep the Load More affordance live so the visitor can retry
+                // instead of being left with a dead-end error state.
+                $loadMoreBtn.prop("disabled", false).text("Load More Comments");
             }
         });
     }
