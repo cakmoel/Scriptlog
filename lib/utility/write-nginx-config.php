@@ -93,6 +93,10 @@ function read_nginx_config_template($permalink_status)
         $content .= '    deny all;' . PHP_EOL;
         $content .= '}' . PHP_EOL . PHP_EOL;
 
+        $content .= 'location ~ ^/bin/ {' . PHP_EOL;
+        $content .= '    deny all;' . PHP_EOL;
+        $content .= '}' . PHP_EOL . PHP_EOL;
+
         $content .= 'location ~ ^/install/migrate-.*\.php$ {' . PHP_EOL;
         $content .= '    deny all;' . PHP_EOL;
         $content .= '}' . PHP_EOL . PHP_EOL;
@@ -128,6 +132,10 @@ function read_nginx_config_template($permalink_status)
         $content .= '}' . PHP_EOL . PHP_EOL;
 
         $content .= 'location ~ ^/lib/ {' . PHP_EOL;
+        $content .= '    deny all;' . PHP_EOL;
+        $content .= '}' . PHP_EOL . PHP_EOL;
+
+        $content .= 'location ~ ^/bin/ {' . PHP_EOL;
         $content .= '    deny all;' . PHP_EOL;
         $content .= '}' . PHP_EOL . PHP_EOL;
 

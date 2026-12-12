@@ -3,6 +3,7 @@
     "type": "project",
     "description": "Blog engine",
     "license": "MIT",
+    "bin": ["bin/scriptlog"],
     "authors": [
         {
             "name": "M Noermoehammad",
@@ -71,6 +72,7 @@
             "lib/"
         ],
         "psr-4": {
+            "Scriptlog\\Console\\": "lib/console/",
             "Scriptlog\\Controller\\": "lib/controller/",
             "Scriptlog\\Controller\\Api\\": "lib/controller/api/",
             "Scriptlog\\Core\\": "lib/core/",

@@ -1959,6 +1959,7 @@ location ~ /\.git/ {
 # Block access to sensitive directories
 <IfModule mod_rewrite.c>
     RewriteRule ^(lib)/ - [F,L]
+    RewriteRule ^(bin)/ - [F,L]
     # C2: migration scripts run DDL unauthenticated over the web; they are
     # CLI-only (each script 404s off-CLI too - defense in depth).
     RewriteRule ^install/migrate-.*\.php$ - [F,L]

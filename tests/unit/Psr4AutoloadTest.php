@@ -111,6 +111,7 @@ class Psr4AutoloadTest extends TestCase
         );
 
         $expectedMappings = [
+            'Scriptlog\\Console\\' => 'lib/console/',
             'Scriptlog\\Controller\\' => 'lib/controller/',
             'Scriptlog\\Controller\\Api\\' => 'lib/controller/api/',
             'Scriptlog\\Core\\' => 'lib/core/',

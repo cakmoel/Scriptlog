@@ -116,6 +116,10 @@ test.describe('security: disclosure, traversal & hardening', () => {
     expect(htaccess).toContain('\\.(env|log|sql|sh|bak|old|'); // sensitive extensions
     expect(htaccess).toContain('<Files "config.php">');
     expect(htaccess).toContain('RewriteRule ^(lib)/ - [F,L]');
+
+    const binHtaccessPath = path.resolve(__dirname, '..', 'bin', '.htaccess');
+    expect(fs.existsSync(binHtaccessPath)).toBe(true);
+    expect(fs.readFileSync(binHtaccessPath, 'utf8')).toContain('Require all denied');
   });
 
   test('percent-encoded traversal paths never escape the document root', async ({

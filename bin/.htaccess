@@ -1,0 +1,9 @@
+# Deny all direct web access to CLI tooling.
+# Apache 2.4 and 2.2 syntax.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

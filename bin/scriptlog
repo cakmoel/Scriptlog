@@ -1,0 +1,201 @@
+#!/usr/bin/env php
+<?php
+
+/**
+ * Scriptlog CLI entry point.
+ *
+ * A fourth front controller for Scriptlog alongside index.php, admin/index.php
+ * and api/index.php. Uses only the PHP CLI SAPI and first-party bootstrap.
+ *
+ * Usage:
+ *   scriptlog about
+ *   scriptlog doctor [--json]
+ *   scriptlog post:list [--limit=N] [--page=N] [--json]
+ *
+ * @category CLI
+ * @package  Scriptlog
+ * @license  MIT
+ * @version  1.0
+ */
+
+use Scriptlog\Console\Adapter\ServicePostReader;
+use Scriptlog\Console\Adapter\ServiceConfigGateway;
+use Scriptlog\Console\Adapter\ServicePostWriter;
+use Scriptlog\Console\Adapter\ServiceUserWriter;
+use Scriptlog\Console\Application;
+use Scriptlog\Console\Command;
+use Scriptlog\Console\Command\AboutCommand;
+use Scriptlog\Console\Command\DoctorCommand;
+use Scriptlog\Console\Command\Post\CreatePostCommand;
+use Scriptlog\Console\Command\Post\DeletePostCommand;
+use Scriptlog\Console\Command\Post\ListCommand;
+use Scriptlog\Console\Command\Post\ShowCommand;
+use Scriptlog\Console\Command\Post\UpdatePostCommand;
+use Scriptlog\Console\Command\Config\GetCommand as ConfigGetCommand;
+use Scriptlog\Console\Command\Config\ListCommand as ConfigListCommand;
+use Scriptlog\Console\Command\Config\SetCommand as ConfigSetCommand;
+use Scriptlog\Console\Command\User\AnonymizeUserCommand;
+use Scriptlog\Console\Command\User\BanUserCommand;
+use Scriptlog\Console\Command\User\CreateUserCommand;
+use Scriptlog\Console\Command\User\DeleteUserCommand;
+use Scriptlog\Console\Command\User\ListUsersCommand;
+use Scriptlog\Console\Command\User\ResetPasswordCommand;
+use Scriptlog\Console\CommandRegistry;
+use Scriptlog\Console\ConsoleBootstrap;
+use Scriptlog\Console\Output;
+use Scriptlog\Console\ServiceFactory;
+
+if (PHP_SAPI !== 'cli') {
+    header(($_SERVER['SERVER_PROTOCOL'] ?? 'HTTP/1.1') . ' 403 Forbidden', true, 403);
+    exit('This script is CLI-only.');
+}
+
+$appRoot = dirname(__DIR__) . DIRECTORY_SEPARATOR;
+
+require $appRoot . 'lib' . DIRECTORY_SEPARATOR . 'options.php';
+require $appRoot . 'lib' . DIRECTORY_SEPARATOR . 'common.php';
+
+$autoload = $appRoot . 'lib' . DIRECTORY_SEPARATOR . 'vendor' . DIRECTORY_SEPARATOR . 'autoload.php';
+if (!is_readable($autoload)) {
+    fwrite(STDERR, "ERROR: Composer autoloader not found. Run 'composer install'.\n");
+    exit(69);
+}
+require_once $autoload;
+
+// Lazy alias map must be registered before Autoloader::addClassDir() installs
+// the legacy autoloader (see lib/main.php:149-158,180-190).
+if (is_readable($appRoot . 'lib' . DIRECTORY_SEPARATOR . 'autoload-aliases-map.php')) {
+    $scriptlogAliasMap = require $appRoot . 'lib' . DIRECTORY_SEPARATOR . 'autoload-aliases-map.php';
+    spl_autoload_register(static function ($className) use ($scriptlogAliasMap) {
+        if (isset($scriptlogAliasMap[$className])) {
+            class_alias($scriptlogAliasMap[$className], $className);
+        }
+    });
+}
+
+if (is_readable($appRoot . 'lib' . DIRECTORY_SEPARATOR . 'Autoloader.php')) {
+    require $appRoot . 'lib' . DIRECTORY_SEPARATOR . 'Autoloader.php';
+    Autoloader::setBaseDir($appRoot);
+    Autoloader::addClassDir(array(
+        APP_LIBRARY . DIRECTORY_SEPARATOR . 'core' . DIRECTORY_SEPARATOR,
+        APP_LIBRARY . DIRECTORY_SEPARATOR . 'dao' . DIRECTORY_SEPARATOR,
+        APP_LIBRARY . DIRECTORY_SEPARATOR . 'service' . DIRECTORY_SEPARATOR,
+        APP_LIBRARY . DIRECTORY_SEPARATOR . 'controller' . DIRECTORY_SEPARATOR,
+        APP_LIBRARY . DIRECTORY_SEPARATOR . 'model' . DIRECTORY_SEPARATOR,
+        APP_LIBRARY . DIRECTORY_SEPARATOR . 'handler' . DIRECTORY_SEPARATOR,
+    ));
+}
+
+if (file_exists($appRoot . '.env')) {
+    $dotenvCache = $appRoot . 'lib' . DIRECTORY_SEPARATOR . 'utility' . DIRECTORY_SEPARATOR . 'dotenv-cache.php';
+    if (is_readable($dotenvCache)) {
+        require_once $dotenvCache;
+    }
+    if (function_exists('dotenv_cache_load') && function_exists('dotenv_cache_paths')) {
+        list($envFile, $cacheFile) = dotenv_cache_paths($appRoot);
+        dotenv_cache_load($envFile, $cacheFile, static function () use ($appRoot) {
+            $dotenv = Dotenv\Dotenv::createImmutable($appRoot);
+            $dotenv->load();
+        });
+    } else {
+        $dotenv = Dotenv\Dotenv::createImmutable($appRoot);
+        $dotenv->load();
+    }
+
+    if (function_exists('scriptlog_scrub_server_secrets')) {
+        scriptlog_scrub_server_secrets();
+    }
+}
+
+if (class_exists('Scriptlog\\Core\\PhpRuntimeSecurityGuard')) {
+    \Scriptlog\Core\PhpRuntimeSecurityGuard::report();
+}
+
+$output = Output::fromEnvironment($argv);
+$registry = new CommandRegistry();
+$registry->register('about', 'Show version and runtime information', static function (): Command {
+    return new AboutCommand();
+});
+$registry->register('doctor', 'Run read-only health and security checks', static function () use ($appRoot): Command {
+    return new DoctorCommand($appRoot);
+});
+$registry->register('post:list', 'List published posts', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+
+    return new ListCommand(new ServicePostReader($factory->postService()));
+});
+$registry->register('post:show', 'Show a post', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+    return new ShowCommand(new ServicePostWriter($factory->postService()));
+});
+$registry->register('post:create', 'Create a post', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+    return new CreatePostCommand(new ServicePostWriter($factory->postService()));
+});
+$registry->register('post:update', 'Update a post', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+    return new UpdatePostCommand(new ServicePostWriter($factory->postService()));
+});
+$registry->register('post:delete', 'Delete a post', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+    return new DeletePostCommand(new ServicePostWriter($factory->postService()));
+});
+$registry->register('user:list', 'List users', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+
+    return new ListUsersCommand(new ServiceUserWriter($factory->userService()));
+});
+$registry->register('user:create', 'Create a user', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+
+    return new CreateUserCommand(new ServiceUserWriter($factory->userService()));
+});
+$registry->register('user:delete', 'Delete a user', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+
+    return new DeleteUserCommand(new ServiceUserWriter($factory->userService()));
+});
+$registry->register('user:reset-password', 'Reset a user password', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+
+    return new ResetPasswordCommand(new ServiceUserWriter($factory->userService()));
+});
+$registry->register('user:ban', 'Ban or unban a user', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+
+    return new BanUserCommand(new ServiceUserWriter($factory->userService()));
+});
+$registry->register('user:anonymize', 'Anonymize a user (GDPR-safe deletion)', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+
+    return new AnonymizeUserCommand(new ServiceUserWriter($factory->userService()));
+});
+$registry->register('config:get', 'Get a configuration value', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+    return new ConfigGetCommand(new ServiceConfigGateway($factory->configService()));
+});
+$registry->register('config:set', 'Set a configuration value', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+    return new ConfigSetCommand(new ServiceConfigGateway($factory->configService()));
+});
+$registry->register('config:list', 'List configuration values', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+    return new ConfigListCommand(new ServiceConfigGateway($factory->configService()));
+});
+
+$app = new Application($output, 'Scriptlog CLI', APP_VERSION, $registry);
+exit($app->run($argv));
