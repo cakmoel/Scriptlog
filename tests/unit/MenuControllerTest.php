@@ -61,6 +61,25 @@ class MenuControllerTest extends TestCase
         $this->sessionSnapshot = isset($_SESSION) ? $_SESSION : array();
         $this->requestMethod = isset($_SERVER['REQUEST_METHOD']) ? $_SERVER['REQUEST_METHOD'] : null;
 
+        // Rendering the form minting the CSRF token reads the app key via
+        // the request-scoped settings memo, which would otherwise reach
+        // medoo_init()/PDO. The unit suite runs without a database (see
+        // CI), so seed a deterministic memo; the DAO is mocked.
+        if (function_exists('app_settings_cache')) {
+            $settings = &app_settings_cache();
+            $settings = array(
+                'site_name' => 'Scriptlog Test',
+                'app_key' => 'test-key',
+                'app_url' => 'https://example.test',
+                'timezone_setting' => '{"timezone_identifier":"UTC"}',
+            );
+            unset($settings);
+
+            if (function_exists('reset_app_info_cache')) {
+                reset_app_info_cache();
+            }
+        }
+
         $_SESSION = array();
         $_POST = array();
         $_SERVER['REQUEST_METHOD'] = 'GET';
@@ -81,6 +100,10 @@ class MenuControllerTest extends TestCase
      */
     protected function tearDown(): void
     {
+        if (function_exists('reset_app_settings_cache')) {
+            reset_app_settings_cache();
+        }
+
         $_SESSION = $this->sessionSnapshot;
 
         if ($this->requestMethod === null) {
