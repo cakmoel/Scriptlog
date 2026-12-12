@@ -18,7 +18,7 @@ export default defineConfig({
      flip + fixtures, see playwright.tastybites.config.ts and
      playwright.restoblog.config.js) and must not run against this default
      config's "blog" baseline. */
-  testIgnore: ['**/tastybites/**', '**/restoblog/**'],
+  testIgnore: ['**/tastybites/**', '**/restoblog/**', '**/installer/**', '**/dispatcher-misconfig/**'],
   /* Run tests in files in parallel */
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */

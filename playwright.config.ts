@@ -18,8 +18,10 @@ export default defineConfig({
      playwright.restoblog.config.js) and must not run against this default
      config's "blog" baseline. The installer suite likewise owns
      playwright.installer.config.ts with its own two throw-away servers; its
-     copies do not exist under this config. */
-  testIgnore: ['**/tastybites/**', '**/restoblog/**', '**/installer/**'],
+     copies do not exist under this config. The dispatcher-misconfig suite owns
+     playwright.dispatcher-misconfig.config.ts and serves a deliberately broken
+     config/DB copy on its own port. */
+  testIgnore: ['**/tastybites/**', '**/restoblog/**', '**/installer/**', '**/dispatcher-misconfig/**'],
   /* Run tests in files in parallel */
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */

@@ -52,6 +52,31 @@ if (function_exists('page_cache_start')) {
     page_cache_start();
 }
 
+if (!isset($app->dispatcher) || !is_object($app->dispatcher)) {
+    if (!function_exists('scriptlog_render_dispatcher_unavailable')) {
+        $dispatcherUnavailableUtility = __DIR__ . '/lib/utility/dispatcher-unavailable.php';
+        if (is_readable($dispatcherUnavailableUtility)) {
+            require_once $dispatcherUnavailableUtility;
+        }
+    }
+
+    if (function_exists('scriptlog_render_dispatcher_unavailable')) {
+        scriptlog_render_dispatcher_unavailable();
+    } else {
+        http_response_code(503);
+        header('Content-Type: text/plain; charset=UTF-8');
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+        header('Retry-After: 300');
+        echo 'Service unavailable: application dispatcher could not be initialized.';
+    }
+
+    if (function_exists('page_cache_finish')) {
+        page_cache_finish();
+    }
+
+    exit;
+}
+
 $app->dispatcher->dispatch();
 
 // Capture the output and save it to the cache if it was a miss
