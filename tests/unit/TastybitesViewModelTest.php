@@ -135,7 +135,7 @@ PHP;
         $this->assertSame('https://example.test/?pg=3', $result['page']);
         $this->assertSame('https://example.test/?cat=2', $result['topic']);
         $this->assertSame('https://example.test/?tag=fish%20%26%20chips', $result['tag']);
-        $this->assertSame('https://example.test/?m=202403', $result['archive']);
+        $this->assertSame('https://example.test/?a=202403', $result['archive']);
         $this->assertSame('https://example.test/', $result['search']);
     }
 
