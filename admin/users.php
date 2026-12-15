@@ -11,6 +11,15 @@ $userController = class_exists('UserController') ? new UserController($userServi
 try {
     $actionKey = empty($action) ? 'default_user' : $action;
 
+    // Only administrators may manage users. Self-service profile
+    // edit/delete is handled by the command layer for the owning user.
+    $adminOnlyActions = array('default_user', ActionConst::NEWUSER);
+    if (in_array($actionKey, $adminOnlyActions, true)) {
+        if (false === $app->authenticator->userAccessControl(ActionConst::USERS)) {
+            direct_page('index.php?load=403&forbidden=' . forbidden_id(), 403);
+        }
+    }
+
     if ($app->adminActionRegistry && $app->adminActionRegistry->has($actionKey)) {
         $app->adminActionRegistry->execute($actionKey, [
             'app' => $app,
