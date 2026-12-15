@@ -723,6 +723,18 @@ npx playwright test e2e/security-html-injection.spec.ts
 
 **Files**: `admin/ui/appearance/all-templates.php`, `tests/unit/ThemeActionCspTest.php`
 
+### 63. Admin User Delete Button Does Nothing Under CSP
+
+**Problem**: An administrator visiting `admin/index.php?load=users` cannot delete a user. Clicking the Delete control appears to do nothing and no delete request is sent.
+
+**Root Cause**: The delete control in `admin/ui/users/all-users.php` used `href="javascript:deleteUser(...)"`. The admin CSP sets `script-src 'self' 'nonce-...'` and `script-src-attr 'none'` (see `lib/utility/secure-http-headers.php`), so browsers block `javascript:` URL navigation/inline handlers before the nonce'd function is called. The server-side delete path (`DeleteUserCmd` + `UserController::remove()`) was never reached.
+
+**Solution**: Replace the `javascript:` link with a real GET link that carries `Id` and `csrfToken` (`admin_action_token()`), and attach the confirmation prompt from a nonce-safe `DOMContentLoaded` listener on `.js-delete-user`. The delete request remains a CSRF-protected GET admin action, and user-management routes/controller paths remain administrator-only (`ActionConst::USERS`).
+
+**Systemic pattern**: other admin list pages still use the same `href="javascript:delete..."` pattern (`admin/ui/posts/all-posts.php`, `admin/ui/pages/all-pages.php`, `admin/ui/posts/all-topics.php`, `admin/ui/comments/all-comments.php`, `admin/ui/comments/reply-list.php`, `admin/ui/medialib/all-media.php`, `admin/ui/appearance/all-menus.php`, `admin/ui/downloads/all-downloads.php`). They are likely affected by the same CSP constraint and should be migrated to the same real-link/button + nonce-safe handler pattern when touched.
+
+**Files**: `admin/ui/users/all-users.php`, `admin/users.php`, `lib/controller/UserController.php`
+
 ---
 
 ## Plugin Issues
