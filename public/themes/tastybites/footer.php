@@ -97,7 +97,7 @@ defined('SCRIPTLOG') || die('Direct access not permitted');
 <script src="<?= theme_dir(); ?>assets/js/search.min.js?v=8ec79d3c44ba" integrity="sha384-iz5N90A02tOoLdKiQ2UivZOVee8AC+kzVGdcJhXvFWIQwIFOHdLNu0rGN7Sje+y6" crossorigin="anonymous" defer></script>
 <script src="<?= theme_dir(); ?>assets/js/unlock-post.min.js?v=e66f371d04d3" integrity="sha384-NkKzpDeSB682ZQqYMFuEcsghhPX6gzWxD8phHVGSijG/yQM8t2TcskjfBr8GAo1J" crossorigin="anonymous" defer></script>
 <script src="<?= theme_dir(); ?>assets/js/comment-submission.min.js?v=8df80eba3cc6" integrity="sha384-RO3HpMEOwGndTi+GQwg/oakdqyhXLrWUPeGfAELqbgICG3BcdM732oGsGvlwB30G" crossorigin="anonymous" defer></script>
-<script src="<?= theme_dir(); ?>assets/js/load-comment.min.js?v=f98bf3508f1f" integrity="sha384-21BdLjc4mbzBjh9r01nbkCzZRI1O6nFEUvxoIm25e6Wpr9o1woH42G46EG/ccoFC" crossorigin="anonymous" defer></script>
+<script src="<?= theme_dir(); ?>assets/js/load-comment.min.js?v=a1e4edbb39a4" integrity="sha384-+WShYmyLqB7FzUqG31kyIFKrqj+fZRydP6KsQU/Tr3VWc9LfOX2db8ql8PkBEYTH" crossorigin="anonymous" defer></script>
 <script src="<?= theme_dir(); ?>assets/js/cookie-consent.min.js?v=849933f19de3" integrity="sha384-+Yc5DNW9JhQFG7c07tVmd1yk03uqFBDaobohF9qjWMAoP5LIuTTt6riEMj3xKl9A" crossorigin="anonymous" defer></script>
     <?php if (is_rtl()) : ?>
 <script src="<?= theme_dir(); ?>assets/js/rtl.min.js?v=133aad6870ce" integrity="sha384-1+uymlvUWF7Mb7OqV3KH8vk4U+VtQ7p0j7e3HDd2yOZq/8fqkK0BwaeonSlO1+KR" crossorigin="anonymous" defer></script>

@@ -1,6 +1,6 @@
 # TastyBites Theme — User & Developer Guide
 
-**Version:** 1.3.0 | **Last Updated:** November 30, 2026
+**Version:** 1.1.1 | **Last Updated:** December 14, 2026
 
 > **TastyBites** is a food blogging theme for Scriptlog PHP Blog Engine. It features a warm red-and-mint color palette, Google Fonts (Playfair Display + Poppins), full i18n support (7 languages), password-protected posts, progressive-enhancement search, GDPR cookie consent, and a comprehensive download system. Listing, sidebar, navigation, and download helpers now use the same typed ViewModel/controller pipelines as the blog theme while preserving the TastyBites visual design.
 
@@ -29,7 +29,7 @@
 | **Template Coverage**   | ✅ Complete (24/24) | All required templates present                                                                                                    |
 | **Security**            | ✅ Strong           | SCRIPTLOG guards, single escaping boundary, CSRF, htmLawed, CSP nonce/SRI on assets                                               |
 | **Accessibility**       | ✅ Premium          | ARIA labels, `sr-only`, semantic HTML5, `aria-live` regions                                                                       |
-| **i18n**                | ✅ Full             | 7 languages × 319 keys, `t()` interpolation, English fallback, browser detection                                                  |
+| **i18n**                | ✅ Full             | 7 languages × 140 keys, `t()` interpolation, English fallback, browser detection                                                  |
 | **Responsiveness**      | ✅ Full             | Bootstrap 4 grid, mobile breakpoints                                                                                              |
 | **Performance**         | ✅ Good             | Minified assets, lazy loading, batched ViewModel preparation, CSP-compliant stylesheet links                                      |
 | **Asset Minification**  | ✅ Complete         | `.min.css`/`.min.js` for all assets                                                                                               |
@@ -42,7 +42,7 @@
 | **Listing Consistency** | ✅ Fixed (Nov 2026) | `category.php`, `archive.php`, `blog.php`, `tag.php`, `home.php` render through shared card/meta/paginator partials               |
 | **ViewModel Pipeline**  | ✅ Complete         | `prepare_post_card()`, `prepare_sidebar()`, and menu tree builders use shared typed view models                                   |
 | **Author Priority**     | ✅ Fixed            | All files prefer `user_fullname` over `user_login`                                                                                |
-| **i18n Gaps**           | ✅ Fixed            | All seven locale files share the same 319-key set                                                                                 |
+| **i18n Gaps**           | ✅ Fixed            | All seven locale files share the same 140-key set                                                                                 |
 | **PHPDoc**              | ✅ Complete         | Every named theme function declares complete `@param`/`@return` docs                                                              |
 | **Layout**              | ✅ Fixed            | `blog.php` nested containers flattened                                                                                            |
 
@@ -50,8 +50,10 @@
 
 | File                            | Status      | Notes                                                                                                                       |
 | ------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `theme.ini`                     | ✅ Complete | Metadata set                                                                                                                |
-| `LICENSE`                       | ✅ Complete | User-created MIT license preserved and committed                                                                            |
+| `theme.ini`                     | ✅ Complete | Metadata set, including `theme_version = "1.1.1"`                                                                           |
+| `CHANGELOG.md`                  | ✅ Complete | Release history in Keep a Changelog format with compare links                                                               |
+| `screenshot.png`                | ✅ Complete | Theme browser preview image                                                                                                 |
+| `LICENSE`                       | ✅ Complete | GNU GPL-2.0 license preserved and committed                                                                                 |
 | `TASTYBITES_FIX_LOG.md`         | ✅ Complete | Historical fixes, changes, commit hashes, and verification notes                                                            |
 | `functions.php`                 | ✅ Complete | Thin aggregator: shared escaping, ViewModel layer, five helper modules                                                      |
 | `functions-i18n.php`            | ✅ Complete | `t()`, locale detection, language switcher helpers, complete PHPDoc                                                         |
@@ -82,8 +84,8 @@
 | `cookie-consent.php`            | ✅ Complete | GDPR-compliant                                                                                                              |
 | `render-comments.php`           | ⚠️ Legacy   | Dead code — defines a guarded duplicate of `render_comments_section()` but is never included; `functions-comments.php` wins |
 | `index.php`                     | ✅ Complete | Empty guard file                                                                                                            |
-| `lang/en.json`                  | ✅ Complete | 319 keys (preferred English source)                                                                                         |
-| `lang/{ar,zh,fr,ru,es,id}.json` | ✅ Complete | Full 319-key parity with `en.json`; non-empty translations preserved                                                        |
+| `lang/en.json`                  | ✅ Complete | 140 keys (preferred English source)                                                                                         |
+| `lang/{ar,zh,fr,ru,es,id}.json` | ✅ Complete | Full 140-key parity with `en.json`; non-empty translations preserved                                                        |
 
 ### 1.3 Design Tokens
 
@@ -508,7 +510,7 @@ namespace.key          →  "sidebar.search.title"
 namespace.sub.key      →  "cookie_consent.buttons.accept"
 ```
 
-### 6.3 Available Keys (319 entries per locale)
+### 6.3 Available Keys (140 entries per locale)
 
 `lang/en.json` is the preferred English source. All seven locale files now share the same key set; the Nov 2026 alignment preserved every non-empty translation and filled gaps with the English source text.
 

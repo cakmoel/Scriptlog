@@ -696,9 +696,11 @@ if (!function_exists('theme_archive_url')) {
             $rewrite = (function_exists('is_permalink_enabled') && is_permalink_enabled() === 'yes');
         }
 
+        $padded = str_pad($month, 2, '0', STR_PAD_LEFT);
+
         $url = $rewrite
-            ? $base . DS . 'archive' . DS . $month . DS . $year
-            : $base . DS . '?m=' . $year . $month;
+            ? $base . DS . 'archive' . DS . $padded . DS . $year
+            : $base . DS . '?a=' . $year . $padded;
 
         return theme_escape_html($url);
     }
