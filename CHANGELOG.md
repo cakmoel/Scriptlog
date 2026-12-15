@@ -607,6 +607,38 @@ Minor release focused on comment-spam defenses, CSP nonce hardening, and static-
 
 ---
 
+## [1.8.3] - 2026-09-27
+
+### Added
+- None
+
+### Changed
+- None
+
+### Fixed
+- **GDPR E2E fixtures**: `clearRateLimiters()` in `e2e/gdpr-fixtures.ts` now clears stale PHP sessions, and `clearConsentCookies()` preserves session cookies, so CSRF tokens stay valid during GDPR Playwright runs (`ee8a0bf`, `46b9eff`).
+
+### Removed
+- None
+
+### Security
+- None
+
+### Deprecated
+- None
+
+### Notes
+Patch release for v1.8.2. Test-fixture only (`e2e/gdpr-fixtures.ts`); no production code, schema, or API changes.
+
+### Codename
+**Maleo Senkawor** (retained) – Honoring *Macrocephalon maleo*, the critically endangered megapode endemic to Sulawesi, Indonesia.
+
+### Comparison
+- **Previous release**: v1.8.2
+- **Changes since v1.8.2**: 2 commits
+
+---
+
 ## [1.8.2] - 2026-09-27
 
 ### Added
@@ -1279,6 +1311,42 @@ Minor release focused on theme modernization with CSS design tokens, dark mode s
 
 ---
 
+## [1.2.0] - 2026-06-16
+
+### Added
+- **CSS design tokens**: Custom properties for colors, spacing, and typography in the blog theme
+- **Dark mode support**: Full theme support via `prefers-color-scheme: dark` media query
+- **Responsive improvements**: Enhanced layout adaptability for mobile, tablet, and desktop viewports
+
+### Changed
+- Blog theme templates: replaced `<main>` with `<div>` for semantic consistency across 8 templates (archive, archives, blog, category, page, single, tag, homepage)
+- Improved header navigation with better layout and accessibility
+- Enhanced footer template layout
+- Updated homepage template
+- Minified `style.sea.css` asset
+- Updated test bootstrap and file paths to match project structure
+
+### Fixed
+- PHPUnit binary path corrected from `vendor/bin/phpunit` to `lib/vendor/bin/phpunit` in CI workflow
+- Added `workflow_dispatch` trigger to CI workflow for manual test runs
+- Fixed stale tastybites theme test files (theme was previously removed)
+- Corrected test file paths from `../../lib/` to `../../src/lib/` project-wide
+
+### Removed
+- Stale test files for deleted `tastybites` theme (4 files)
+
+### Notes
+Minor release focused on theme modernization with CSS design tokens, dark mode support, responsive improvements, and CI/test infrastructure cleanup. This tag and v1.2.1 point to the same commit (`556ca6219`); v1.2.1 re-released identical content under a new tag to avoid the upstream tag mutation lock on Packagist.
+
+### Codename
+**Maleo Senkawor** – Honoring *Macrocephalon maleo*, the critically endangered megapode endemic to Sulawesi, Indonesia.
+
+### Comparison
+- **Previous release**: v1.1.0
+- **Changes since v1.1.0**: 18 commits
+
+---
+
 ## [1.1.0] - 2026-06-13
 
 ### Added
@@ -1600,6 +1668,7 @@ This patch addresses security vulnerabilities detected by Dependabot and removes
 | 1.10.0 | 2026-10-31 | Stable |
 | 1.9.1 | 2026-10-16 | Stable |
 | 1.9.0 | 2026-10-12 | Stable |
+| 1.8.3 | 2026-09-27 | Stable |
 | 1.8.2 | 2026-09-27 | Stable |
 | 1.8.1 | 2026-08-31 | Stable |
 | 1.8.0 | 2026-08-19 | Stable |
@@ -1615,6 +1684,7 @@ This patch addresses security vulnerabilities detected by Dependabot and removes
 | 1.2.3 | 2026-06-26 | Stable |
 | 1.2.2 | 2026-06-25 | Stable |
 | 1.2.1 | 2026-06-16 | Stable |
+| 1.2.0 | 2026-06-16 | Stable |
 | 1.1.0 | 2026-06-13 | Stable |
 | 1.0.8 | 2026-05-14 | Stable |
 | 1.0.7 | 2026-05-02 | Stable |
