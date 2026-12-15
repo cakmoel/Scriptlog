@@ -28,7 +28,7 @@ final class ApplicationTest extends TestCase
         $this->assertSame(0, $app->run(array('scriptlog', '--version')));
         rewind($out);
         rewind($err);
-        $this->assertStringContainsString('Scriptlog CLI 1.15.1', stream_get_contents($out));
+        $this->assertStringContainsString('Scriptlog CLI 1.16.0', stream_get_contents($out));
     }
 
     /**
@@ -266,6 +266,6 @@ final class ApplicationTest extends TestCase
         $out = fopen('php://memory', 'w+');
         $err = fopen('php://memory', 'w+');
 
-        return array($out, $err, new Application(new Output($out, $err, false, 1), 'Scriptlog CLI', '1.15.1', $registry));
+        return array($out, $err, new Application(new Output($out, $err, false, 1), 'Scriptlog CLI', '1.16.0', $registry));
     }
 }
