@@ -1585,6 +1585,10 @@ This patch addresses security vulnerabilities detected by Dependabot and removes
 
 | Version | Date | Status |
 |---------|------|--------|
+| 1.16.1 | 2026-12-15 | Stable |
+| 1.16.0 | 2026-12-15 | Stable |
+| 1.15.1 | 2026-12-08 | Stable |
+| 1.15.0 | 2026-12-07 | Stable |
 | 1.14.2 | 2026-12-04 | Stable |
 | 1.14.1 | 2026-12-04 | Stable |
 | 1.14.0 | 2026-12-04 | Stable |
@@ -1592,6 +1596,12 @@ This patch addresses security vulnerabilities detected by Dependabot and removes
 | 1.13.0 | 2026-11-20 | Stable |
 | 1.12.0 | 2026-11-09 | Stable |
 | 1.11.0 | 2026-11-04 | Stable |
+| 1.10.1 | 2026-10-31 | Stable |
+| 1.10.0 | 2026-10-31 | Stable |
+| 1.9.1 | 2026-10-16 | Stable |
+| 1.9.0 | 2026-10-12 | Stable |
+| 1.8.2 | 2026-09-27 | Stable |
+| 1.8.1 | 2026-08-31 | Stable |
 | 1.8.0 | 2026-08-19 | Stable |
 | 1.7.1 | 2026-08-14 | Stable |
 | 1.7.0 | 2026-08-14 | Stable |
