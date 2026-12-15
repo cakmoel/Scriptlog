@@ -1,6 +1,6 @@
 # Developer Guide - Scriptlog
 
-**Version:** 1.15.1 | **Last Updated:** December 2026
+**Version:** 1.16.0 | **Last Updated:** December 2026
 
 ---
 
@@ -4523,7 +4523,7 @@ SCRIPTLOG_STRICT_PHP_SECURITY // bool, opt-in fail-closed PHP runtime guard (con
 
 // Settings
 APP_TITLE          // 'Scriptlog'
-APP_VERSION        // '1.15.1'
+APP_VERSION        // '1.16.0'
 APP_DEVELOPMENT    // true or false
 ```
 
@@ -6333,4 +6333,4 @@ This project is licensed under the MIT License.
 
 ---
 
-*Last Updated: December 2026 | Version 1.15.1*
+*Last Updated: December 2026 | Version 1.16.0*
