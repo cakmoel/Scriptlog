@@ -8,12 +8,46 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## Quick Links
 
-- [Latest Release](#1160---2026-12-15)
+- [Latest Release](#1161---2026-12-15)
 - [All Releases](#releases)
 
 ---
 
 ## Releases
+
+## [1.16.1] - 2026-12-15
+
+### Added
+- None
+
+### Changed
+- **Dependencies**: `phpstan/phpstan` 2.4.0 (development dependency bump).
+
+### Fixed
+- **Admin user delete**: the delete control in the users list is now a real GET link carrying `Id` and `csrfToken`, with the confirmation prompt attached via a nonce-safe listener, so it works under the admin CSP (`script-src 'self'` with nonce and `script-src-attr 'none'`).
+- **User delete errors**: a failed user deletion now surfaces the `userDeleteFailed` message instead of silently doing nothing.
+- **Troubleshooting**: new entry for the admin user delete button blocked by CSP.
+
+### Removed
+- None
+
+### Security
+- **User management authorization**: `admin/index.php?load=users` actions (`default_user`, `new user`) and `UserController::remove()` are now restricted to administrators.
+
+### Deprecated
+- None
+
+### Notes
+Patch release for v1.16.0. Fixes the admin user delete button under CSP and restricts user management to administrators; no schema or API changes.
+
+### Codename
+**Maleo Senkawor** (retained)
+
+### Comparison
+- **Previous release**: v1.16.0
+- **Full comparison**: `v1.16.0...v1.16.1`
+
+---
 
 ## [1.16.0] - 2026-12-15
 
