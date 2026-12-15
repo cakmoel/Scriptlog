@@ -93,6 +93,7 @@ final class UserController extends BaseApp
             $checkError = false;
             ($_SESSION['error'] == 'userNotFound') ? array_push($errors, "Error: User Not Found") : "";
             ($_SESSION['error'] == 'adminDeletedNotified') ? array_push($errors, "Error: Administrator could not be deleted") : "";
+            ($_SESSION['error'] == 'userDeleteFailed') ? array_push($errors, "Error: User could not be deleted") : "";
             unset($_SESSION['error']);
         }
 
@@ -726,6 +727,11 @@ final class UserController extends BaseApp
 
         $checkError = true;
         $errors = array();
+
+        // Only administrators may manage (delete) user accounts.
+        if ($this->userService->isUserLevel() !== 'administrator') {
+            direct_page('index.php?load=403&forbidden=' . forbidden_id(), 403);
+        }
 
         $getUser = $this->userService->grabUser($userId);
         if (!$getUser) {
