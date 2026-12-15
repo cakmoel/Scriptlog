@@ -8,12 +8,56 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## Quick Links
 
-- [Latest Release](#1151---2026-12-08)
+- [Latest Release](#1160---2026-12-15)
 - [All Releases](#releases)
 
 ---
 
 ## Releases
+
+## [1.16.0] - 2026-12-15
+
+### Added
+- **Scriptlog CLI**: `bin/scriptlog` adds `about`, `doctor`, `post:*`, `user:*` and `config:*` commands with JSON output, audit logging, dry-run and confirmation guards, and a dedicated CLI audit-log migration. Usage is documented in `docs/dev-docs/CLI_USAGE.md`.
+- **Tastybites theme**: a new responsive blog theme with seven locales, RTL support, cookie consent, comment loading, search, archive, privacy and download templates.
+- **CodeCity visualization**: an interactive 3D view of the codebase under `codecity/`, with a generator and a user guide.
+- **Dispatcher unavailable page**: requests render a styled 503 page when `lib/core/Dispatcher.php` is missing instead of failing with a fatal error.
+- **Subprocess coverage collection**: API runner and bootstrap request coverage are merged into the measured coverage report.
+
+### Changed
+- **Archive URLs**: Tastybites now uses the canonical `?a=YYYYMM` query format and zero-padded `/archive/MM/YYYY` permalinks, matching the blog theme and dispatcher routes.
+- **Blog theme i18n**: dynamic welcome message and completed translations for Arabic, Spanish, French, Indonesian, Russian and Chinese.
+- **Theme translation cache**: cached translations are aligned with the shipped theme strings.
+- **Test isolation**: automated test runs are pinned to the disposable `blogware_test` database, and new controller, doctor and API tests use database-free doubles.
+- **Dependencies**: `filp/whoops` 2.19.4, `phpmetrics/phpmetrics` 2.12.0 and `friendsofphp/php-cs-fixer` 3.95.33, with regenerated runtime manifests.
+- **Service exceptions**: modernized `ServiceException` constructor and string cast.
+
+### Fixed
+- **Post resolution**: `PostModel` now resolves posts by slug and returns the correct related-posts result.
+- **Comment loading**: the Load More control stays available after a failed fetch, and the comment feed always returns valid JSON.
+- **Missing configuration**: `DbMySQLi` handles a missing `config.php` without a fatal error.
+- **Installer purge**: stat and opcode caches are invalidated after the installer rewrites its entry point, so a stale wizard page is no longer served.
+- **Theme output**: footer attribution, menu links and powered-by strings render correctly in every locale.
+- **Archive helpers**: Tastybites archive URLs are padded and consistent in both permalink and query-string modes.
+
+### Removed
+- **AGENTS.md**: removed in favor of the maintained project documentation.
+
+### Security
+- **Web server rules**: `.htaccess` now denies direct access to `bin/`, runtime state and other sensitive paths, with the nginx sample updated to match.
+- **CLI access**: mutating console commands require explicit confirmation, audit logging and CLI-only execution.
+
+### Notes
+Minor release for v1.15.1. Adds the Scriptlog CLI, the Tastybites theme and CodeCity visualization, with archive URL consistency and web-server hardening. No database schema changes beyond the optional CLI audit-log migration.
+
+### Codename
+**Maleo Senkawor** (retained)
+
+### Comparison
+- **Previous release**: v1.15.1
+- **Full comparison**: `v1.15.1...v1.16.0`
+
+---
 
 ## [1.15.1] - 2026-12-08
 
