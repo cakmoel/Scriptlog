@@ -93,7 +93,7 @@
                        <i class="fa fa-pencil fa-fw" aria-hidden="true"></i></a>
                        </td>
                        <td>
-                       <a href="javascript:deleteUser('<?= abs((int)$user['ID']); ?>', '<?= safe_html($user['user_login']); ?>')" class="btn btn-danger" title="Delete user">
+                       <a href="index.php?load=users&action=deleteUser&Id=<?= abs((int) $user['ID']); ?>&csrfToken=<?= rawurlencode(admin_action_token()); ?>" class="btn btn-danger js-delete-user" data-user-name="<?= safe_html($user['user_login']); ?>" title="Delete user">
                        <i class="fa fa-trash-o fa-fw" aria-hidden="true"></i></a>
                        </td>
                      </tr>
@@ -128,11 +128,14 @@
   </div>
   <!-- /.content-wrapper -->
 <script type="text/javascript" nonce="<?= defined('CSP_NONCE') ? CSP_NONCE : ''; ?>">
-function deleteUser(id, name)
-  {
-      if (confirm("Are you sure want to delete User '" + name + "'"))
-      {
-        window.location.href = 'index.php?load=users&action=deleteUser&Id=' + id + '&csrfToken=<?= rawurlencode(admin_action_token()) ?>';
-      }
-  }
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.js-delete-user').forEach(function (link) {
+        link.addEventListener('click', function (event) {
+            var name = link.getAttribute('data-user-name') || 'this user';
+            if (!window.confirm('Are you sure want to delete User "' + name + '"?')) {
+                event.preventDefault();
+            }
+        });
+    });
+});
 </script>
