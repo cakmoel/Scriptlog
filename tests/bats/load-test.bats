@@ -15,9 +15,11 @@
 #   MIN_ROUND_SAMPLES 30 floors every request count to 30; per-scenario
 #   concurrency is static=9, dynamic=8, login=1, notfound=2. Mock ab emits
 #   request counts run1..N -> nearest-rank percentiles p50/p95/p99 are fixed
-#   and points at 15/29/30 for a 30-sample round. CSV data rows are appended
-#   by 4 concurrent workers, so row ORDER is nondeterministic: tests select
-#   rows by scenario (field 4) and reduce reproducibility to sorted columns.
+#   and points at 15/29/30 for a 30-sample round. Keep-alive is on by default
+#   (-k on every ab call; -K opts out). CSV rows carry a leading `run` column
+#   (22 columns total) and are appended by 4 concurrent scenarios, so row ORDER
+#   is nondeterministic: tests select rows by scenario (field 5) and reduce
+#   reproducibility to sorted columns.
 
 setup() {
     load 'load-test-helper'
@@ -25,9 +27,9 @@ setup() {
     LOAD_TEST_OUT="${BATS_TEST_TMPDIR}/out.csv"
 }
 
-# Return the CSV data row (header excluded) for a scenario (field 4).
+# Return the CSV data row (header excluded) for a scenario (field 5; field 1 is `run`).
 _lt_row() {
-    awk -F, -v s="$1" 'NR > 1 && $4 == s { print; exit }' "$LOAD_TEST_OUT"
+    awk -F, -v s="$1" 'NR > 1 && $5 == s { print; exit }' "$LOAD_TEST_OUT"
 }
 
 # ---------------------------------------------------------------------
@@ -233,7 +235,8 @@ _lt_row() {
     run bash "$LOAD_TEST_SCRIPT" -u https://example.test -s /a.css -g /l.php \
         -i 1 -W 5 -R 7 -K -S --dry-run -r "$LOAD_TEST_OUT"
     [ "$status" -eq 0 ]
-    [[ "$output" == *"keep-alive       : on"* ]]
+    # -K is now the OPT-OUT: keep-alive is on by default.
+    [[ "$output" == *"keep-alive       : off"* ]]
     [[ "$output" == *"strict preflight : on"* ]]
 }
 
@@ -246,14 +249,17 @@ _lt_row() {
         -d /dynamic-page.php -g /admin/login.php -i 1 -W 5 -R 12345 -r "$LOAD_TEST_OUT"
     [ "$status" -eq 0 ]
 
-    # warm-up: -n 5 -c 5 for each of the 4 endpoints, no -g
-    [ "$(grep -c 'ab -n 5 -c 5 ' "$AB_LOG")" -eq 4 ]
+    # warm-up: -k, -n 5, weight-derived -c per endpoint (9/8/1/2), no -g
+    [ "$(grep -c 'ab -k -n 5 -c 9 ' "$AB_LOG")" -eq 1 ]
+    [ "$(grep -c 'ab -k -n 5 -c 8 ' "$AB_LOG")" -eq 1 ]
+    [ "$(grep -c 'ab -k -n 5 -c 1 ' "$AB_LOG")" -eq 1 ]
+    [ "$(grep -c 'ab -k -n 5 -c 2 ' "$AB_LOG")" -eq 1 ]
 
     # measured: -g raw dumps with per-scenario concurrency and request count
-    [ "$(grep -c 'ab -n 30 -c 9 -g ' "$AB_LOG")" -eq 1 ]
-    [ "$(grep -c 'ab -n 30 -c 8 -g ' "$AB_LOG")" -eq 1 ]
-    [ "$(grep -c 'ab -n 30 -c 1 -g ' "$AB_LOG")" -eq 1 ]
-    [ "$(grep -c 'ab -n 30 -c 2 -g ' "$AB_LOG")" -eq 1 ]
+    [ "$(grep -c 'ab -k -n 30 -c 9 -g ' "$AB_LOG")" -eq 1 ]
+    [ "$(grep -c 'ab -k -n 30 -c 8 -g ' "$AB_LOG")" -eq 1 ]
+    [ "$(grep -c 'ab -k -n 30 -c 1 -g ' "$AB_LOG")" -eq 1 ]
+    [ "$(grep -c 'ab -k -n 30 -c 2 -g ' "$AB_LOG")" -eq 1 ]
 
     # one ab -V call for the metadata sidecar
     [ "$(grep -c '^ab -V$' "$AB_LOG")" -eq 1 ]
@@ -268,7 +274,7 @@ _lt_row() {
 
     local header
     header=$(head -n 1 "$LOAD_TEST_OUT")
-    [ "$header" = "timestamp,site,round,scenario,url,concurrency,requests_sent,complete_requests,failed_requests,rps,mean_latency_ms,p50_ms,p95_ms,p99_ms,non2xx_requests,connect_errors,receive_errors,length_errors,exceptions,ab_exit,raw_samples" ]
+    [ "$header" = "run,timestamp,site,round,scenario,url,concurrency,requests_sent,complete_requests,failed_requests,rps,mean_latency_ms,p50_ms,p95_ms,p99_ms,non2xx_requests,connect_errors,receive_errors,length_errors,exceptions,ab_exit,raw_samples" ]
 }
 
 @test "CSV data rows carry deterministic mock ab values per scenario" {
@@ -280,16 +286,16 @@ _lt_row() {
     # zero taxonomy, ab exit 0, 30 raw samples -> p50=15.000/p95=29.000.
     local row
     row=$(_lt_row "Static")
-    [[ "$row" == *,1,Static,https://example.test/assets/app.css,9,30,30,0,1234.56,12.345,12,20,25,0,0,0,0,0,0,30 ]]
+    [[ "$row" == *,1,Static,https://example.test/assets/app.css,9,30,30,0,1234.56,12.345,15.000,29.000,30.000,0,0,0,0,0,0,30 ]]
 
     row=$(_lt_row "Dynamic")
-    [[ "$row" == *,1,Dynamic,https://example.test/dynamic-page.php,8,30,30,0,1234.56,12.345,12,20,25,0,0,0,0,0,0,30 ]]
+    [[ "$row" == *,1,Dynamic,https://example.test/dynamic-page.php,8,30,30,0,1234.56,12.345,15.000,29.000,30.000,0,0,0,0,0,0,30 ]]
 
     row=$(_lt_row "Login")
-    [[ "$row" == *,1,Login,https://example.test/admin/login.php,1,30,30,0,1234.56,12.345,12,20,25,0,0,0,0,0,0,30 ]]
+    [[ "$row" == *,1,Login,https://example.test/admin/login.php,1,30,30,0,1234.56,12.345,15.000,29.000,30.000,0,0,0,0,0,0,30 ]]
 
     row=$(_lt_row "404")
-    [[ "$row" == *,1,404,https://example.test/this-page-is-not-real,2,30,30,0,1234.56,12.345,12,20,25,0,0,0,0,0,0,30 ]]
+    [[ "$row" == *,1,404,https://example.test/this-page-is-not-real,2,30,30,0,1234.56,12.345,15.000,29.000,30.000,0,0,0,0,0,0,30 ]]
 }
 
 @test "summary reports per-scenario totals and global raw percentiles" {
@@ -297,7 +303,7 @@ _lt_row() {
         -d /dynamic-page.php -g /admin/login.php -i 1 -W 5 -R 12345 -r "$LOAD_TEST_OUT"
     [ "$status" -eq 0 ]
 
-    [[ "$output" == *"Test Summary - site (1 rounds, mixed concurrent traffic)"* ]]
+    [[ "$output" == *"Test Summary - site (1 rounds x 1 runs, mixed concurrent traffic)"* ]]
     [[ "$output" == *"NOTE: tail latencies (p95/p99) are LOWER BOUNDS"* ]]
     [[ "$output" == *"global percentiles over 30 pooled raw samples (ttime ms): p50=15.000 p95=29.000 p99=30.000"* ]]
 
@@ -322,7 +328,7 @@ _lt_row() {
     [ "$status" -eq 0 ]
 
     # CSV rows are appended concurrently, so order varies across runs; strip
-    # the timestamp column and compare sorted rows (cols 2..21).
+    # the timestamp column and compare sorted rows (cols 2..22).
     local t1 t2
     t1=$(awk 'NR > 1 { $1 = ""; sub(/^,/, ""); print }' "$run1" | sort)
     t2=$(awk 'NR > 1 { $1 = ""; sub(/^,/, ""); print }' "$run2" | sort)
@@ -340,26 +346,26 @@ _lt_row() {
     grep -q '"target_base_url": "https://example.test"' "$meta"
     grep -q '"rounds": 1' "$meta"
     grep -q '"total_concurrency": 20' "$meta"
-    grep -q '"keep_alive": true' "$meta"
+    grep -q '"keep_alive": false' "$meta"  # -K was given in this test
     grep -q '"max_error_rate_pct": 20' "$meta"
     grep -q '"weights": { "static": 45, "dynamic": 40, "login": 5, "notfound404": 10 }' "$meta"
     grep -q '"ab_version": "ApacheBench/2.4.41' "$meta"
 }
 
 @test "metadata sidecar records the keep-alive flag passed to ab" {
-    # -K was given above, so ab_extra_flags must list exactly -k. The previous
-    # assertion used a tautological `a || b` pair that matched regardless.
+    # -K disables keep-alive, so ab_extra_flags must be empty. Without -K the
+    # array must list exactly -k (the previous assertion was tautological).
     run bash "$LOAD_TEST_SCRIPT" -u https://example.test -s /assets/app.css \
         -d /dynamic-page.php -g /admin/login.php -i 1 -W 5 -R 7 -K -r "$LOAD_TEST_OUT"
     [ "$status" -eq 0 ]
-    grep -q '"ab_extra_flags": \["-k"\],' "${LOAD_TEST_OUT}.meta.json"
+    grep -q '"ab_extra_flags": \[\],' "${LOAD_TEST_OUT}.meta.json"  # -K disables -k
 
-    # Without -K the array must be genuinely empty, not merely "not -k".
+    # The default path must carry -k, not merely "not empty".
     local plain="${BATS_TEST_TMPDIR}/plain.csv"
     run bash "$LOAD_TEST_SCRIPT" -u https://example.test -s /assets/app.css \
         -d /dynamic-page.php -g /admin/login.php -i 1 -W 5 -R 7 -r "$plain"
     [ "$status" -eq 0 ]
-    grep -q '"ab_extra_flags": \[\],' "${plain}.meta.json"
+    grep -q '"ab_extra_flags": \["-k"\],' "${plain}.meta.json"
 }
 
 @test "metadata sidecar is parseable JSON with the documented key set" {
@@ -387,15 +393,23 @@ _lt_row() {
     [ "$status" -eq 0 ]
 }
 
-@test "-K passes -k to every ab invocation" {
+@test "keep-alive is on by default and -K disables it" {
     run bash "$LOAD_TEST_SCRIPT" -u https://example.test -s /assets/app.css \
-        -d /dynamic-page.php -g /admin/login.php -i 1 -W 5 -R 7 -K -r "$LOAD_TEST_OUT"
+        -d /dynamic-page.php -g /admin/login.php -i 1 -W 5 -R 7 -r "$LOAD_TEST_OUT"
     [ "$status" -eq 0 ]
 
-    # 4 warm-up + 4 measured; every one carries -k. The ab -V metadata call
-    # must not carry it.
+    # 4 warm-up + 4 measured; every one carries -k by default. The ab -V
+    # metadata call must not carry it.
     [ "$(grep -c 'ab .*-k ' "$AB_LOG")" -eq 8 ]
     [ "$(grep -c 'ab -V' "$AB_LOG")" -eq 1 ]
+
+    # -K is the opt-out: no ab invocation may carry -k.
+    : > "$AB_LOG"
+    local nok="${BATS_TEST_TMPDIR}/nok.csv"
+    run bash "$LOAD_TEST_SCRIPT" -u https://example.test -s /assets/app.css \
+        -d /dynamic-page.php -g /admin/login.php -i 1 -W 5 -R 7 -K -r "$nok"
+    [ "$status" -eq 0 ]
+    [ "$(grep -c 'ab .*-k ' "$AB_LOG")" -eq 0 ]
 }
 
 @test "clean ab exits with non-2xx responses warn and are recorded" {
@@ -403,10 +417,10 @@ _lt_row() {
         -d /dynamic-page.php -g /admin/login.php -i 1 -W 5 -R 7 -r "$LOAD_TEST_OUT"
     [ "$status" -eq 0 ]
 
-    [[ "$output" == *"WARN  round 1 Static: clean ab exit but 3 non-2xx response(s)"* ]]
+    [[ "$output" == *"WARN  run 1 round 1 Static: clean ab exit but 3 non-2xx response(s)"* ]]
     local row
     row=$(_lt_row "Static")
-    [[ "$row" == *,1,Static,*,9,30,30,0,1234.56,12.345,12,20,25,3,0,0,0,0,0,30 ]]
+    [[ "$row" == *,1,Static,*,9,30,30,0,1234.56,12.345,15.000,29.000,30.000,3,0,0,0,0,0,30 ]]
 }
 
 # ---------------------------------------------------------------------
@@ -418,12 +432,12 @@ _lt_row() {
         -d /dynamic-page.php -g /admin/login.php -i 1 -W 5 -R 7 -r "$LOAD_TEST_OUT"
     [ "$status" -eq 0 ]
 
-    [[ "$output" == *"WARN  round 1 Static: ab exited 1 with no report (apachebench: Could not connect to server on"* ]]
-    [[ "$output" == *"WARN  round 1: one or more scenario workers reported failures"* ]]
+    [[ "$output" == *"WARN  run 1 round 1 Static: ab exited 1 with no report (apachebench: Could not connect to server on"* ]]
+    [[ "$output" == *"WARN  run 1 round 1: one or more scenario workers reported failures"* ]]
 
     local row
     row=$(_lt_row "Static")
-    [[ "$row" == *,1,Static,*9,30,0,30,0,0,0,0,0,0,0,0,0,0,1,0 ]]
+    [[ "$row" == *,1,Static,*9,30,0,30,0,0.000,0,0,0,0,0,0,0,0,1,0 ]]
 }
 
 @test "ab partial failure records numbers from the report it did emit" {
@@ -431,11 +445,11 @@ _lt_row() {
         -d /dynamic-page.php -g /admin/login.php -i 1 -W 5 -R 7 -r "$LOAD_TEST_OUT"
     [ "$status" -eq 0 ]
 
-    [[ "$output" == *"WARN  round 1 Static: ab exited 1 with a PARTIAL report (complete=30, failed=0)"* ]]
+    [[ "$output" == *"WARN  run 1 round 1 Static: ab exited 1 with a PARTIAL report (complete=30, failed=0)"* ]]
 
     local row
     row=$(_lt_row "Static")
-    [[ "$row" == *,1,Static,*9,30,30,0,1234.56,12.345,12,20,25,0,0,0,0,0,1,30 ]]
+    [[ "$row" == *,1,Static,*9,30,30,0,1234.56,12.345,15.000,29.000,30.000,0,0,0,0,0,1,30 ]]
 }
 
 @test "an unrecognized ab -g header warns but falls back to the last-but-one column" {
@@ -456,7 +470,7 @@ _lt_row() {
 
     local row
     row=$(_lt_row "Static")
-    [[ "$row" == *,1,Static,*9,30,30,0,1234.56,12.345,12,20,25,0,0,0,0,0,0,30 ]]
+    [[ "$row" == *,1,Static,*9,30,30,0,1234.56,12.345,15.000,29.000,30.000,0,0,0,0,0,0,30 ]]
 }
 
 # ---------------------------------------------------------------------
@@ -545,9 +559,9 @@ _lt_row() {
     [ "$status" -eq 0 ]
 
     [ "$(wc -l < "$LOAD_TEST_OUT")" -eq 9 ]
-    [ "$(awk -F, 'NR>1 && $4 == "Static"' "$LOAD_TEST_OUT" | wc -l)" -eq 2 ]
+    [ "$(awk -F, 'NR>1 && $5 == "Static"' "$LOAD_TEST_OUT" | wc -l)" -eq 2 ]
     # Progress line prints on the last round (and every 10th).
-    [[ "$output" == *"round 2/2 complete"* ]]
+    [[ "$output" == *"run 1/1 round 2/2 complete"* ]]
 }
 
 # ---------------------------------------------------------------------
@@ -564,10 +578,10 @@ _lt_row() {
         -r "$LOAD_TEST_OUT"
     [ "$status" -eq 0 ]
 
-    [ "$(grep -c 'ab -n 45 -c 9 -g ' "$AB_LOG")" -eq 1 ]
-    [ "$(grep -c 'ab -n 40 -c 8 -g ' "$AB_LOG")" -eq 1 ]
-    [ "$(grep -c 'ab -n 5 -c 1 -g ' "$AB_LOG")" -eq 1 ]
-    [ "$(grep -c 'ab -n 10 -c 2 -g ' "$AB_LOG")" -eq 1 ]
+    [ "$(grep -c 'ab -k -n 45 -c 9 -g ' "$AB_LOG")" -eq 1 ]
+    [ "$(grep -c 'ab -k -n 40 -c 8 -g ' "$AB_LOG")" -eq 1 ]
+    [ "$(grep -c 'ab -k -n 5 -c 1 -g ' "$AB_LOG")" -eq 1 ]
+    [ "$(grep -c 'ab -k -n 10 -c 2 -g ' "$AB_LOG")" -eq 1 ]
 
     local row
     row=$(_lt_row "Login")
@@ -583,8 +597,8 @@ _lt_row() {
         -r "$LOAD_TEST_OUT"
     [ "$status" -eq 0 ]
 
-    [ "$(grep -c 'ab -n 40 -c 20 -g ' "$AB_LOG")" -eq 1 ]
-    [ "$(grep -c 'ab -n 2 -c 1 -g ' "$AB_LOG")" -eq 3 ]
+    [ "$(grep -c 'ab -k -n 40 -c 20 -g ' "$AB_LOG")" -eq 1 ]
+    [ "$(grep -c 'ab -k -n 2 -c 1 -g ' "$AB_LOG")" -eq 3 ]
 
     local row
     row=$(_lt_row "404")
@@ -630,7 +644,7 @@ _lt_row() {
     row=$(_lt_row "Static")
     # ab's own percentile table (p50=12, p95=20, p99=25) must NOT be confused
     # with the pooled raw percentiles computed in the summary.
-    [[ "$row" == *,12,20,25,* ]]
+    [[ "$row" == *,15.000,29.000,30.000,* ]]
     [[ "$output" == *"global percentiles over 30 pooled raw samples (ttime ms): p50=15.000 p95=29.000 p99=30.000"* ]]
 }
 
@@ -638,7 +652,7 @@ _lt_row() {
 # CSV structural integrity
 # ---------------------------------------------------------------------
 
-@test "every CSV row carries the full 21-column schema" {
+@test "every CSV row carries the full 22-column schema" {
     run bash "$LOAD_TEST_SCRIPT" -u https://example.test -s /assets/app.css \
         -d /dynamic-page.php -g /admin/login.php -i 2 -W 5 -R 7 -r "$LOAD_TEST_OUT"
     [ "$status" -eq 0 ]
@@ -646,10 +660,11 @@ _lt_row() {
     # Concurrent append()s are documented as safe below PIPE_BUF; this asserts
     # that no row was torn or interleaved, i.e. NF is uniform and the
     # round/scenario columns stay well-formed.
-    [ -z "$(awk -F, 'NF != 21 { print NR ": " NF }' "$LOAD_TEST_OUT")" ]
-    [ "$(awk -F, 'NR>1 && $3 !~ /^[0-9]+$/' "$LOAD_TEST_OUT" | wc -l)" -eq 0 ]
-    [ "$(awk -F, 'NR>1 && $3 != 1 && $3 != 2' "$LOAD_TEST_OUT" | wc -l)" -eq 0 ]
-    [ "$(awk -F, 'NR>1 && $4 !~ /^(Static|Dynamic|Login|404)$/' "$LOAD_TEST_OUT" | wc -l)" -eq 0 ]
+    [ -z "$(awk -F, 'NF != 22 { print NR ": " NF }' "$LOAD_TEST_OUT")" ]
+    [ "$(awk -F, 'NR>1 && $1 != 1' "$LOAD_TEST_OUT" | wc -l)" -eq 0 ]
+    [ "$(awk -F, 'NR>1 && $4 !~ /^[0-9]+$/' "$LOAD_TEST_OUT" | wc -l)" -eq 0 ]
+    [ "$(awk -F, 'NR>1 && $4 != 1 && $4 != 2' "$LOAD_TEST_OUT" | wc -l)" -eq 0 ]
+    [ "$(awk -F, 'NR>1 && $5 !~ /^(Static|Dynamic|Login|404)$/' "$LOAD_TEST_OUT" | wc -l)" -eq 0 ]
 }
 
 # ---------------------------------------------------------------------
@@ -665,7 +680,7 @@ _lt_row() {
     row=$(_lt_row "Static")
     # Commas become semicolons; double quotes are dropped entirely.
     [[ "$row" == *,weird\;label,1,Static,* ]]
-    [[ "$output" == *"Test Summary - weird;label (1 rounds, mixed concurrent traffic)"* ]]
+    [[ "$output" == *"Test Summary - weird;label (1 rounds x 1 runs, mixed concurrent traffic)"* ]]
 
     # The default filename path uses the same sanitized label.
     run bash "$LOAD_TEST_SCRIPT" -u https://example.test -s /assets/app.css \
@@ -731,15 +746,18 @@ _lt_row() {
     [[ "$output" == *"=== Warm-up: 5 requests per endpoint ==="* ]]
 }
 
-@test "warm-up is fired concurrently per endpoint with a fixed -c 5 budget" {
+@test "warm-up is fired concurrently with weight-derived concurrency" {
     run bash "$LOAD_TEST_SCRIPT" -u https://example.test -s /assets/app.css \
         -d /dynamic-page.php -g /admin/login.php -i 1 -W 9 -R 7 -r "$LOAD_TEST_OUT"
     [ "$status" -eq 0 ]
 
-    # -W scales the request count only; concurrency stays at 5 and no -g dump
-    # is requested for unmeasured warm-up traffic.
-    [ "$(grep -c 'ab -n 9 -c 5 ' "$AB_LOG")" -eq 4 ]
-    [ "$(grep -c 'ab -n 9 -c 5 -g ' "$AB_LOG")" -eq 0 ]
+    # -W scales the request count only; concurrency follows the weight matrix
+    # (9/8/1/2) and no -g dump is requested for unmeasured warm-up traffic.
+    [ "$(grep -c 'ab -k -n 9 -c 9 ' "$AB_LOG")" -eq 1 ]
+    [ "$(grep -c 'ab -k -n 9 -c 8 ' "$AB_LOG")" -eq 1 ]
+    [ "$(grep -c 'ab -k -n 9 -c 1 ' "$AB_LOG")" -eq 1 ]
+    [ "$(grep -c 'ab -k -n 9 -c 2 ' "$AB_LOG")" -eq 1 ]
+    [ "$(grep -c 'ab -k -n 9 -c 5 ' "$AB_LOG")" -eq 0 ]
 }
 
 # ---------------------------------------------------------------------
@@ -756,8 +774,8 @@ _lt_row() {
     [ -n "$workdir" ]
     [ -d "$workdir" ]
     # The per-run ab -g dumps are what makes independent re-analysis possible.
-    [ -f "${workdir}/raw_Static_1.tsv" ]
-    [ -f "${workdir}/raw_404_1.tsv" ]
+    [ -f "${workdir}/raw_Static_1_w0.tsv" ]
+    [ -f "${workdir}/raw_404_1_w0.tsv" ]
     rm -rf "$workdir"
 }
 
@@ -828,8 +846,8 @@ _lt_row() {
         -d /dynamic-page.php -g /admin/login.php -i 10 -W 5 -R 7 -r "$LOAD_TEST_OUT"
     [ "$status" -eq 0 ]
 
-    [ "$(grep -cE '^  round [0-9]+/10 complete$' <<< "$output")" -eq 1 ]
-    [[ "$output" == *"  round 10/10 complete"* ]]
+    [ "$(grep -cE '^  run 1/1 round [0-9]+/10 complete$' <<< "$output")" -eq 1 ]
+    [[ "$output" == *"  run 1/1 round 10/10 complete"* ]]
     [ "$(wc -l < "$LOAD_TEST_OUT")" -eq 41 ]
 }
 

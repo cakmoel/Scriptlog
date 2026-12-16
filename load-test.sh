@@ -127,7 +127,10 @@ MIN_ROUND_SAMPLES=30       # per-round request floor per scenario: below ~10-30 
 WARMUP_REQUESTS=50         # throwaway requests per endpoint before measurement starts
                            # (was 20; 50 better primes DB buffer pools / query caches -
                            # see P3 in plan/LOAD_TEST_FORENSIC_REMEDIATION_PLAN.md)
-KEEP_ALIVE=0               # -K: pass -k to ab (persistent connections)
+KEEP_ALIVE=1               # -K: do NOT pass -k to ab (fresh connection per request)
+AB_WORKERS=1               # -C / --workers: ab processes to split a scenario's budget across
+RUNS=1                     # --runs: independent full-suite repetitions (median/min/max spread)
+SPREAD_WARN_PCT=10         # dispersion ceiling above which run-to-run spread is warned about
 RUN_SEED=""                # -R: RNG seed for launch-order shuffle (default: auto)
 
 # Traffic mix weights (must sum to 100). Defaults approximate a typical
@@ -168,7 +171,9 @@ Optional:
   -m  Per-round request floor per scenario for statistical sufficiency
       of per-round percentiles (default: $MIN_ROUND_SAMPLES)
   -W  Throwaway warm-up requests per endpoint (default: $WARMUP_REQUESTS)
-  -K  Use HTTP keep-alive (ab -k); default: new connection per request
+  -K  Disable HTTP keep-alive (ab -k is on by default); use this only to
+      measure connection-setup cost separately, and keep the policy identical
+      across tools in a comparative study
   -R  Seed for scenario launch-order shuffle; identical seeds reproduce
       identical orders (default: random per run)
   -w  Weights as "static,dynamic,login,404": exactly four non-negative
@@ -185,6 +190,17 @@ Optional:
   --relax-min-samples  Lower the per-round sample floor to 10 (still enough
       for meaningful per-round percentiles), so low-weight scenarios keep
       closer to their true request counts. Any explicit -m takes precedence.
+  --runs N             Repeat the full suite N times and report the median,
+      min and max of rps/p95 per scenario, plus the run-to-run spread
+      ((max-min)/median). Reference flaw #7: run at least 5 times and report
+      median/min/max spread; investigate spreads above ~5-10% (default: 1).
+
+  Method note: ab is a closed-loop client (fixed concurrency; requests are
+  fired as fast as the server completes them), so tail-latency figures are
+  lower bounds (coordinated omission). For honest tail latency use wrk2 with
+  a fixed arrival rate (-R) below the saturation point. Keep the keep-alive
+  policy identical across tools in a comparative study, or measure
+  connection-setup cost separately (ab without -k) and label it as such.
   -h  Show this help
 EOF
     exit 1
@@ -197,16 +213,20 @@ EOF
 # request counts; an explicit -m still wins because getopts runs after this
 # shim regardless of where each flag appears on the command line.
 script_args=()
-for arg in "$@"; do
-    case "$arg" in
-        --dry-run) DRY_RUN=1 ;;
-        --relax-min-samples) MIN_ROUND_SAMPLES=10 ;;
-        *) script_args+=("$arg") ;;
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --dry-run) DRY_RUN=1; shift ;;
+        --relax-min-samples) MIN_ROUND_SAMPLES=10; shift ;;
+        --workers) AB_WORKERS="$2"; shift 2 ;;
+        --workers=*) AB_WORKERS="${1#*=}"; shift ;;
+        --runs) RUNS="$2"; shift 2 ;;
+        --runs=*) RUNS="${1#*=}"; shift ;;
+        *) script_args+=("$1"); shift ;;
     esac
 done
 set -- "${script_args[@]}"
 
- while getopts ":u:l:s:d:g:n:i:c:b:m:e:W:KR:r:w:fSh" opt; do
+ while getopts ":u:l:s:d:g:n:i:c:C:b:m:e:W:KR:r:w:fSh" opt; do
      case "$opt" in
          u) BASE_URL="$OPTARG" ;;
          l) SITE_LABEL="$OPTARG" ;;
@@ -216,11 +236,12 @@ set -- "${script_args[@]}"
          n) NOTFOUND_PATH="$OPTARG" ;;
          i) ROUNDS="$OPTARG" ;;
          c) TOTAL_CONCURRENCY="$OPTARG" ;;
+         C) AB_WORKERS="$OPTARG" ;;
          b) AB_REQUESTS_BASE="$OPTARG" ;;
          m) MIN_ROUND_SAMPLES="$OPTARG" ;;
          W) WARMUP_REQUESTS="$OPTARG" ;;
          e) MAX_ERROR_RATE="$OPTARG" ;;
-        K) KEEP_ALIVE=1 ;;
+        K) KEEP_ALIVE=0 ;;
         R) RUN_SEED="$OPTARG" ;;
         w) WEIGHTS_SPEC="$OPTARG" ;;
         r) OUTPUT_CSV="$OPTARG" ;;
@@ -262,6 +283,11 @@ require_positive_int c "$TOTAL_CONCURRENCY" "total concurrency"
 require_positive_int b "$AB_REQUESTS_BASE" "base requests per scenario"
 require_positive_int m "$MIN_ROUND_SAMPLES" "minimum samples per scenario per round"
 require_positive_int W "$WARMUP_REQUESTS" "warm-up requests per endpoint"
+require_positive_int C "$AB_WORKERS" "ab workers per scenario"
+if ! [[ "$RUNS" =~ ^[0-9]+$ ]] || [[ "$RUNS" -lt 1 ]]; then
+    echo "ERROR: --runs (independent runs) must be an integer >= 1, got '$RUNS'." >&2
+    exit 1
+fi
 if [[ -n "$RUN_SEED" ]] && ! [[ "$RUN_SEED" =~ ^[0-9]+$ ]]; then
     echo "ERROR: -R (seed) must be a non-negative integer, got '$RUN_SEED'." >&2
     exit 1
@@ -329,6 +355,71 @@ while [[ "$BASE_URL" == */ ]]; do
     BASE_URL="${BASE_URL%/}"
 done
 
+# ---------------------------------------------------------------------------
+# Flaw 2: generator and server share a machine. Numbers from a same-host run
+# are not comparable to a separate-host run (contention on CPU, NIC, loopback).
+# Detect it, warn, and record it in the metadata sidecar.
+# ---------------------------------------------------------------------------
+same_machine=0
+url_host_for_check=${BASE_URL#*://}
+url_host_for_check=${url_host_for_check%%/*}
+case "$url_host_for_check" in
+    *]*)  # bracketed IPv6 with optional port, e.g. [::1]:8080
+        url_host_for_check=${url_host_for_check#\[}
+        url_host_for_check=${url_host_for_check%%\]*}
+        ;;
+    *)    # IPv4 or name, optionally with :port
+        url_host_for_check=${url_host_for_check%%:*}
+        ;;
+esac
+url_host_for_check=$(printf '%s' "$url_host_for_check" | tr '[:upper:]' '[:lower:]')
+
+is_localhost=0
+case "$url_host_for_check" in
+    localhost|127.0.0.1|::1|0.0.0.0) is_localhost=1 ;;
+esac
+local_hostname=$(hostname 2>/dev/null | tr '[:upper:]' '[:lower:]')
+[[ -n "$local_hostname" && "$url_host_for_check" == "$local_hostname" ]] && is_localhost=1
+for _lip in $(hostname -I 2>/dev/null); do
+    [[ "$url_host_for_check" == "$_lip" ]] && is_localhost=1
+done
+unset _lip local_hostname
+
+if [[ "$is_localhost" -eq 1 ]]; then
+    same_machine=1
+    echo "" >&2
+    echo "WARN  load-test target ($url_host_for_check) resolves to this host:" >&2
+    echo "      the generator and the server share a machine, so results are not" >&2
+    echo "      comparable to a separate-host run. Pin to different cores (taskset)" >&2
+    echo "      or run the generator from another host on the same LAN." >&2
+fi
+
+# ---------------------------------------------------------------------------
+# Flaw 8: environment drift (CPU frequency scaling). A non-performance governor
+# makes run-to-run spread look like an application regression. Detect and warn.
+# LOAD_TEST_CPU_GOVERNOR_ROOT overrides the sysfs root for tests.
+# ---------------------------------------------------------------------------
+CPU_GOVERNOR="unavailable"
+_cpu_root="${LOAD_TEST_CPU_GOVERNOR_ROOT:-/sys/devices/system/cpu}"
+if compgen -G "${_cpu_root}/cpu*/cpufreq/scaling_governor" > /dev/null 2>&1; then
+    _govs_raw=$(cat "${_cpu_root}"/cpu*/cpufreq/scaling_governor 2>/dev/null | sed '/^[[:space:]]*$/d' | sed 's/[[:space:]]*$//' | sort -u)
+    _gov_count=$(printf '%s\n' "$_govs_raw" | sed '/^$/d' | wc -l | tr -d ' ')
+    if [[ "$_gov_count" -eq 0 ]]; then
+        CPU_GOVERNOR="unavailable"
+    elif [[ "$_gov_count" -eq 1 ]]; then
+        CPU_GOVERNOR="$_govs_raw"
+    else
+        CPU_GOVERNOR="mixed"
+    fi
+    if [[ "$CPU_GOVERNOR" != "performance" && "$CPU_GOVERNOR" != "unavailable" ]]; then
+        echo "" >&2
+        echo "WARN  CPU governor is '${CPU_GOVERNOR}' (not 'performance'): frequency scaling" >&2
+        echo "      adds run-to-run noise. Fix with: sudo cpupower frequency-set -g performance" >&2
+        echo "      (or: for c in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do echo performance | sudo tee \$c; done)" >&2
+    fi
+fi
+unset _cpu_root _govs_raw _gov_count
+
 # Path hygiene: every scenario path must begin with '/' so URL joins are well
 # formed regardless of how the caller spelled them on the command line.
 normalize_path() {
@@ -368,9 +459,10 @@ csv_field() {
 
 
 # Keep-alive policy: real browsers reuse connections, while one-connection-
-# per-request (the default) stresses TCP setup/accept() instead. Neither is
-# wrong, but the choice MUST be held constant across sites in a comparative
-# study or the results are not comparable.
+# per-request stresses TCP setup/accept() instead. Keep-alive is on by default
+# (-k); the choice MUST be held constant across sites in a comparative study
+# or the results are not comparable. Use -K to measure connection-setup cost
+# separately, labeled as such.
 AB_FLAGS=()
 if [[ "$KEEP_ALIVE" -eq 1 ]]; then
     AB_FLAGS+=(-k)
@@ -435,6 +527,8 @@ if [[ "$DRY_RUN" -eq 1 ]]; then
 DRY RUN - planned workload for '${SITE_LABEL}' (nothing was executed)
 
   target           : ${BASE_URL}
+  ab workers/scenario: ${AB_WORKERS} (per-scenario -n and -c budgets are split evenly across workers)
+  independent runs   : ${RUNS} (median/min/max spread reported across runs)
   endpoints
     static         : ${STATIC_PATH}   weight=${WEIGHT_STATIC}  -> ${_eff_static_req} req/round  concurrency=${_eff_static_cc}
     dynamic        : ${DYNAMIC_PATH}   weight=${WEIGHT_DYNAMIC}  -> ${_eff_dynamic_req} req/round  concurrency=${_eff_dynamic_cc}
@@ -461,6 +555,7 @@ fi
 WORKDIR=$(mktemp -d) || { echo "ERROR: could not create temporary working directory." >&2; exit 1; }
 # Debug/research hook: LOAD_TEST_KEEP_RAW=1 preserves the workdir (including
 # per-run raw latency dumps) so results can be independently re-analyzed.
+# shellcheck disable=SC2317 # invoked indirectly via trap
 cleanup_workdir() {
     if [[ "${LOAD_TEST_KEEP_RAW:-0}" != "1" ]]; then
         rm -rf "$WORKDIR"
@@ -496,10 +591,13 @@ META_JSON="${OUTPUT_CSV}.meta.json"
     printf '  "weights": { "static": %d, "dynamic": %d, "login": %d, "notfound404": %d },\n' \
         "$WEIGHT_STATIC" "$WEIGHT_DYNAMIC" "$WEIGHT_LOGIN" "$WEIGHT_404"
     printf '  "keep_alive": %s,\n' "$([[ "$KEEP_ALIVE" -eq 1 ]] && echo true || echo false)"
+    printf '  "same_machine": %s,\n' "$([[ "$same_machine" -eq 1 ]] && echo true || echo false)"
+    printf '  "cpu_governor": "%s",\n' "${CPU_GOVERNOR//\"/}"
+    printf '  "runs": %d,\n' "$RUNS"
     printf '  "strict_preflight": %s,\n' "$([[ "$STRICT_PREFLIGHT" -eq 1 ]] && echo true || echo false)"
     printf '  "max_error_rate_pct": %s,\n' "$([[ -n "$MAX_ERROR_RATE" ]] && echo "$MAX_ERROR_RATE" || echo null)"
     printf '  "run_seed": %d,\n' "$RUN_SEED"
-    printf '  "ab_extra_flags": [%s],\n' "$([[ ${#AB_FLAGS[@]} -gt 0 ]] && printf '"%s", ' "${AB_FLAGS[@]}" | sed 's/, $//' || true)"
+    printf '  "ab_extra_flags": [%s],\n' "$(if [[ ${#AB_FLAGS[@]} -gt 0 ]]; then printf '"%s", ' "${AB_FLAGS[@]}" | sed 's/, $//'; fi)"
     printf '  "ab_version": "%s",\n' "$ab_version_line"
     printf '  "kernel": "%s"\n' "$kernel_line"
     printf '}\n'
@@ -511,19 +609,20 @@ META_JSON="${OUTPUT_CSV}.meta.json"
 # after the harness dies. Installed EARLY - before pre-flight and warm-up -
 # so no phase runs unprotected.
 child_pids=()
+# shellcheck disable=SC2317 # invoked indirectly via trap
 kill_children() {
     local pid
     if [[ ${#child_pids[@]} -gt 0 ]]; then
         echo "" >&2
         echo "Interrupted: terminating ${#child_pids[@]} in-flight scenario worker(s)..." >&2
         for pid in "${child_pids[@]}"; do
-            # Kill each worker's direct child (the ab process) BEFORE the
-            # worker subshell itself: once the subshell dies, its children
-            # are reparented to init and become untrackable orphans that
-            # would keep hammering the target host.
+            # With --workers, a scenario worker's direct children are worker
+            # subshells and ab is one level deeper, so sweep all ab processes
+            # as well to make sure no benchmark keeps hammering the target.
             pkill -TERM -P "$pid" 2>/dev/null || true
             kill "$pid" 2>/dev/null || true
         done
+        pkill -TERM -x ab 2>/dev/null || true
         for pid in "${child_pids[@]}"; do
             wait "$pid" 2>/dev/null || true
         done
@@ -548,7 +647,7 @@ trap 'kill_children; exit 143' TERM
 # plan/PERFORMANCE_OPTIMIZATION_PLAN.md and
 # report/october-vs-scriptlog/load_test_analysis_report.md §6.3.
 # ---------------------------------------------------------------------------
-echo "timestamp,site,round,scenario,url,concurrency,requests_sent,complete_requests,failed_requests,rps,mean_latency_ms,p50_ms,p95_ms,p99_ms,non2xx_requests,connect_errors,receive_errors,length_errors,exceptions,ab_exit,raw_samples" > "$OUTPUT_CSV"
+echo "run,timestamp,site,round,scenario,url,concurrency,requests_sent,complete_requests,failed_requests,rps,mean_latency_ms,p50_ms,p95_ms,p99_ms,non2xx_requests,connect_errors,receive_errors,length_errors,exceptions,ab_exit,raw_samples" > "$OUTPUT_CSV"
 
 # ---------------------------------------------------------------------------
 # Scenario URLs
@@ -636,7 +735,12 @@ warmup_failed=0
 # (see kill_children); all are awaited below before measuring begins.
 for name in "${!URLS[@]}"; do
     url="${URLS[$name]}"
-    ab -n "$WARMUP_REQUESTS" -c 5 "${AB_FLAGS[@]}" "$url" >/dev/null 2>&1 &
+    # Prime each endpoint at ITS measured concurrency budget (floor 1), so
+    # connection pools and caches are warmed under the same shape of load the
+    # measured phase will apply (cold-start effect, reference flaw #5).
+    wu_concurrency=$(( TOTAL_CONCURRENCY * ${WEIGHTS[$name]} / 100 ))
+    [[ "$wu_concurrency" -lt 1 ]] && wu_concurrency=1
+    ab "${AB_FLAGS[@]}" -n "$WARMUP_REQUESTS" -c "$wu_concurrency" "$url" >/dev/null 2>&1 &
     wpid=$!
     child_pids+=("$wpid")
 done
@@ -660,48 +764,22 @@ echo ""
 # Designed to be called in the background so multiple scenarios run
 # concurrently within the same round, approximating mixed real traffic.
 # ---------------------------------------------------------------------------
-run_scenario() {
-    local round=$1 name=$2 url=$3 concurrency=$4 requests=$5 expected_status=$6
-    local out raw_file
-    out=$(mktemp -p "$WORKDIR")
-    # Per-run raw latency dump (ab -g): TSV, header row, then one row per
-    # request. NOTE: the leading starttime column contains SPACES
-    # ("Sun Aug 23 06:16:30 2026"), so fixed field indices are wrong; the
-    # second-to-last field is always ttime (total response time - the same
-    # measure ab's own percentile table uses). Keeping these dumps lets the
-    # summary compute TRUE global percentiles across all rounds instead of
-    # reporting a biased mean-of-round-percentiles.
-    raw_file="${WORKDIR}/raw_${name}_${round}.tsv"
-
-    ab "${AB_FLAGS[@]}" -n "$requests" -c "$concurrency" -g "$raw_file" "$url" > "$out" 2>&1
-    local ab_exit=$?
-
-    local complete failed rps mean p50 p95 p99
-    local non2xx conn_err recv_err len_err exc_err raw_samples
-    complete=$(awk -F': *' '/^Complete requests:/ {print $2}' "$out")
-    failed=$(awk -F': *' '/^Failed requests:/ {print $2}' "$out")
-    rps=$(awk -F': *' '/^Requests per second:/ {print $2}' "$out" | awk '{print $1}')
-    mean=$(awk -F': *' '/^Time per request:/ {print $2; exit}' "$out" | awk '{print $1}')
-    p50=$(awk '/^ *50%/ {print $2}' "$out")
-    p95=$(awk '/^ *95%/ {print $2}' "$out")
-    p99=$(awk '/^ *99%/ {print $2}' "$out")
-
-    # HTTP-level fidelity: ab counts a response as "complete" regardless of
-    # its status code and reports Non-2xx responses on a separate line.
-    # Without capturing that line, a server answering 500 to every request
-    # would appear error-free. See october-vs-scriptlog §6.3.
-    non2xx=$(awk -F': *' '/^Non-2xx responses:/ {print $2; exit}' "$out")
-
-    # Failure taxonomy: decompose ab's aggregate "Failed requests" into its
-    # four reported causes. This is what disambiguates real transport faults
-    # (Connect/Receive/Exceptions) from benign Length mismatches caused by
-    # per-request HTML variance such as CSRF tokens.
-    read -r conn_err recv_err len_err exc_err < <(awk '
+# parse_ab_out: extract the key report figures from one ab stdout dump.
+# Emits key=value lines (complete, failed, rps, mean, p50, p95, p99, non2xx,
+# conn, recv, len, exc). Missing/empty values default to 0.
+parse_ab_out() {
+    local out=$1
+    awk -F': *' '
+        /^Complete requests:/ { print "complete=" $2 }
+        /^Failed requests:/ { print "failed=" $2 }
+        /^Requests per second:/ { print "rps=" $2 }
+        /^Time per request:/ && !seen { print "mean=" $2; seen = 1 }
+        /^ *50%/ { print "p50=" $2 }
+        /^ *95%/ { print "p95=" $2 }
+        /^ *99%/ { print "p99=" $2 }
+        /^Non-2xx responses:/ { print "non2xx=" $2 }
         /\(Connect:/ {
             line = $0
-            # Trim surrounding whitespace/parens BEFORE splitting: ab indents
-            # the taxonomy line, and untrimmed leading spaces would corrupt
-            # the first key (" Connect") and shift every value by one slot.
             gsub(/^[ \t]+/, "", line)
             gsub(/[ \t]+$/, "", line)
             gsub(/[()]/, "", line)
@@ -712,122 +790,198 @@ run_scenario() {
             }
         }
         END {
-            printf "%s %s %s %s\n", val["Connect"], val["Receive"], val["Length"], val["Exceptions"]
+            print "conn=" (val["Connect"] + 0)
+            print "recv=" (val["Receive"] + 0)
+            print "len=" (val["Length"] + 0)
+            print "exc=" (val["Exceptions"] + 0)
         }
-    ' "$out")
+    ' "$out"
+}
 
-    if [[ -z "$complete" ]]; then
-        # ab never produced its report block at all: connection refused,
-        # DNS failure, timeout, or similar. This is a total failure for
-        # this scenario in this round, not a "0/0, nothing happened"
-        # result. Count every requested request as failed so it is not
-        # silently dropped from the error rate, and preserve ab's own
-        # error line for troubleshooting.
-        complete=0
-        failed=$requests
-        rps=0
-        mean=0
-        p50=0
-        p95=0
-        p99=0
-        non2xx=0
-        conn_err=0
-        recv_err=0
-        len_err=0
-        exc_err=0
-        raw_samples=0
-        local ab_error
-        ab_error=$(tr ',' ';' < "$out" | tr '\n' ' ' | sed 's/"/'"'"'/g')
-        echo "  WARN  round ${round} ${name}: ab exited ${ab_exit} with no report (${ab_error:-no output})" >&2
-    else
-        complete=${complete:-0}
-        failed=${failed:-0}
-        rps=${rps:-0}
-        mean=${mean:-0}
-        p50=${p50:-0}
-        p95=${p95:-0}
-        p99=${p99:-0}
-        non2xx=${non2xx:-0}
-        conn_err=${conn_err:-0}
-        recv_err=${recv_err:-0}
-        len_err=${len_err:-0}
-        exc_err=${exc_err:-0}
-        # Expected-status-aware failure accounting (F-14 follow-up): ab reports
-        # a single aggregated "Non-2xx responses" count and carries no per-status
-        # breakdown, so a scenario that intentionally probes an error status
-        # (the 404 not-found scenario, expected_status=404) legitimately produces
-        # non-2xx responses that are by design. Only deviations from expectation
-        # are failures: scenarios expecting a 2xx status treat any observed
-        # non-2xx as unexpected; scenarios expecting a non-2xx status treat the
-        # observed count as compliance data rather than failure data.
-        local unexpected_non2xx=0
-        if [[ "${expected_status}" == 2* ]]; then
-            unexpected_non2xx=$non2xx
-        fi
-        # Count usable samples in THIS run's raw dump (rows after the header
-        # with the full column set). The global aggregation across rounds
-        # happens once at summary time.
-        #
-        # Robustness (see report/LOAD_TEST_FORENSIC_AUDIT.md F-05/F-15 and
-        # P7 in plan/LOAD_TEST_FORENSIC_REMEDIATION_PLAN.md):
-        #   * The header row is checked against the documented ab -g layout
-        #     (starttime seconds ctime dtime ttime wait). If it does not match,
-        #     extraction FALLS BACK to the legacy $(NF-1) ttime column and a
-        #     WARN is printed - a layout change is surfaced instead of silently
-        #     producing zero samples.
-        #   * starttime contains spaces ("Sun Aug 23 06:16:30 2026"), so fixed
-        #     field indices are wrong; ttime is ALWAYS the second-to-last field
-        #     and wait is always last in the data rows, so $(NF-1) is robust
-        #     regardless of how many tokens starttime expands to.
-        #   * The last two fields are validated with decimal-tolerant regexes
-        #     so a future ab that prints "0.000000" (not "0") does not drop
-        #     every row. A data row needs at least 7 fields (5 from the spaced
-        #     starttime + seconds + ctime + dtime + ttime + wait).
-        raw_samples=$(awk '
-            NR == 1 {
-                ok = 1
-                if (($NF != "wait" || $(NF - 1) != "ttime")) {
-                    print "WARN: ab -g header layout unrecognized; using $(NF - 1) fallback" > "/dev/stderr"
-                }
+# raw_samples_for: count usable ttime rows in one ab -g dump (F-05/F-15 robust
+# extraction: falls back to $(NF - 1) on header drift). Silent on purpose - the
+# header WARN is emitted once by pooled_percentiles instead of once per file.
+raw_samples_for() {
+    [[ -f "$1" ]] || { printf '0\n'; exit 0; }
+    awk '
+        NR == 1 {
+            if (($NF != "wait" || $(NF - 1) != "ttime")) {
                 next
             }
-            ok && NF >= 7 && $(NF - 1) ~ /^[0-9]+(\.[0-9]+)?$/ && $NF ~ /^[0-9]+(\.[0-9]+)?$/ { c++ }
-            END { print c + 0 }
-        ' "$raw_file")
-        # A nonzero exit WITH a report means ab aborted mid-run (e.g. after
-        # repeated failures). The partial numbers are still recorded below,
-        # but they must not pass unnoticed as if they were a clean run.
-        if [[ "$ab_exit" -ne 0 ]]; then
-            echo "  WARN  round ${round} ${name}: ab exited ${ab_exit} with a PARTIAL report (complete=${complete}, failed=${failed})" >&2
-        fi
-        # A clean ab exit (0) with unexpected non-2xx responses is worth a WARN
-        # too: ab treats an all-500 round as a successful run, so without this the
-        # terminal would show a "clean" scenario while every response was an
-        # error. The CSV still records the true non2xx count for the summary.
-        # Expected-status responses (e.g. the by-design 404 not-found probe)
-        # never reach this branch as failures - see the unexpected_non2xx
-        # computation above.
-        if [[ "$ab_exit" -eq 0 && "${unexpected_non2xx:-0}" -gt 0 ]]; then
-            echo "  WARN  round ${round} ${name}: clean ab exit but ${unexpected_non2xx} non-2xx response(s)" >&2
+        }
+        NF >= 7 && $(NF - 1) ~ /^[0-9]+(\.[0-9]+)?$/ && $NF ~ /^[0-9]+(\.[0-9]+)?$/ { c++ }
+        END { print c + 0 }
+    ' "$1"
+}
+
+# pooled_percentiles: nearest-rank p50/p95/p99 over the POOLED ttime values of
+# several ab -g dumps. Prints "count p50 p95 p99" (milliseconds).
+pooled_percentiles() {
+    local stats
+    # Validate the ab -g header layout once, from the first file's first line.
+    if [[ -f "$1" ]]; then
+        local h_t h_w
+        read -r _ _ _ _ h_t h_w < <(head -n 1 "$1")
+        if [[ "$h_t" != "ttime" || "$h_w" != "wait" ]]; then
+            echo "WARN: ab -g header layout unrecognized; using $(NF - 1) fallback" >&2
         fi
     fi
+    # Every line is judged by its own fields, so header rows that sort -n
+    # reorders into the middle of the stream are skipped by field validation
+    # rather than by position.
+    # Extract the ttime column, then sort the NUMBERS (sorting whole lines
+    # would tie on the shared starttime prefix and shuffle the values).
+    stats=$(cat "$@" 2>/dev/null | awk '
+        NF >= 7 && $(NF - 1) ~ /^[0-9]+(\.[0-9]+)?$/ && $NF ~ /^[0-9]+(\.[0-9]+)?$/ { print $(NF - 1) }
+    ' | LC_ALL=C sort -n | awk '
+        function ceil_int(x) { i = int(x); return (i < x) ? i + 1 : i }
+        { v[NR] = $1 }
+        END {
+            if (NR == 0) { print "0 0 0 0"; exit }
+            printf "%d %.3f %.3f %.3f", NR, v[ceil_int(0.50 * NR)], v[ceil_int(0.95 * NR)], v[ceil_int(0.99 * NR)]
+        }')
+    printf '%s' "$stats"
+}
 
-    # Four scenario workers append rows to the shared CSV concurrently.
-    # POSIX only guarantees atomic append() for writes up to PIPE_BUF; each
-    # row here is ~200 bytes, safely under the 4096-byte threshold, so rows
-    # cannot interleave in practice. Documented assumption (F-11 in report/
-    # LOAD_TEST_FORENSIC_AUDIT.md) - safe by construction for this row size.
-    printf "%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s\n" \
-        "$(date -Iseconds)" "$SITE_LABEL" "$round" "$name" "$(csv_field "$url")" "$concurrency" "$requests" \
+run_scenario() {
+    local run=$1 round=$2 name=$3 url=$4 concurrency=$5 requests=$6 expected_status=$7
+
+    # Flaw 1: ab is single-threaded per instance. Split the scenario's
+    # budget across AB_WORKERS ab processes so the load uses multiple
+    # generator cores instead of pinning one. Sums of -n and -c match the
+    # scenario budget exactly; effective_workers is clamped so no worker
+    # gets -n 0 or -c 0.
+    local workers=$AB_WORKERS
+    [[ "$workers" -gt "$concurrency" ]] && workers=$concurrency
+    [[ "$workers" -gt "$requests" ]] && workers=$requests
+    [[ "$workers" -lt 1 ]] && workers=1
+
+    local -a w_n=() w_c=()
+    local base rem i n c
+    base=$(( requests / workers )); rem=$(( requests % workers ))
+    for ((i = 0; i < workers; i++)); do
+        n=$base; [[ $i -lt $rem ]] && n=$((n + 1))
+        w_n+=("$n")
+    done
+    base=$(( concurrency / workers )); rem=$(( concurrency % workers ))
+    for ((i = 0; i < workers; i++)); do
+        c=$base; [[ $i -lt $rem ]] && c=$((c + 1))
+        w_c+=("$c")
+    done
+
+    local pids=() fail=0
+    for ((i = 0; i < workers; i++)); do
+        n=${w_n[$i]}; c=${w_c[$i]}
+        local out="${WORKDIR}/out_${name}_${round}_w${i}.txt"
+        local raw="${WORKDIR}/raw_${name}_${round}_w${i}.tsv"
+        local exitfile="${WORKDIR}/exit_${name}_${round}_w${i}"
+        : > "$exitfile"
+        (
+            ab "${AB_FLAGS[@]}" -n "$n" -c "$c" -g "$raw" "$url" > "$out" 2>&1
+            printf '%s\n' "$?" > "$exitfile"
+        ) &
+        pids+=("$!")
+    done
+
+    local pid
+    for pid in "${pids[@]}"; do
+        if ! wait "$pid"; then
+            fail=1
+        fi
+    done
+
+    # Aggregate the worker reports into one CSV row for this scenario/round.
+    local sent=0 complete=0 failed=0 non2xx=0 conn=0 recv=0 len_err=0 exc=0
+    local rps_sum=0 mean_num=0 mean_den=0 raw_samples=0 ab_exit=0 any_report=0
+    local raw_list=()
+    local complete_w=0 failed_w=0 rps_w=0 mean_w=0
+    local non2xx_w=0 conn_w=0 recv_w=0 len_w=0 exc_w=0 exit_w=0 key='' value=''
+
+    for ((i = 0; i < workers; i++)); do
+        local out="${WORKDIR}/out_${name}_${round}_w${i}.txt"
+        local raw="${WORKDIR}/raw_${name}_${round}_w${i}.tsv"
+        local exitfile="${WORKDIR}/exit_${name}_${round}_w${i}"
+        raw_list+=("$raw")
+        exit_w=$(cat "$exitfile" 2>/dev/null || printf '1')
+        [[ "$exit_w" -ne 0 ]] && ab_exit=1
+        # A worker "produced a report" only if ab emitted its Complete
+        # requests line - total failures emit no report block at all.
+        [[ -s "$out" && $(grep -c 'Complete requests:' "$out" 2>/dev/null) -gt 0 ]] && any_report=1
+
+        complete_w=0; failed_w=0; rps_w=0; mean_w=0
+        non2xx_w=0; conn_w=0; recv_w=0; len_w=0; exc_w=0
+        while IFS='=' read -r key value; do
+            case $key in
+                complete) complete_w=$value ;;
+                failed)   failed_w=$value ;;
+                rps)      rps_w=$value ;;
+                mean)     mean_w=$value ;;
+                p50|p95|p99) : ;;
+                non2xx)   non2xx_w=$value ;;
+                conn)     conn_w=$value ;;
+                recv)     recv_w=$value ;;
+                len)      len_w=$value ;;
+                exc)      exc_w=$value ;;
+            esac
+        done < <(parse_ab_out "$out")
+
+        sent=$((sent + ${w_n[$i]}))
+        complete=$((complete + complete_w))
+        failed=$((failed + failed_w))
+        non2xx=$((non2xx + non2xx_w))
+        conn=$((conn + conn_w))
+        recv=$((recv + recv_w))
+        len_err=$((len_err + len_w))
+        exc=$((exc + exc_w))
+        rps_sum=$(awk -v a="$rps_sum" -v b="$rps_w" 'BEGIN { print a + b }')
+        mean_num=$(awk -v a="$mean_num" -v b="$mean_w" -v c="$complete_w" 'BEGIN { printf "%.4f", a + b * c }')
+        mean_den=$((mean_den + complete_w))
+        raw_samples=$((raw_samples + $(raw_samples_for "$raw")))
+    done
+
+    local rps mean p50 p95 p99 unexpected_non2xx=0
+    rps=$(awk -v s="$rps_sum" 'BEGIN { print s }')
+    mean=$(awk -v n="$mean_num" -v d="$mean_den" 'BEGIN { printf "%.3f", (d > 0 ? n / d : 0) }')
+    # Pooled per-round percentiles over this scenario's worker raw dumps.
+    read -r _pooled_count p50 p95 p99 <<< "$(pooled_percentiles "${raw_list[@]}")"
+
+    if [[ "${expected_status}" == 2* ]]; then
+        unexpected_non2xx=$non2xx
+    fi
+
+    local ab_error=""
+    if [[ "$sent" -eq 0 ]]; then
+        # Should not happen (workers always launch), but stay safe.
+        complete=0; failed=$requests; rps=0; mean=0; p50=0; p95=0; p99=0
+        non2xx=0; conn=0; recv=0; len_err=0; exc=0; raw_samples=0; ab_exit=1
+    elif [[ "$ab_exit" -ne 0 && "$any_report" -eq 0 ]]; then
+        # Total failure: no worker produced a report block. Count every
+        # requested request as failed so it is not silently dropped from the
+        # error rate, and surface ab's own error line.
+        failed=$sent
+        ab_error=$(tr ',' ';' < "${WORKDIR}/out_${name}_${round}_w0.txt" | tr '\n' ' ' | sed 's/"/'"'"'/g' 2>/dev/null)
+        echo "  WARN  run ${run} round ${round} ${name}: ab exited ${ab_exit} with no report (${ab_error:-no output})" >&2
+    elif [[ "$ab_exit" -ne 0 ]]; then
+        echo "  WARN  run ${run} round ${round} ${name}: ab exited ${ab_exit} with a PARTIAL report (complete=${complete}, failed=${failed})" >&2
+    elif [[ "$ab_exit" -eq 0 && "${unexpected_non2xx:-0}" -gt 0 ]]; then
+        echo "  WARN  run ${run} round ${round} ${name}: clean ab exit but ${unexpected_non2xx} non-2xx response(s)" >&2
+    fi
+
+    # Scenario workers append rows to the shared CSV concurrently. POSIX only
+    # guarantees atomic append() for writes up to PIPE_BUF; each row here is
+    # ~200 bytes, safely under the 4096-byte threshold, so rows cannot
+    # interleave in practice. (F-11 in report/LOAD_TEST_FORENSIC_AUDIT.md)
+    printf "%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s\n" \
+        "$run" "$(date -Iseconds)" "$SITE_LABEL" "$round" "$name" "$(csv_field "$url")" "$concurrency" "$sent" \
         "$complete" "$failed" "$rps" "$mean" "$p50" "$p95" "$p99" \
-        "$non2xx" "$conn_err" "$recv_err" "$len_err" "$exc_err" "$ab_exit" "$raw_samples" >> "$OUTPUT_CSV"
+        "$non2xx" "$conn" "$recv" "$len_err" "$exc" "$ab_exit" "$raw_samples" >> "$OUTPUT_CSV"
 
-    rm -f "$out"
+    rm -f "${WORKDIR}/out_${name}_${round}_w"*.txt \
+          "${WORKDIR}/exit_${name}_${round}_w"*
 
-    # Nonzero ab exit (no report at all, or aborted partial report) must be
-    # visible to the parent loop's wait() so degraded rounds are surfaced,
-    # never silently folded into the averages.
-    if [[ "$ab_exit" -ne 0 ]]; then
+    # Nonzero ab exit (total failure or partial abort) must be visible to the
+    # parent loop's wait() so degraded rounds are surfaced.
+    if [[ "$ab_exit" -ne 0 || "$fail" -ne 0 ]]; then
         return 1
     fi
     return 0
@@ -872,56 +1026,58 @@ prng_next() {
     _prng_state=$(( (_prng_state * 1103515245 + 12345) & 2147483647 ))
 }
 
-for (( round=1; round<=ROUNDS; round++ )); do
-    # Fisher-Yates shuffle of the launch order, driven by the seeded PRNG:
-    # removes the systematic bias of starting every round with the same
-    # scenario first while remaining reproducible from the recorded seed.
-    shuffled=("${scenario_order[@]}")
-    for (( si=${#shuffled[@]} - 1; si > 0; si-- )); do
-        prng_next
-        sj=$(( _prng_state % (si + 1) ))
-        tmp_name=${shuffled[si]}
-        shuffled[si]=${shuffled[sj]}
-        shuffled[sj]=$tmp_name
-    done
-    child_pids=()
-    for name in "${shuffled[@]}"; do        weight=${WEIGHTS[$name]}
-        # Scale concurrency and request volume by this scenario's share of traffic.
-        scenario_concurrency=$(( TOTAL_CONCURRENCY * weight / 100 ))
-        [[ "$scenario_concurrency" -lt 1 ]] && scenario_concurrency=1
-        scenario_requests=$(( AB_REQUESTS_BASE * weight / 100 ))
-        [[ "$scenario_requests" -lt "$scenario_concurrency" ]] && scenario_requests=$scenario_concurrency
-        # Statistical sufficiency floor: low-weight scenarios would otherwise
-        # accumulate only 2-4 samples per round, making per-round percentiles
-        # meaningless. Default floor is 30 samples/round, lowered to 10 by
-        # --relax-min-samples; an explicit -m always wins (see P1 in plan/
-        # LOAD_TEST_FORENSIC_REMEDIATION_PLAN.md).
-        [[ "$scenario_requests" -lt "$MIN_ROUND_SAMPLES" ]] && scenario_requests=$MIN_ROUND_SAMPLES
-        # ab prints no percentile table at all when -n is 1; keep a hard
-        # floor of 2 for users who explicitly set -m 1.
-        [[ "$scenario_requests" -lt 2 ]] && scenario_requests=2
+for (( run=1; run<=RUNS; run++ )); do
+    for (( round=1; round<=ROUNDS; round++ )); do
+        # Fisher-Yates shuffle of the launch order, driven by the seeded PRNG:
+        # removes the systematic bias of starting every round with the same
+        # scenario first while remaining reproducible from the recorded seed.
+        shuffled=("${scenario_order[@]}")
+        for (( si=${#shuffled[@]} - 1; si > 0; si-- )); do
+            prng_next
+            sj=$(( _prng_state % (si + 1) ))
+            tmp_name=${shuffled[si]}
+            shuffled[si]=${shuffled[sj]}
+            shuffled[sj]=$tmp_name
+        done
+        child_pids=()
+        for name in "${shuffled[@]}"; do        weight=${WEIGHTS[$name]}
+            # Scale concurrency and request volume by this scenario's share of traffic.
+            scenario_concurrency=$(( TOTAL_CONCURRENCY * weight / 100 ))
+            [[ "$scenario_concurrency" -lt 1 ]] && scenario_concurrency=1
+            scenario_requests=$(( AB_REQUESTS_BASE * weight / 100 ))
+            [[ "$scenario_requests" -lt "$scenario_concurrency" ]] && scenario_requests=$scenario_concurrency
+            # Statistical sufficiency floor: low-weight scenarios would otherwise
+            # accumulate only 2-4 samples per round, making per-round percentiles
+            # meaningless. Default floor is 30 samples/round, lowered to 10 by
+            # --relax-min-samples; an explicit -m always wins (see P1 in plan/
+            # LOAD_TEST_FORENSIC_REMEDIATION_PLAN.md).
+            [[ "$scenario_requests" -lt "$MIN_ROUND_SAMPLES" ]] && scenario_requests=$MIN_ROUND_SAMPLES
+            # ab prints no percentile table at all when -n is 1; keep a hard
+            # floor of 2 for users who explicitly set -m 1.
+            [[ "$scenario_requests" -lt 2 ]] && scenario_requests=2
 
-        run_scenario "$round" "$name" "${URLS[$name]}" "$scenario_concurrency" "$scenario_requests" "${EXPECTED_STATUS[$name]}" &
-        child_pids+=($!)
-    done
-    # Wait for all four scenarios in this round to finish before starting
-    # the next round, so rounds do not stack indefinitely if the server
-    # is slow to respond. Worker exit statuses are captured: a nonzero
-    # status means ab failed or aborted for that scenario and the parent
-    # says so instead of letting the round pass as clean.
-    degraded_round=0
-    for pid in "${child_pids[@]}"; do
-        if ! wait "$pid"; then
-            degraded_round=1
+            run_scenario "$run" "$round" "$name" "${URLS[$name]}" "$scenario_concurrency" "$scenario_requests" "${EXPECTED_STATUS[$name]}" &
+            child_pids+=($!)
+        done
+        # Wait for all four scenarios in this round to finish before starting
+        # the next round, so rounds do not stack indefinitely if the server
+        # is slow to respond. Worker exit statuses are captured: a nonzero
+        # status means ab failed or aborted for that scenario and the parent
+        # says so instead of letting the round pass as clean.
+        degraded_round=0
+        for pid in "${child_pids[@]}"; do
+            if ! wait "$pid"; then
+                degraded_round=1
+            fi
+        done
+        if [[ "$degraded_round" -eq 1 ]]; then
+            echo "  WARN  run ${run} round ${round}: one or more scenario workers reported failures (see rows above)" >&2
+        fi
+
+        if (( round % 10 == 0 || round == ROUNDS )); then
+            echo "  run ${run}/${RUNS} round ${round}/${ROUNDS} complete"
         fi
     done
-    if [[ "$degraded_round" -eq 1 ]]; then
-        echo "  WARN  round ${round}: one or more scenario workers reported failures (see rows above)" >&2
-    fi
-
-    if (( round % 10 == 0 || round == ROUNDS )); then
-        echo "  round ${round}/${ROUNDS} complete"
-    fi
 done
 echo ""
 
@@ -932,14 +1088,15 @@ echo ""
 # denominator here; they are counted explicitly in the error rate.
 # ---------------------------------------------------------------------------
 echo "======================================================================"
-echo "Test Summary - ${SITE_LABEL} (${ROUNDS} rounds, mixed concurrent traffic)"
+echo "Test Summary - ${SITE_LABEL} (${ROUNDS} rounds x ${RUNS} runs, mixed concurrent traffic)"
 echo "======================================================================"
 # Methodological caveat surfaced in the summary output itself (not only the
 # header): ab is a closed-loop client, so absolute tail latencies (p95, p99)
 # are lower bounds - server stalls hide behind ab's in-flight window
 # (coordinated omission) and are NOT fully reflected in these figures.
 echo "NOTE: tail latencies (p95/p99) are LOWER BOUNDS - ab's closed-loop model"
-echo "      hides server stalls behind its in-flight window (coordinated omission)."
+echo "      hides server stalls behind its in-flight window (coordinated omission);"
+echo "      for honest tail latency use wrk2 with a fixed rate (-R) below saturation."
 
 # Deterministic output order (F-13 in report/LOAD_TEST_FORENSIC_AUDIT.md):
 # associative-array iteration order is undefined in bash, so sort the keys
@@ -1019,13 +1176,13 @@ for name in $(printf '%s\n' "${!URLS[@]}" | LC_ALL=C sort); do
             return (var_est > 0) ? sqrt(var_est) : 0
         }
         NR == 1 { next }
-        $4 == scenario {
+        $5 == scenario {
             n++
-            sent += $7; complete += $8; failed += $9
-            non2xx += $15
-            conn += $16; recv += $17; len_err += $18; exc += $19
-            rps_sum += $10; rps_sqsum += $10 * $10
-            p95_sum += $13; p95_sqsum += $13 * $13
+            sent += $8; complete += $9; failed += $10
+            non2xx += $16
+            conn += $17; recv += $18; len_err += $19; exc += $20
+            rps_sum += $11; rps_sqsum += $11 * $11
+            p95_sum += $14; p95_sqsum += $14 * $14
         }
         END {
             if (n == 0) { printf "%-8s: no data recorded\n", scenario; exit }
@@ -1048,6 +1205,58 @@ for name in $(printf '%s\n' "${!URLS[@]}" | LC_ALL=C sort); do
         }
     ' "$OUTPUT_CSV"
 done
+
+# ---------------------------------------------------------------------------
+# Cross-run dispersion: per scenario, min/median/max of rps and p95 across
+# every row (all rounds of all runs), plus spread vs. the median. Reference
+# flaw #7: noise and single-run luck - report median and min/max spread, and
+# investigate when spread exceeds ~5-10%.
+# ---------------------------------------------------------------------------
+if [[ "$RUNS" -gt 1 ]]; then
+    echo ""
+    echo "Cross-run dispersion (--runs=${RUNS}):"
+    for name in $(printf '%s\n' "${!URLS[@]}" | LC_ALL=C sort); do
+        read -r r_min r_med r_max <<< "$(awk -F, -v s="$name" 'NR > 1 && $5 == s { print $11 }' "$OUTPUT_CSV" | LC_ALL=C sort -n | awk '
+            { v[NR] = $1 }
+            END {
+                if (NR == 0) { print "0 0 0"; exit }
+                n = NR
+                if (n % 2 == 1) med = v[(n + 1) / 2]
+                else          med = (v[n / 2] + v[n / 2 + 1]) / 2
+                printf "%.4f %.4f %.4f", v[1], med, v[n]
+            }')"
+        read -r p_min p_med p_max <<< "$(awk -F, -v s="$name" 'NR > 1 && $5 == s { print $14 }' "$OUTPUT_CSV" | LC_ALL=C sort -n | awk '
+            { v[NR] = $1 }
+            END {
+                if (NR == 0) { print "0 0 0"; exit }
+                n = NR
+                if (n % 2 == 1) med = v[(n + 1) / 2]
+                else          med = (v[n / 2] + v[n / 2 + 1]) / 2
+                printf "%.4f %.4f %.4f", v[1], med, v[n]
+            }')"
+        r_spread=$(awk -v min="$r_min" -v med="$r_med" -v max="$r_max" 'BEGIN { printf "%.2f", (med > 0 ? (max - min) / med * 100 : 0) }')
+        p_spread=$(awk -v min="$p_min" -v med="$p_med" -v max="$p_max" 'BEGIN { printf "%.2f", (med > 0 ? (max - min) / med * 100 : 0) }')
+        r_warn=""
+        p_warn=""
+        if [[ "$(awk -v v="$r_spread" -v t="$SPREAD_WARN_PCT" 'BEGIN { print (v > t) }')" == "1" ]]; then
+            r_warn="  (rps spread above ${SPREAD_WARN_PCT}% ceiling)"
+        fi
+        if [[ "$(awk -v v="$p_spread" -v t="$SPREAD_WARN_PCT" 'BEGIN { print (v > t) }')" == "1" ]]; then
+            p_warn="  (p95 spread above ${SPREAD_WARN_PCT}% ceiling)"
+        fi
+        printf "%-8s: rps min=%s med=%s max=%s spread=%s%%%s | p95 min=%s med=%s max=%s spread=%s%%%s\n" \
+            "$name" "$r_min" "$r_med" "$r_max" "$r_spread" "$r_warn" \
+            "$p_min" "$p_med" "$p_max" "$p_spread" "$p_warn"
+    done
+    echo "  spread = (max - min) / median; investigate when above ~5-10% (background processes, CPU frequency scaling, thermal throttling, noisy network)."
+else
+    echo ""
+    echo "Cross-run dispersion: single run (--runs=1) - min/median/max identical, spread not meaningful."
+fi
+
+echo ""
+echo "Environment: capture server-side metrics during the run (CPU, memory, PHP-FPM"
+echo "  queue depth, DB load/connections). Keep CPU governor at 'performance'."
 
 # ---------------------------------------------------------------------------
 # CI error-rate gate (-e)
@@ -1073,7 +1282,7 @@ if [[ -n "$MAX_ERROR_RATE" ]]; then
             expected_status_map["Login"] = "200"
             expected_status_map["404"] = "404"
         }
-        NR > 1 { rows++; sent += $7; failed += $9; if (expected_status_map[$4] ~ /^2/) { bad += $15 } }
+        NR > 1 { rows++; sent += $8; failed += $10; if (expected_status_map[$5] ~ /^2/) { bad += $16 } }
         END {
             if (rows == 0 || sent == 0) { printf "0.00 VIOLATION"; exit }
             rate = (sent > 0) ? (failed + bad) / sent * 100 : 0
