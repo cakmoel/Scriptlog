@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<files psalm-version="6.16.1@f1f5de594dc76faf8784e02d3dc4716c91c6f6ac">
+<files psalm-version="6.21.4@72023213487628df0bc5b2e02d68cbac614b7ef5">
   <file src="lib/common.php">
     <InvalidScalarArgument>
       <code><![CDATA[substr(PHP_OS, 0, 3) == 'DAR']]></code>
@@ -607,16 +607,16 @@
       <code><![CDATA[$path]]></code>
     </UnusedVariable>
   </file>
-  <file src="lib/core/ProviderException.php">
-    <UnusedClass>
-      <code><![CDATA[ProviderException]]></code>
-    </UnusedClass>
-  </file>
   <file src="lib/core/PhpRuntimeSecurityGuard.php">
     <PossiblyUnusedMethod>
       <code><![CDATA[fixedReleases]]></code>
       <code><![CDATA[isVulnerable]]></code>
     </PossiblyUnusedMethod>
+  </file>
+  <file src="lib/core/ProviderException.php">
+    <UnusedClass>
+      <code><![CDATA[ProviderException]]></code>
+    </UnusedClass>
   </file>
   <file src="lib/core/Psr4AutoloadTest.php">
     <UnusedClass>
@@ -734,6 +734,11 @@
       <code><![CDATA[Wall]]></code>
     </UnusedClass>
   </file>
+  <file src="lib/dao/ApiIdempotencyDao.php">
+    <PossiblyUnusedMethod>
+      <code><![CDATA[cleanupExpired]]></code>
+    </PossiblyUnusedMethod>
+  </file>
   <file src="lib/dao/CommentDao.php">
     <PossiblyUnusedMethod>
       <code><![CDATA[anonymizeComment]]></code>
@@ -782,9 +787,9 @@
       <code><![CDATA[findConfigs]]></code>
       <code><![CDATA[findGeneralConfigs]]></code>
       <code><![CDATA[findReadingConfigs]]></code>
+      <code><![CDATA[findSettingsByNames]]></code>
       <code><![CDATA[totalConfigRecords]]></code>
       <code><![CDATA[updateConfig]]></code>
-      <code><![CDATA[findSettingsByNames]]></code>
     </PossiblyUnusedMethod>
   </file>
   <file src="lib/dao/ConsentDao.php">
@@ -890,9 +895,7 @@
   </file>
   <file src="lib/dao/PluginDao.php">
     <PossiblyUnusedMethod>
-      <code><![CDATA[activatePlugin]]></code>
       <code><![CDATA[checkPluginId]]></code>
-      <code><![CDATA[deactivatePlugin]]></code>
       <code><![CDATA[deletePlugin]]></code>
       <code><![CDATA[dropDownPluginLevel]]></code>
       <code><![CDATA[getPlugin]]></code>
@@ -1058,11 +1061,6 @@
       <code><![CDATA[getTokenByLogin]]></code>
       <code><![CDATA[updateTokenExpired]]></code>
       <code><![CDATA[updateUserToken]]></code>
-    </PossiblyUnusedMethod>
-  </file>
-  <file src="lib/dao/ApiIdempotencyDao.php">
-    <PossiblyUnusedMethod>
-      <code><![CDATA[cleanupExpired]]></code>
     </PossiblyUnusedMethod>
   </file>
   <file src="lib/dto/PostRequestDto.php">
@@ -1238,6 +1236,7 @@
   </file>
   <file src="lib/service/ConfigurationService.php">
     <PossiblyUnusedMethod>
+      <code><![CDATA[getApiRateLimitSettings]]></code>
       <code><![CDATA[grabGeneralSettings]]></code>
       <code><![CDATA[grabReadingSettings]]></code>
       <code><![CDATA[grabSetting]]></code>
@@ -1245,7 +1244,6 @@
       <code><![CDATA[removeSetting]]></code>
       <code><![CDATA[timezoneIdentifierDropDown]]></code>
       <code><![CDATA[totalSettings]]></code>
-      <code><![CDATA[getApiRateLimitSettings]]></code>
     </PossiblyUnusedMethod>
   </file>
   <file src="lib/service/ConsentService.php">
@@ -1454,13 +1452,10 @@
   </file>
   <file src="lib/service/PluginService.php">
     <PossiblyUnusedMethod>
-      <code><![CDATA[__construct]]></code>
       <code><![CDATA[activateInstalledPlugin]]></code>
       <code><![CDATA[addPlugin]]></code>
       <code><![CDATA[deactivateInstalledPlugin]]></code>
       <code><![CDATA[grabPlugin]]></code>
-      <code><![CDATA[grabPlugins]]></code>
-      <code><![CDATA[isPluginExists]]></code>
       <code><![CDATA[modifyPlugin]]></code>
       <code><![CDATA[pluginLevelDropDown]]></code>
       <code><![CDATA[removePlugin]]></code>
@@ -1562,8 +1557,6 @@
   </file>
   <file src="lib/service/ThemeService.php">
     <PossiblyUnusedMethod>
-      <code><![CDATA[__construct]]></code>
-      <code><![CDATA[activateInstalledTheme]]></code>
       <code><![CDATA[setThemeStatus]]></code>
     </PossiblyUnusedMethod>
     <PossiblyUnusedReturnValue>
@@ -1594,14 +1587,11 @@
       <code><![CDATA[countSearch]]></code>
       <code><![CDATA[createTranslation]]></code>
       <code><![CDATA[deleteTranslation]]></code>
-      <code><![CDATA[exportToArray]]></code>
       <code><![CDATA[getAllTranslations]]></code>
       <code><![CDATA[getContexts]]></code>
       <code><![CDATA[getTranslationCount]]></code>
       <code><![CDATA[getTranslations]]></code>
       <code><![CDATA[getTranslationsByContext]]></code>
-      <code><![CDATA[importFromArray]]></code>
-      <code><![CDATA[regenerateCache]]></code>
       <code><![CDATA[searchTranslations]]></code>
       <code><![CDATA[updateTranslation]]></code>
     </PossiblyUnusedMethod>

@@ -7,6 +7,9 @@ defined('SCRIPTLOG') || die('Direct access not permitted');
 use Scriptlog\Console\Adapter\DatabaseAuditLog;
 use Scriptlog\Console\Adapter\NullAuditLog;
 use Scriptlog\Console\Contract\AuditLog;
+use Scriptlog\Dao\PluginDao;
+use Scriptlog\Core\Sanitize;
+use Scriptlog\Dao\ThemeDao;
 use Scriptlog\Console\Guard\AuditGuard;
 use Scriptlog\Console\Guard\ConfirmationGuard;
 use Scriptlog\Console\Guard\DryRunGuard;
@@ -14,8 +17,13 @@ use Scriptlog\Console\Guard\EnvironmentGuard;
 use Scriptlog\Console\Guard\PermissionGuard;
 use Scriptlog\Console\Guard\SapiGuard;
 use Scriptlog\Core\AppContext;
+use Scriptlog\Service\LanguageService;
+use Scriptlog\Service\NotificationService;
+use Scriptlog\Service\PluginService;
 use Scriptlog\Service\PostService;
 use Scriptlog\Service\ConfigurationService;
+use Scriptlog\Service\ThemeService;
+use Scriptlog\Service\TranslationService;
 use Scriptlog\Service\UserService;
 
 /**
@@ -88,6 +96,85 @@ final class ServiceFactory
             $this->context->validator,
             $this->context->sanitizer
         );
+    }
+
+    /**
+     * Build a PluginService from a freshly constructed PluginDao (not exported
+     * by AppContext) plus the container's validator and sanitizer.
+     *
+     * @return PluginService
+     */
+    public function pluginService(): PluginService
+    {
+        return new PluginService(
+            new PluginDao(),
+            $this->context->validator,
+            $this->context->sanitizer
+        );
+    }
+
+    /**
+     * Return the sanitizer exported by Bootstrap.
+     *
+     * @return Sanitize
+     */
+    public function sanitizer(): Sanitize
+    {
+        return $this->context->sanitizer;
+    }
+
+    /**
+     * Build a PluginDao. Not exported by AppContext, so constructed here.
+     *
+     * @return PluginDao
+     */
+    public function pluginDao(): PluginDao
+    {
+        return new PluginDao();
+    }
+
+    /**
+     * Build a ThemeService from the DAOs exported by Bootstrap.
+     *
+     * @return ThemeService
+     */
+    public function themeService(): ThemeService
+    {
+        return new ThemeService(
+            new ThemeDao(),
+            $this->context->validator,
+            $this->context->sanitizer
+        );
+    }
+
+    /**
+     * Build a LanguageService (self-constructs its DAOs).
+     *
+     * @return LanguageService
+     */
+    public function languageService(): LanguageService
+    {
+        return new LanguageService();
+    }
+
+    /**
+     * Build a TranslationService (self-constructs its DAOs and loader).
+     *
+     * @return TranslationService
+     */
+    public function translationService(): TranslationService
+    {
+        return new TranslationService();
+    }
+
+    /**
+     * Build a NotificationService from the ConfigurationService.
+     *
+     * @return NotificationService
+     */
+    public function notificationService(): NotificationService
+    {
+        return new NotificationService($this->configService());
     }
 
     /**

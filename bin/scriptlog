@@ -22,15 +22,33 @@ use Scriptlog\Console\Adapter\ServicePostReader;
 use Scriptlog\Console\Adapter\ServiceConfigGateway;
 use Scriptlog\Console\Adapter\ServicePostWriter;
 use Scriptlog\Console\Adapter\ServiceUserWriter;
+use Scriptlog\Console\Adapter\ServicePluginGateway;
+use Scriptlog\Console\Adapter\ServiceThemeGateway;
+use Scriptlog\Console\Adapter\FileCacheGateway;
+use Scriptlog\Console\Adapter\ServiceMailGateway;
+use Scriptlog\Console\Adapter\ServiceLanguageGateway;
+use Scriptlog\Console\Adapter\ServiceTranslationGateway;
 use Scriptlog\Console\Application;
 use Scriptlog\Console\Command;
 use Scriptlog\Console\Command\AboutCommand;
+use Scriptlog\Console\Command\Cache\ClearCommand as CacheClearCommand;
 use Scriptlog\Console\Command\DoctorCommand;
+use Scriptlog\Console\Command\Lang\ListCommand as LangListCommand;
+use Scriptlog\Console\Command\Mail\TestCommand as MailTestCommand;
+use Scriptlog\Console\Command\Plugin\ActivateCommand as PluginActivateCommand;
+use Scriptlog\Console\Command\Plugin\DeactivateCommand as PluginDeactivateCommand;
+use Scriptlog\Console\Command\Plugin\ListCommand as PluginListCommand;
 use Scriptlog\Console\Command\Post\CreatePostCommand;
 use Scriptlog\Console\Command\Post\DeletePostCommand;
 use Scriptlog\Console\Command\Post\ListCommand;
 use Scriptlog\Console\Command\Post\ShowCommand;
 use Scriptlog\Console\Command\Post\UpdatePostCommand;
+use Scriptlog\Console\Command\Theme\ActivateCommand as ThemeActivateCommand;
+use Scriptlog\Console\Command\Theme\DeactivateCommand as ThemeDeactivateCommand;
+use Scriptlog\Console\Command\Theme\ListCommand as ThemeListCommand;
+use Scriptlog\Console\Command\Translations\CacheCommand as TranslationsCacheCommand;
+use Scriptlog\Console\Command\Translations\ExportCommand as TranslationsExportCommand;
+use Scriptlog\Console\Command\Translations\ImportCommand as TranslationsImportCommand;
 use Scriptlog\Console\Command\Config\GetCommand as ConfigGetCommand;
 use Scriptlog\Console\Command\Config\ListCommand as ConfigListCommand;
 use Scriptlog\Console\Command\Config\SetCommand as ConfigSetCommand;
@@ -195,6 +213,76 @@ $registry->register('config:list', 'List configuration values', static function 
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
     return new ConfigListCommand(new ServiceConfigGateway($factory->configService()));
+});
+$registry->register('plugin:list', 'List plugins', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+    return new PluginListCommand(new ServicePluginGateway(
+        $factory->pluginService(),
+        $factory->pluginDao(),
+        $factory->sanitizer()
+    ));
+});
+$registry->register('plugin:activate', 'Activate a plugin', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+    return new PluginActivateCommand(new ServicePluginGateway(
+        $factory->pluginService(),
+        $factory->pluginDao(),
+        $factory->sanitizer()
+    ));
+});
+$registry->register('plugin:deactivate', 'Deactivate a plugin', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+    return new PluginDeactivateCommand(new ServicePluginGateway(
+        $factory->pluginService(),
+        $factory->pluginDao(),
+        $factory->sanitizer()
+    ));
+});
+$registry->register('theme:list', 'List themes', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+    return new ThemeListCommand(new ServiceThemeGateway($factory->themeService()));
+});
+$registry->register('theme:activate', 'Activate a theme', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+    return new ThemeActivateCommand(new ServiceThemeGateway($factory->themeService()));
+});
+$registry->register('theme:deactivate', 'Deactivate a theme', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+    return new ThemeDeactivateCommand(new ServiceThemeGateway($factory->themeService()));
+});
+$registry->register('cache:clear', 'Clear cache files', static function () use ($appRoot): Command {
+    return new CacheClearCommand(new FileCacheGateway($appRoot));
+});
+$registry->register('mail:test', 'Send a test email', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+    return new MailTestCommand(new ServiceMailGateway($factory->notificationService()));
+});
+$registry->register('lang:list', 'List languages', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+    return new LangListCommand(new ServiceLanguageGateway($factory->languageService()));
+});
+$registry->register('translations:export', 'Export translations', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+    return new TranslationsExportCommand(new ServiceTranslationGateway($factory->translationService()));
+});
+$registry->register('translations:import', 'Import translations', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+    return new TranslationsImportCommand(new ServiceTranslationGateway($factory->translationService()));
+});
+$registry->register('translations:cache', 'Regenerate translation cache', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+    return new TranslationsCacheCommand(new ServiceTranslationGateway($factory->translationService()));
 });
 
 $app = new Application($output, 'Scriptlog CLI', APP_VERSION, $registry);
