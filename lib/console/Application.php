@@ -151,6 +151,12 @@ final class Application
             return;
         }
 
+        // `export --format=<destination>` selects the export format; only the
+        // generic output formats are handled as global flags for that command.
+        if ($input->command() === 'export' && !in_array($format, array('text', 'plain', 'json'), true)) {
+            return;
+        }
+
         if (!in_array($format, array('text', 'plain', 'json'), true)) {
             throw new UsageException("--format must be 'text', 'plain' or 'json'.");
         }

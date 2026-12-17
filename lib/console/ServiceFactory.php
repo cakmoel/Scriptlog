@@ -4,18 +4,9 @@ namespace Scriptlog\Console;
 
 defined('SCRIPTLOG') || die('Direct access not permitted');
 
-use Scriptlog\Console\Adapter\DatabaseAuditLog;
-use Scriptlog\Console\Adapter\NullAuditLog;
-use Scriptlog\Console\Contract\AuditLog;
 use Scriptlog\Dao\PluginDao;
 use Scriptlog\Core\Sanitize;
 use Scriptlog\Dao\ThemeDao;
-use Scriptlog\Console\Guard\AuditGuard;
-use Scriptlog\Console\Guard\ConfirmationGuard;
-use Scriptlog\Console\Guard\DryRunGuard;
-use Scriptlog\Console\Guard\EnvironmentGuard;
-use Scriptlog\Console\Guard\PermissionGuard;
-use Scriptlog\Console\Guard\SapiGuard;
 use Scriptlog\Core\AppContext;
 use Scriptlog\Service\LanguageService;
 use Scriptlog\Service\NotificationService;
@@ -178,62 +169,143 @@ final class ServiceFactory
     }
 
     /**
-     * Build the CLI audit log.
+     * Build a PDO connection from the booted context.
      *
-     * @return AuditLog
+     * @return \PDO
      */
-    public function auditLog(): AuditLog
+    public function pdo(): \PDO
     {
-        try {
-            $dsn = 'mysql:host=' . (string) $this->context->db_host . ';port=' . (string) $this->context->db_port
-                . ';dbname=' . (string) $this->context->db_name . ';charset=utf8mb4';
-            $pdo = new \PDO($dsn, (string) $this->context->db_user, (string) $this->context->db_pwd, array(
-                \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION,
-                \PDO::ATTR_TIMEOUT => 3,
-            ));
-            $table = $this->safeTableName((string) $this->context->db_prefix . 'tbl_cli_audit_log');
-
-            return new DatabaseAuditLog($pdo, $table);
-        } catch (\Throwable $exception) {
-            return new NullAuditLog();
-        }
+        $dsn = 'mysql:host=' . (string) $this->context->db_host . ';port=' . (string) $this->context->db_port
+            . ';dbname=' . (string) $this->context->db_name . ';charset=utf8mb4';
+        return new \PDO($dsn, (string) $this->context->db_user, (string) $this->context->db_pwd, array(
+            \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION,
+            \PDO::ATTR_TIMEOUT => 5,
+        ));
     }
 
     /**
-     * Build standard guards for a mutating command.
+     * Build key rotation gateway.
      *
-     * @param bool $development Whether app is in development mode
-     * @param bool $requireConfirmation Whether confirmation is required
-     * @return array<int, object>
+     * @param string $appRoot Application root
+     * @return \Scriptlog\Console\Adapter\KeyRotationGatewayAdapter
      */
-    public function mutatingGuards(bool $development, bool $requireConfirmation = true): array
+    public function keyRotationGateway(string $appRoot): \Scriptlog\Console\Adapter\KeyRotationGatewayAdapter
     {
-        $guards = array(
-            new SapiGuard(),
-            new EnvironmentGuard($development),
-            new PermissionGuard(),
-            new DryRunGuard(),
-        );
+        $base = rtrim($appRoot, DIRECTORY_SEPARATOR);
+        $envPath = $base . DIRECTORY_SEPARATOR . '.env';
+        $configPath = $base . DIRECTORY_SEPARATOR . 'config.php';
 
-        if ($requireConfirmation) {
-            $guards[] = new ConfirmationGuard('Continue?');
+        $keyPath = $this->keyPathFromDatabase();
+        if ($keyPath === '' || !is_file($keyPath)) {
+            $keyPath = '';
+            $envKey = getenv('DEFUSE_KEY_PATH');
+            if (!is_string($envKey) || $envKey === '') {
+                $envKey = isset($_ENV['DEFUSE_KEY_PATH']) && is_string($_ENV['DEFUSE_KEY_PATH'])
+                    ? $_ENV['DEFUSE_KEY_PATH']
+                    : '';
+            }
+            if ($envKey !== '') {
+                $keyPath = $envKey;
+            }
+        }
+        if ($keyPath === '' && is_file($configPath)) {
+            $cfg = require $configPath;
+            if (is_array($cfg) && isset($cfg['app']['defuse_key']) && is_string($cfg['app']['defuse_key'])) {
+                $keyPath = $cfg['app']['defuse_key'];
+            }
+        }
+        if ($keyPath !== '' && !$this->isAbsolutePath($keyPath)) {
+            $resolved = realpath($base . DIRECTORY_SEPARATOR . $keyPath);
+            $keyPath = $resolved !== false ? $resolved : $base . DIRECTORY_SEPARATOR . $keyPath;
         }
 
-        $guards[] = new AuditGuard($this->auditLog());
-
-        return $guards;
+        $service = new \Scriptlog\Console\Service\KeyRotationService($this->pdo(), (string) $this->context->db_prefix, $keyPath, $configPath, $envPath);
+        return new \Scriptlog\Console\Adapter\KeyRotationGatewayAdapter($service);
     }
 
     /**
-     * @param string $name Table name
+     * Read the defuse_key_path setting the same way ScriptlogCryptonize does.
+     *
      * @return string
      */
-    private function safeTableName(string $name): string
+    private function keyPathFromDatabase(): string
     {
-        if (preg_match('/^[A-Za-z0-9_]+$/', $name) !== 1) {
-            return 'tbl_cli_audit_log';
+        $prefix = (string) $this->context->db_prefix;
+        if ($prefix !== '' && preg_match('/^[A-Za-z0-9_]+$/', $prefix) !== 1) {
+            return '';
         }
+        try {
+            $stmt = $this->pdo()->prepare(
+                'SELECT setting_value FROM `' . $prefix . "tbl_settings` WHERE setting_name = :name LIMIT 1"
+            );
+            $stmt->execute(array(':name' => 'defuse_key_path'));
+            $value = $stmt->fetchColumn();
+            return is_string($value) ? $value : '';
+        } catch (\Throwable $e) {
+            return '';
+        }
+    }
 
-        return $name;
+    /**
+     * @param string $path Filesystem path
+     * @return bool
+     */
+    private function isAbsolutePath(string $path): bool
+    {
+        return $path !== '' && ($path[0] === '/' || (strlen($path) > 1 && $path[1] === ':'));
+    }
+
+    /**
+     * Build DB dump gateway.
+     *
+     * @return \Scriptlog\Console\Adapter\PdoDumpGateway
+     */
+    public function dbDumpGateway(): \Scriptlog\Console\Adapter\PdoDumpGateway
+    {
+        $pdo = $this->pdo();
+        $tables = $this->listTables($pdo);
+        return new \Scriptlog\Console\Adapter\PdoDumpGateway(new \Scriptlog\Console\Service\PdoDumpDriver($pdo), $tables);
+    }
+
+    /**
+     * Build import gateway.
+     *
+     * @return \Scriptlog\Console\Adapter\ServiceImportGateway
+     */
+    public function importGateway(): \Scriptlog\Console\Adapter\ServiceImportGateway
+    {
+        $service = new \Scriptlog\Service\MigrationService($this->context->sanitizer, $this->context->userDao);
+        return new \Scriptlog\Console\Adapter\ServiceImportGateway($service);
+    }
+
+    /**
+     * Build export gateway.
+     *
+     * @return \Scriptlog\Console\Adapter\ServiceExportGateway
+     */
+    public function exportGateway(): \Scriptlog\Console\Adapter\ServiceExportGateway
+    {
+        $service = new \Scriptlog\Service\ExportService($this->context->userDao);
+        return new \Scriptlog\Console\Adapter\ServiceExportGateway($service);
+    }
+
+    /**
+     * @param \PDO $pdo Database connection
+     * @return array<int,string>
+     */
+    private function listTables(\PDO $pdo): array
+    {
+        $stmt = $pdo->query("SHOW TABLES");
+        if ($stmt === false) {
+            return array();
+        }
+        $rows = $stmt->fetchAll(\PDO::FETCH_NUM);
+        $tables = array();
+        foreach ($rows as $row) {
+            if (isset($row[0]) && preg_match('/^[A-Za-z0-9_]+$/', (string) $row[0]) === 1) {
+                $tables[] = (string) $row[0];
+            }
+        }
+        return $tables;
     }
 }

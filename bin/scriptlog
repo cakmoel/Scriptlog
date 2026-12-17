@@ -28,6 +28,10 @@ use Scriptlog\Console\Adapter\FileCacheGateway;
 use Scriptlog\Console\Adapter\ServiceMailGateway;
 use Scriptlog\Console\Adapter\ServiceLanguageGateway;
 use Scriptlog\Console\Adapter\ServiceTranslationGateway;
+use Scriptlog\Console\Command\Db\BackupCommand;
+use Scriptlog\Console\Command\Db\RestoreCommand;
+use Scriptlog\Console\Command\ExportCommand;
+use Scriptlog\Console\Command\ImportCommand;
 use Scriptlog\Console\Application;
 use Scriptlog\Console\Command;
 use Scriptlog\Console\Command\AboutCommand;
@@ -49,6 +53,7 @@ use Scriptlog\Console\Command\Theme\ListCommand as ThemeListCommand;
 use Scriptlog\Console\Command\Translations\CacheCommand as TranslationsCacheCommand;
 use Scriptlog\Console\Command\Translations\ExportCommand as TranslationsExportCommand;
 use Scriptlog\Console\Command\Translations\ImportCommand as TranslationsImportCommand;
+use Scriptlog\Console\Command\Key\RotateCommand;
 use Scriptlog\Console\Command\Config\GetCommand as ConfigGetCommand;
 use Scriptlog\Console\Command\Config\ListCommand as ConfigListCommand;
 use Scriptlog\Console\Command\Config\SetCommand as ConfigSetCommand;
@@ -283,6 +288,31 @@ $registry->register('translations:cache', 'Regenerate translation cache', static
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
     return new TranslationsCacheCommand(new ServiceTranslationGateway($factory->translationService()));
+});
+$registry->register('key:rotate', 'Rotate Defuse key and re-encrypt protected posts', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+    return new RotateCommand($factory->keyRotationGateway($appRoot));
+});
+$registry->register('db:backup', 'Backup the database to a SQL file', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+    return new BackupCommand($factory->dbDumpGateway(), $appRoot . 'storage' . DIRECTORY_SEPARATOR . 'backups');
+});
+$registry->register('db:restore', 'Restore the database from a SQL file', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+    return new RestoreCommand($factory->dbDumpGateway());
+});
+$registry->register('import', 'Import content from WordPress, Ghost, Blogspot or Scriptlog', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+    return new ImportCommand($factory->importGateway());
+});
+$registry->register('export', 'Export content to WordPress, Ghost, Blogspot or Scriptlog format', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+    return new ExportCommand($factory->exportGateway(), $appRoot . 'storage' . DIRECTORY_SEPARATOR . 'exports');
 });
 
 $app = new Application($output, 'Scriptlog CLI', APP_VERSION, $registry);

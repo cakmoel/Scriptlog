@@ -55,25 +55,11 @@
     </UnusedProperty>
   </file>
   <file src="lib/controller/ExportController.php">
-    <InvalidArgument>
-      <code><![CDATA[$users]]></code>
-    </InvalidArgument>
-    <InvalidCast>
-      <code><![CDATA[$users]]></code>
-    </InvalidCast>
     <UnusedClass>
       <code><![CDATA[ExportController]]></code>
     </UnusedClass>
   </file>
   <file src="lib/controller/ImportController.php">
-    <InvalidArgument>
-      <code><![CDATA[$preview]]></code>
-      <code><![CDATA[$users]]></code>
-    </InvalidArgument>
-    <InvalidCast>
-      <code><![CDATA[$preview]]></code>
-      <code><![CDATA[$users]]></code>
-    </InvalidCast>
     <UnusedClass>
       <code><![CDATA[ImportController]]></code>
     </UnusedClass>
@@ -1282,7 +1268,6 @@
   </file>
   <file src="lib/service/ExportService.php">
     <PossiblyUnusedMethod>
-      <code><![CDATA[__construct]]></code>
       <code><![CDATA[getCategories]]></code>
       <code><![CDATA[getPages]]></code>
       <code><![CDATA[getPosts]]></code>
@@ -1384,7 +1369,6 @@
       <code><![CDATA[array]]></code>
     </InvalidReturnType>
     <PossiblyUnusedMethod>
-      <code><![CDATA[__construct]]></code>
       <code><![CDATA[getStats]]></code>
     </PossiblyUnusedMethod>
     <UnusedProperty>
@@ -1559,9 +1543,6 @@
     <PossiblyUnusedMethod>
       <code><![CDATA[setThemeStatus]]></code>
     </PossiblyUnusedMethod>
-    <PossiblyUnusedReturnValue>
-      <code><![CDATA[bool]]></code>
-    </PossiblyUnusedReturnValue>
     <RedundantCast>
       <code><![CDATA[(string)$licenseKey]]></code>
       <code><![CDATA[(string)$licenseKey]]></code>
@@ -1860,11 +1841,6 @@
       <code><![CDATA[$post]]></code>
       <code><![CDATA[$topic]]></code>
     </UnusedForeachValue>
-  </file>
-  <file src="lib/utility/finding-pwd-cost.php">
-    <UnusedFunctionCall>
-      <code><![CDATA[password_hash]]></code>
-    </UnusedFunctionCall>
   </file>
   <file src="lib/utility/form-action.php">
     <RedundantCondition>
@@ -2509,11 +2485,6 @@
       <code><![CDATA[$small_size / $current_height]]></code>
       <code><![CDATA[$small_size / $current_width]]></code>
     </InvalidOperand>
-  </file>
-  <file src="lib/utility/upload-theme.php">
-    <UnusedVariable>
-      <code><![CDATA[$whitelist_mime_types]]></code>
-    </UnusedVariable>
   </file>
   <file src="lib/utility/user-registration.php">
     <InvalidScalarArgument>

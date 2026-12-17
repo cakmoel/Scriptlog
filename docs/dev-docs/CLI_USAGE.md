@@ -32,13 +32,43 @@ config on fresh installs). The entry point also refuses to run unless
 | `about` | Show version and runtime information |
 | `doctor` | Run read-only health and security checks |
 | `post:list` | List published posts with `LIMIT`/`OFFSET` pagination |
+| `post:show` | Show a post by ID |
+| `post:create` | Create a post from `--title` and `--content-file` |
+| `post:update` | Update a post by ID |
+| `post:delete` | Delete a post by ID (`--dry-run`, `--force`) |
+| `user:list` | List users |
+| `user:create` | Create a user (`--password-file` required) |
+| `user:delete` | Delete a user (`--dry-run`, `--force`) |
+| `user:reset-password` | Reset a user password (`--password-file` required) |
+| `user:ban` | Ban/unban a user (`--on`/`--off`, `--force`) |
+| `user:anonymize` | Anonymize a user for GDPR-safe deletion (`--force`) |
+| `config:get` | Get a configuration value (secrets redacted unless `--reveal`) |
+| `config:set` | Set a configuration value |
+| `config:list` | List configuration values (secrets redacted by default) |
+| `plugin:list` | List plugins |
+| `plugin:activate` | Activate a plugin |
+| `plugin:deactivate` | Deactivate a plugin |
+| `theme:list` | List themes |
+| `theme:activate` | Activate a theme |
+| `theme:deactivate` | Deactivate a theme |
+| `cache:clear` | Clear cache files (`--cache=all|page|translation|scheduled`, `--dry-run`) |
+| `mail:test` | Send a test email (`--to=` required) |
+| `lang:list` | List languages |
+| `translations:export` | Export translations for a language code |
+| `translations:import` | Import translations from a JSON file |
+| `translations:cache` | Regenerate translation cache for a language code |
+| `key:rotate` | Rotate Defuse key and re-encrypt protected posts (dry-run by default; `--force` to apply) |
+| `db:backup` | Backup database to SQL via pure PDO driver (dry-run by default; `--force` to write) |
+| `db:restore` | Restore database from a `.sql` file (dry-run by default; `--force` to apply) |
+| `import` | Import content (`--source=wordpress|ghost|blogspot|scriptlog`, dry-run by default; `--force` to apply) |
+| `export` | Export content (`--format=wordpress|ghost|blogspot|scriptlog`, writes to `--output` or default file) |
 | `help` | List all commands |
 | `list` | Alias for `help` |
 | `help <command>` | Show one command's usage |
 | `<command> --help` | Show one command's usage |
 
-Additional commands are added in phases described in
-`plan/CLI_IMPLEMENTATION_PLAN.md`.
+Commands not listed here are not implemented by the current CLI. Planned
+commands are tracked in `plan/CLI_IMPLEMENTATION_PLAN.md`.
 
 ## Global options
 
@@ -53,6 +83,8 @@ Additional commands are added in phases described in
 | `--no-interaction`, `-n` | Never prompt; commands fail closed instead of blocking |
 | `-q`, `--quiet` | Suppress normal output |
 | `-v` | Add timing and diagnostics to STDERR |
+| `--dry-run` | Preview a mutating operation without changing files/data (supported by mutating commands) |
+| `--force` | Confirm/apply a mutating or destructive operation where required |
 
 `--json` remains the canonical machine-readable switch; `--format=json` is
 accepted for symmetry. Combining `--json` with `--format=text` or
@@ -64,24 +96,102 @@ plain `OK`, `INFO`, `WARN` or `ERROR` prefix. When STDOUT is a terminal, tables
 shrink to the detected width and truncate long cells with `...`; piped output
 is never truncated.
 
-## `post:list` options
+## Command notes
 
-| Option | Default | Meaning |
-|--------|---------|---------|
-| `--page=N` | `1` | One-based page number |
-| `--limit=N` | `20` | Page size, 1 to 100 |
-| `--author=N` | none | Filter by author ID |
+### Doctor
 
-Examples:
+```bash
+php bin/scriptlog doctor
+php bin/scriptlog doctor --no-db
+php bin/scriptlog doctor --json
+```
+
+`doctor` is read-only. `--no-db` skips database-dependent checks.
+
+### Posts
 
 ```bash
 php bin/scriptlog post:list --limit=10 --page=2
-php bin/scriptlog post:list --author=1 --json
-php bin/scriptlog doctor --json
-php bin/scriptlog doctor --format=json
-php bin/scriptlog help post:list
-php bin/scriptlog list
+php bin/scriptlog post:show 1 --json
+php bin/scriptlog post:create --title="Hello" --content-file=/path/body.html --status=publish
+php bin/scriptlog post:update 1 --title="Updated" --content-file=/path/body.html
+php bin/scriptlog post:delete 1 --dry-run
+php bin/scriptlog post:delete 1 --force
 ```
+
+`post:list` shows published posts. `--limit` accepts 1-100 and defaults to 20.
+
+### Users
+
+```bash
+php bin/scriptlog user:list --json
+php bin/scriptlog user:create --login=alice --email=alice@example.com --level=editor --password-file=/path/pass.txt
+php bin/scriptlog user:reset-password 5 --password-file=/path/pass.txt
+php bin/scriptlog user:ban 5 --on --force
+php bin/scriptlog user:anonymize 5 --force
+php bin/scriptlog user:delete 5 --dry-run
+```
+
+Passwords are read from files or prompts as supported by the command; do not pass secrets as argv.
+
+### Config, plugins, themes, cache
+
+```bash
+php bin/scriptlog config:list --json
+php bin/scriptlog config:get smtp_password        # redacted by default
+php bin/scriptlog config:get smtp_password --reveal
+php bin/scriptlog config:set site_name "My Site"
+
+php bin/scriptlog plugin:list
+php bin/scriptlog plugin:activate plugin-name
+php bin/scriptlog theme:list
+php bin/scriptlog theme:activate theme-name
+
+php bin/scriptlog cache:clear --dry-run
+php bin/scriptlog cache:clear --cache=page --force
+```
+
+`config:get`/`config:list` redact secret-like keys by default.
+
+### Mail, languages, translations
+
+```bash
+php bin/scriptlog mail:test --to=admin@example.com
+php bin/scriptlog lang:list --json
+php bin/scriptlog translations:export en --output=/tmp/en.json
+php bin/scriptlog translations:import en /tmp/en.json
+php bin/scriptlog translations:cache en
+```
+
+### Key rotation (Phase 4)
+
+```bash
+php bin/scriptlog key:rotate --dry-run
+php bin/scriptlog key:rotate --force
+```
+
+`key:rotate` is dry-run by default. It does not print key material. On apply (`--force`) it rotates the Defuse key and re-encrypts protected post content through the existing Scriptlog crypto primitives.
+
+### Database backup/restore (Phase 4)
+
+```bash
+php bin/scriptlog db:backup --dry-run
+php bin/scriptlog db:backup --output=/tmp/scriptlog.sql --force
+php bin/scriptlog db:restore /tmp/scriptlog.sql --dry-run
+php bin/scriptlog db:restore /tmp/scriptlog.sql --force
+```
+
+`db:backup` uses a pure-PDO driver by default and is dry-run unless `--force` is passed. `db:restore` accepts `.sql` or `.gz` paths, validates/canonicalizes the path, and is dry-run unless `--force` is passed.
+
+### Import/export (Phase 4)
+
+```bash
+php bin/scriptlog import /path/export.json --source=scriptlog --dry-run
+php bin/scriptlog import /path/export.xml --source=wordpress --force
+php bin/scriptlog export --format=scriptlog --output=/tmp/export.json
+```
+
+`import` previews with `MigrationService::previewImport()` during dry-run and imports via the verified `MigrationService` source-specific methods on `--force`. `export` uses the verified `ExportService` methods and writes to the selected output path.
 
 ## Exit codes
 
@@ -111,6 +221,9 @@ same information stays on STDOUT inside the `errors` array instead.
 ## Security notes
 
 - Secrets are never passed as command-line arguments because `ps` and shell
-  history expose them. Future write commands use prompts, files or env vars.
+  history expose them. Use `--password-file=` / file-based options or hidden
+  prompts where supported.
 - Diagnostics go to STDERR; data goes to STDOUT.
 - Stack traces are only printed with `-v`.
+- Mutating commands are designed to be dry-run-first and require explicit
+  confirmation/force where appropriate.
