@@ -10,6 +10,10 @@
  *
  */
 
+if (!defined('SCRIPTLOG_ENTRY_TIER')) {
+    define('SCRIPTLOG_ENTRY_TIER', 'admin');
+}
+
 if (file_exists(__DIR__ . '/../config.php')) {
     include dirname(dirname(__FILE__)) . '/lib/main.php';
 } else {

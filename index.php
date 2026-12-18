@@ -23,7 +23,9 @@
 // __DIR__ is passed explicitly because SCRIPT_NAME is not always the front
 // controller: PHP's built-in server reports the nearest matching file (for
 // /api/v1 it reports /api/index.php) while nginx/Apache report /index.php.
-require_once dirname(__FILE__) . '/lib/utility/api-request.php';
+if (!function_exists('scriptlog_is_api_request')) {
+    require_once dirname(__FILE__) . '/lib/utility/api-request.php';
+}
 
 if (scriptlog_is_api_request(null, null, __DIR__)) {
     require dirname(__FILE__) . '/api/index.php';

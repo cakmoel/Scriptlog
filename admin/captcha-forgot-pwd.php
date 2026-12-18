@@ -10,6 +10,10 @@
  *
  */
 
+if (!defined('SCRIPTLOG_ENTRY_TIER')) {
+    define('SCRIPTLOG_ENTRY_TIER', 'admin');
+}
+
 require __DIR__ . '/../lib/main.php';
 
 $random_alpha = class_exists('Util') ? Util::secure_random_string(16) : "";

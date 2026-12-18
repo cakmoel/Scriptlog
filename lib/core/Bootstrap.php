@@ -140,6 +140,18 @@ class Bootstrap
      * Performs the full bootstrap sequence: configuration, utilities,
      * service containerization, and security header enforcement.
      *
+     * Entry points declare `SCRIPTLOG_ENTRY_TIER` (front, admin, api, cli or
+     * shared) before requiring `lib/main.php`; when it is absent this method
+     * defaults to the front tier. The generated loader selects the matching
+     * utility tier. Tests and dynamic callers that require the loader directly
+     * keep the full-set `load_core_utilities()` compatibility entry.
+     *
+     * When `bin/preload.php` has already bound the utility set through
+     * `opcache.preload`, `load_core_utilities()` exists and the loader include
+     * is skipped so requests pay no utility include cost. Constants defined by
+     * preloaded files do not persist across the preload boundary, so any
+     * request-scoped utility constants are restored here.
+     *
      * @param string $appRoot The absolute path to the application root directory.
      * @return AppContext Merged collection of configuration variables and service instances.
      */
@@ -147,7 +159,18 @@ class Bootstrap
     {
         $coreVars = self::loadConfiguration($appRoot);
 
-        require_once __DIR__ . '/../../lib/utility-loader.php';
+        $utilityTier = self::resolveUtilityTier();
+        if (!defined('SCRIPTLOG_ENTRY_TIER')) {
+            define('SCRIPTLOG_ENTRY_TIER', $utilityTier);
+        }
+
+        if (!function_exists('load_core_utilities')) {
+            require_once __DIR__ . '/../../lib/utility-loader.php';
+        }
+
+        if (!defined('PLUGIN_REQUIRED_FIELDS') && function_exists('plugin_required_fields')) {
+            define('PLUGIN_REQUIRED_FIELDS', plugin_required_fields());
+        }
 
         $services = self::initializeServices($coreVars);
 
@@ -163,6 +186,23 @@ class Bootstrap
         );
 
         return new AppContext($exported);
+    }
+
+    /**
+     * Resolve the utility tier requested by the current entry point.
+     *
+     * @return string Normalized tier name, defaulting to front.
+     */
+    private static function resolveUtilityTier(): string
+    {
+        if (!defined('SCRIPTLOG_ENTRY_TIER')) {
+            return 'front';
+        }
+
+        $tier = strtolower(trim(SCRIPTLOG_ENTRY_TIER));
+        $allowed = ['shared', 'front', 'admin', 'api', 'cli'];
+
+        return in_array($tier, $allowed, true) ? $tier : 'front';
     }
 
     /**

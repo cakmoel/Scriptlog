@@ -25,7 +25,8 @@ define('APP_PLUGIN', APP_ADMIN . DS . 'plugins' . DS);
 
 // Load environment helper before resolving APP_DEVELOPMENT so we can read
 // .env or environment variables even if Dotenv hasn't run yet.
-if (file_exists(__DIR__ . DIRECTORY_SEPARATOR . 'utility' . DIRECTORY_SEPARATOR . 'app-environment.php')) {
+if (!function_exists('scriptlog_app_is_development')
+    && file_exists(__DIR__ . DIRECTORY_SEPARATOR . 'utility' . DIRECTORY_SEPARATOR . 'app-environment.php')) {
     require_once __DIR__ . DIRECTORY_SEPARATOR . 'utility' . DIRECTORY_SEPARATOR . 'app-environment.php';
 }
 

@@ -14,6 +14,10 @@
  *
  */
 
+if (!defined('SCRIPTLOG_ENTRY_TIER')) {
+    define('SCRIPTLOG_ENTRY_TIER', 'admin');
+}
+
 if (file_exists(__DIR__ . '/../config.php')) {
     require __DIR__ . '/../lib/main.php';
 

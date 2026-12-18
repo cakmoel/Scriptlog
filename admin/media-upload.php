@@ -22,6 +22,10 @@ while (ob_get_level()) {
 // Start our own output buffer
 ob_start();
 
+if (!defined('SCRIPTLOG_ENTRY_TIER')) {
+    define('SCRIPTLOG_ENTRY_TIER', 'admin');
+}
+
 // Load required files
 require_once __DIR__ . '/../lib/main.php';
 

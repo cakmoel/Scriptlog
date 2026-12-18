@@ -75,6 +75,10 @@ if (PHP_SAPI !== 'cli') {
 
 $appRoot = dirname(__DIR__) . DIRECTORY_SEPARATOR;
 
+if (!defined('SCRIPTLOG_ENTRY_TIER')) {
+    define('SCRIPTLOG_ENTRY_TIER', 'cli');
+}
+
 require $appRoot . 'lib' . DIRECTORY_SEPARATOR . 'options.php';
 require $appRoot . 'lib' . DIRECTORY_SEPARATOR . 'common.php';
 

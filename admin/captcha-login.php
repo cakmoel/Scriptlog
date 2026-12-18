@@ -10,6 +10,10 @@
  *
  */
 
+if (!defined('SCRIPTLOG_ENTRY_TIER')) {
+    define('SCRIPTLOG_ENTRY_TIER', 'admin');
+}
+
 require __DIR__ . '/../lib/main.php';
 
 use Scriptlog\Core\Session;

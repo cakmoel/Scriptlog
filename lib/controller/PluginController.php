@@ -297,7 +297,7 @@ final class PluginController extends BaseApp
             return false;
         }
 
-        if (file_exists(__DIR__ . '/../utility/plugin-manifest.php')) {
+        if (!function_exists('plugin_manifest_hash') && file_exists(__DIR__ . '/../utility/plugin-manifest.php')) {
             require_once __DIR__ . '/../utility/plugin-manifest.php';
         }
 

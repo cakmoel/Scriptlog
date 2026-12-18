@@ -23,6 +23,9 @@
 define('SCRIPTLOG', hash('sha256', 'BLOGWARE_API_ACCESS'));
 defined('API_VERSION') || define('API_VERSION', 'v1');
 define('API_BASE_PATH', '/api/v1');
+if (!defined('SCRIPTLOG_ENTRY_TIER')) {
+    define('SCRIPTLOG_ENTRY_TIER', 'api');
+}
 
 // Load configuration
 $config = [];
@@ -124,7 +127,9 @@ require __DIR__ . '/../lib/controller/api/SearchApiController.php';
 require __DIR__ . '/../lib/controller/api/ProtectedPostApiController.php';
 require __DIR__ . '/../lib/controller/api/MediaApiController.php';
 require __DIR__ . '/../lib/controller/api/QueryApiController.php';
-require __DIR__ . '/../lib/utility/rate-limiter.php';
+if (!class_exists('RateLimiter', false)) {
+    require __DIR__ . '/../lib/utility/rate-limiter.php';
+}
 require __DIR__ . '/../lib/core/ApiHateoas.php';
 
 // Initialize API

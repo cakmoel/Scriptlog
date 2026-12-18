@@ -15,17 +15,33 @@ defined('SCRIPTLOG') || die("Direct access not permitted");
  */
 
 /**
+ * Returns the required fields in plugin.ini.
+ *
+ * Exposed as a helper so opcache preload can restore the
+ * PLUGIN_REQUIRED_FIELDS constant per request: user constants defined at
+ * preload time do not persist into request contexts.
+ *
+ * @return array<int, string>
+ */
+function plugin_required_fields()
+{
+    return [
+        'plugin_name',
+        'plugin_description',
+        'plugin_level',
+        'plugin_version',
+        'plugin_author',
+        'plugin_loader',
+        'plugin_action'
+    ];
+}
+
+/**
  * Required fields in plugin.ini
  */
-define('PLUGIN_REQUIRED_FIELDS', [
-    'plugin_name',
-    'plugin_description',
-    'plugin_level',
-    'plugin_version',
-    'plugin_author',
-    'plugin_loader',
-    'plugin_action'
-]);
+if (!defined('PLUGIN_REQUIRED_FIELDS')) {
+    define('PLUGIN_REQUIRED_FIELDS', plugin_required_fields());
+}
 
 /**
  * Validate plugin directory structure

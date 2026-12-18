@@ -6,6 +6,10 @@ ob_start();
  * login.php - Revamped
  */
 
+if (!defined('SCRIPTLOG_ENTRY_TIER')) {
+    define('SCRIPTLOG_ENTRY_TIER', 'admin');
+}
+
 // 1. Configuration & Dependency Injection
 if (!file_exists(__DIR__ . '/../config.php')) {
     header("Location: ../install");

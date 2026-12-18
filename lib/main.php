@@ -29,7 +29,10 @@ if (function_exists('scriptlog_apply_error_display_policy')) {
  * base so the same rules work for root and sub-directory deployments, and for
  * entry points such as admin/login.php that include main.php directly.
  */
-require_once __DIR__ . DIRECTORY_SEPARATOR . 'utility' . DIRECTORY_SEPARATOR . 'api-request.php';
+// The utility set may already be bound by opcache.preload (bin/preload.php).
+if (!function_exists('scriptlog_install_base_path')) {
+    require_once __DIR__ . DIRECTORY_SEPARATOR . 'utility' . DIRECTORY_SEPARATOR . 'api-request.php';
+}
 
 $requestUri = $_SERVER['REQUEST_URI'] ?? '/';
 $requestPath = parse_url($requestUri, PHP_URL_PATH);
@@ -102,7 +105,8 @@ if (is_readable(APP_ROOT . APP_LIBRARY . DIRECTORY_SEPARATOR . 'vendor/autoload.
         // S1: serve .env from a plain PHP cache, rebuilt only when .env
         // itself changes (file-date check). Falls back to plain Dotenv
         // when the helper is unavailable.
-        if (file_exists(__DIR__ . DIRECTORY_SEPARATOR . 'utility' . DIRECTORY_SEPARATOR . 'dotenv-cache.php')) {
+        if (!function_exists('dotenv_cache_load')
+            && file_exists(__DIR__ . DIRECTORY_SEPARATOR . 'utility' . DIRECTORY_SEPARATOR . 'dotenv-cache.php')) {
             require_once __DIR__ . DIRECTORY_SEPARATOR . 'utility' . DIRECTORY_SEPARATOR . 'dotenv-cache.php';
         }
         if (function_exists('dotenv_cache_load') && function_exists('dotenv_cache_paths')) {
@@ -119,7 +123,8 @@ if (is_readable(APP_ROOT . APP_LIBRARY . DIRECTORY_SEPARATOR . 'vendor/autoload.
         // SECURITY: Dotenv populates $_ENV and often ends up reflected in
         // $_SERVER by server environments. Remove credential-bearing keys from
         // $_SERVER without touching $_ENV (config.php reads $_ENV).
-        if (file_exists(__DIR__ . DIRECTORY_SEPARATOR . 'utility' . DIRECTORY_SEPARATOR . 'app-environment.php')) {
+        if (!function_exists('scriptlog_scrub_server_secrets')
+            && file_exists(__DIR__ . DIRECTORY_SEPARATOR . 'utility' . DIRECTORY_SEPARATOR . 'app-environment.php')) {
             require_once __DIR__ . DIRECTORY_SEPARATOR . 'utility' . DIRECTORY_SEPARATOR . 'app-environment.php';
         }
         if (function_exists('scriptlog_scrub_server_secrets')) {
@@ -169,12 +174,13 @@ if (file_exists(__DIR__ . '/autoload-aliases-map.php')) {
  * Composer, Dotenv, the PHP-runtime guard and the alias map so none of them is
  * duplicated (or skipped) on the early path.
  */
-if (is_readable(__DIR__ . DIRECTORY_SEPARATOR . 'utility' . DIRECTORY_SEPARATOR . 'page-cache-bootstrap.php')) {
+if (!function_exists('scriptlog_serve_page_cache_early')
+    && is_readable(__DIR__ . DIRECTORY_SEPARATOR . 'utility' . DIRECTORY_SEPARATOR . 'page-cache-bootstrap.php')) {
     require_once __DIR__ . DIRECTORY_SEPARATOR . 'utility' . DIRECTORY_SEPARATOR . 'page-cache-bootstrap.php';
+}
 
-    if (function_exists('scriptlog_serve_page_cache_early')) {
-        scriptlog_serve_page_cache_early(APP_ROOT);
-    }
+if (function_exists('scriptlog_serve_page_cache_early')) {
+    scriptlog_serve_page_cache_early(APP_ROOT);
 }
 
 if (class_exists('Autoloader')) {

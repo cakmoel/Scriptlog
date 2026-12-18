@@ -233,15 +233,15 @@ final class PluginService
 
         $this->validator->sanitize($this->plugin_id, 'int');
 
-        if (file_exists(__DIR__ . '/../utility/plugin-manifest.php')) {
+        if (!function_exists('plugin_manifest_hash') && file_exists(__DIR__ . '/../utility/plugin-manifest.php')) {
             require_once __DIR__ . '/../utility/plugin-manifest.php';
         }
 
-        if (file_exists(__DIR__ . '/../utility/plugin-schema-validator.php')) {
+        if (!function_exists('validate_plugin_schema_sql') && file_exists(__DIR__ . '/../utility/plugin-schema-validator.php')) {
             require_once __DIR__ . '/../utility/plugin-schema-validator.php';
         }
 
-        if (file_exists(__DIR__ . '/../utility/plugin-audit-log.php')) {
+        if (!function_exists('plugin_audit_log') && file_exists(__DIR__ . '/../utility/plugin-audit-log.php')) {
             require_once __DIR__ . '/../utility/plugin-audit-log.php';
         }
 
@@ -411,15 +411,15 @@ final class PluginService
             direct_page('index.php?load=plugins&error=pluginNotFound', 404);
         }
 
-        if (file_exists(__DIR__ . '/../utility/plugin-audit-log.php')) {
+        if (!function_exists('plugin_audit_log') && file_exists(__DIR__ . '/../utility/plugin-audit-log.php')) {
             require_once __DIR__ . '/../utility/plugin-audit-log.php';
-            if (function_exists('plugin_audit_log')) {
-                plugin_audit_log('plugin_deactivated', array(
-                    'plugin_id' => $this->plugin_id,
-                    'plugin_name' => isset($data_plugin['plugin_name']) ? $data_plugin['plugin_name'] : '',
-                    'plugin_directory' => isset($data_plugin['plugin_directory']) ? $data_plugin['plugin_directory'] : ''
-                ));
-            }
+        }
+        if (function_exists('plugin_audit_log')) {
+            plugin_audit_log('plugin_deactivated', array(
+                'plugin_id' => $this->plugin_id,
+                'plugin_name' => isset($data_plugin['plugin_name']) ? $data_plugin['plugin_name'] : '',
+                'plugin_directory' => isset($data_plugin['plugin_directory']) ? $data_plugin['plugin_directory'] : ''
+            ));
         }
 
         return $this->pluginDao->deactivatePlugin($this->plugin_id, $this->sanitize);
@@ -435,15 +435,15 @@ final class PluginService
             direct_page('index.php?load=plugins&error=pluginNotFound', 404);
         }
 
-        if (file_exists(__DIR__ . '/../utility/plugin-audit-log.php')) {
+        if (!function_exists('plugin_audit_log') && file_exists(__DIR__ . '/../utility/plugin-audit-log.php')) {
             require_once __DIR__ . '/../utility/plugin-audit-log.php';
-            if (function_exists('plugin_audit_log')) {
-                plugin_audit_log('plugin_deleted', array(
-                    'plugin_id' => $this->plugin_id,
-                    'plugin_name' => isset($data_plugin['plugin_name']) ? $data_plugin['plugin_name'] : '',
-                    'plugin_directory' => isset($data_plugin['plugin_directory']) ? $data_plugin['plugin_directory'] : ''
-                ));
-            }
+        }
+        if (function_exists('plugin_audit_log')) {
+            plugin_audit_log('plugin_deleted', array(
+                'plugin_id' => $this->plugin_id,
+                'plugin_name' => isset($data_plugin['plugin_name']) ? $data_plugin['plugin_name'] : '',
+                'plugin_directory' => isset($data_plugin['plugin_directory']) ? $data_plugin['plugin_directory'] : ''
+            ));
         }
 
         $plugin_dir = str_replace(' ', '', $data_plugin['plugin_directory']);
