@@ -28,10 +28,22 @@ use Scriptlog\Console\Adapter\FileCacheGateway;
 use Scriptlog\Console\Adapter\ServiceMailGateway;
 use Scriptlog\Console\Adapter\ServiceLanguageGateway;
 use Scriptlog\Console\Adapter\ServiceTranslationGateway;
+use Scriptlog\Console\Adapter\KeyRotationGatewayAdapter;
+use Scriptlog\Console\Service\KeyRotationService;
+use Scriptlog\Console\Adapter\PdoDumpGateway;
+use Scriptlog\Console\Adapter\ServiceExportGateway;
+use Scriptlog\Console\Adapter\ServiceImportGateway;
 use Scriptlog\Console\Command\Db\BackupCommand;
+use Scriptlog\Console\Command\Db\MigrateCommand;
+use Scriptlog\Console\Command\Db\MigrateCreateCommand;
+use Scriptlog\Console\Command\Db\MigrateRollbackCommand;
+use Scriptlog\Console\Command\Db\MigrateStatusCommand;
 use Scriptlog\Console\Command\Db\RestoreCommand;
+use Scriptlog\Console\Command\Db\SeedCommand;
+use Scriptlog\Console\Command\InstallCommand;
 use Scriptlog\Console\Command\ExportCommand;
 use Scriptlog\Console\Command\ImportCommand;
+use Scriptlog\Console\Service\PdoDumpDriver;
 use Scriptlog\Console\Application;
 use Scriptlog\Console\Command;
 use Scriptlog\Console\Command\AboutCommand;
@@ -306,7 +318,7 @@ $registry->register('db:backup', 'Backup the database to a SQL file', static fun
 $registry->register('db:restore', 'Restore the database from a SQL file', static function () use ($appRoot): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
-    return new RestoreCommand($factory->dbDumpGateway());
+    return new RestoreCommand($factory->dbDumpGateway(), $appRoot . 'storage' . DIRECTORY_SEPARATOR . 'backups');
 });
 $registry->register('import', 'Import content from WordPress, Ghost, Blogspot or Scriptlog', static function () use ($appRoot): Command {
     $context = ConsoleBootstrap::context($appRoot);
@@ -317,6 +329,34 @@ $registry->register('export', 'Export content to WordPress, Ghost, Blogspot or S
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
     return new ExportCommand($factory->exportGateway(), $appRoot . 'storage' . DIRECTORY_SEPARATOR . 'exports');
+});
+$registry->register('db:migrate', 'Run pending schema migrations', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+    return new MigrateCommand($factory->schemaMigrationService($appRoot));
+});
+$registry->register('db:migrate:rollback', 'Roll back schema migrations', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+    return new MigrateRollbackCommand($factory->schemaMigrationService($appRoot));
+});
+$registry->register('db:migrate:status', 'Show schema migration status', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+    return new MigrateStatusCommand($factory->schemaMigrationService($appRoot));
+});
+$registry->register('db:migrate:create', 'Create a new migration script', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+    return new MigrateCreateCommand($factory->schemaMigrationService($appRoot));
+});
+$registry->register('db:seed', 'Seed default i18n, privacy policy and settings data', static function () use ($appRoot): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+    return new SeedCommand($factory->seedService($appRoot));
+});
+$registry->register('install', 'Run headless installation', static function () use ($appRoot): Command {
+    return new InstallCommand(new \Scriptlog\Console\Service\InstallService($appRoot));
 });
 
 $app = new Application($output, 'Scriptlog CLI', APP_VERSION, $registry);

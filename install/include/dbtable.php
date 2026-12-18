@@ -341,6 +341,26 @@ function get_table_definitions($prefix = '')
         UNIQUE KEY `uk_user_idempotency_key` (`user_id`, `idempotency_key`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
 
+    $tblCliAuditLog = "CREATE TABLE IF NOT EXISTS `{$prefix}tbl_cli_audit_log` (
+        `id` BIGINT(20) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        `command` VARCHAR(190) NOT NULL,
+        `arguments` TEXT NOT NULL,
+        `os_user` VARCHAR(190) NOT NULL DEFAULT '',
+        `cwd` VARCHAR(255) NOT NULL DEFAULT '',
+        `exit_code` SMALLINT NOT NULL DEFAULT 0,
+        `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX `idx_cli_audit_command` (`command`),
+        INDEX `idx_cli_audit_created_at` (`created_at`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
+
+    $tblCliMigrations = "CREATE TABLE IF NOT EXISTS `{$prefix}tbl_migrations` (
+        `id` BIGINT(20) UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        `migration` VARCHAR(255) NOT NULL,
+        `batch` INT NOT NULL DEFAULT 1,
+        `executed_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE KEY `uk_cli_migration` (`migration`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
+
     $saveAdmin    = "INSERT INTO {$prefix}tbl_users (user_login, user_email, user_pass, user_level, user_registered, `user_session`) VALUES (?, ?, ?, ?, ?, ?)";
     $saveSettings = "INSERT INTO {$prefix}tbl_settings (setting_name, setting_value) VALUES(?, ?)";
     $saveTheme   = "INSERT INTO {$prefix}tbl_themes (theme_title, theme_desc, theme_designer, theme_directory, theme_status) VALUES (?, ?, ?, ?, ?)";
@@ -380,6 +400,8 @@ function get_table_definitions($prefix = '')
       'tblLanguage' => $tblLanguage,
       'tblTranslation' => $tblTranslation,
       'tblDownloadLog' => $tblDownloadLog,
+      'tblCliAuditLog' => $tblCliAuditLog,
+      'tblCliMigrations' => $tblCliMigrations,
       'saveAdmin' => $saveAdmin,
       'saveSettings' => $saveSettings,
       'saveTheme' => $saveTheme,

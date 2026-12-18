@@ -4,10 +4,21 @@ namespace Scriptlog\Console;
 
 defined('SCRIPTLOG') || die('Direct access not permitted');
 
+use Scriptlog\Console\Adapter\DatabaseAuditLog;
+use Scriptlog\Console\Adapter\NullAuditLog;
+use Scriptlog\Console\Contract\AuditLog;
 use Scriptlog\Dao\PluginDao;
 use Scriptlog\Core\Sanitize;
 use Scriptlog\Dao\ThemeDao;
+use Scriptlog\Console\Guard\AuditGuard;
+use Scriptlog\Console\Guard\ConfirmationGuard;
+use Scriptlog\Console\Guard\DryRunGuard;
+use Scriptlog\Console\Guard\EnvironmentGuard;
+use Scriptlog\Console\Guard\PermissionGuard;
+use Scriptlog\Console\Guard\SapiGuard;
 use Scriptlog\Core\AppContext;
+use Scriptlog\Core\Db;
+use Scriptlog\Core\DbFactory;
 use Scriptlog\Service\LanguageService;
 use Scriptlog\Service\NotificationService;
 use Scriptlog\Service\PluginService;
@@ -287,6 +298,57 @@ final class ServiceFactory
     {
         $service = new \Scriptlog\Service\ExportService($this->context->userDao);
         return new \Scriptlog\Console\Adapter\ServiceExportGateway($service);
+    }
+
+    /**
+     * Build a SchemaMigrationService.
+     *
+     * @param string $appRoot Application root path
+     * @return \Scriptlog\Console\Service\SchemaMigrationService
+     */
+    public function schemaMigrationService(string $appRoot): \Scriptlog\Console\Service\SchemaMigrationService
+    {
+        $pdo = $this->pdo();
+        $dsn = 'mysql:host=' . (string) $this->context->db_host . ';port=' . (string) $this->context->db_port
+            . ';dbname=' . (string) $this->context->db_name . ';charset=utf8mb4';
+        $db = DbFactory::connect(array($dsn, (string) $this->context->db_user, (string) $this->context->db_pwd));
+        if (!$db instanceof Db) {
+            $db = new Db(array($dsn, (string) $this->context->db_user, (string) $this->context->db_pwd));
+        }
+        $db->setTablePrefix((string) $this->context->db_prefix);
+        $connection = new \Scriptlog\Console\Adapter\DbSchemaConnection($db, $pdo);
+        $migrationsDir = rtrim($appRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'install';
+        return new \Scriptlog\Console\Service\SchemaMigrationService($connection, $migrationsDir, $appRoot);
+    }
+
+    /**
+     * Build a SeedService.
+     *
+     * @param string $appRoot Application root path
+     * @return \Scriptlog\Console\Service\SeedService
+     */
+    public function seedService(string $appRoot): \Scriptlog\Console\Service\SeedService
+    {
+        $config = array(
+            'host' => (string) $this->context->db_host,
+            'user' => (string) $this->context->db_user,
+            'pass' => (string) $this->context->db_pwd,
+            'name' => (string) $this->context->db_name,
+            'port' => (string) $this->context->db_port,
+            'prefix' => (string) $this->context->db_prefix,
+        );
+        return new \Scriptlog\Console\Service\SeedService($config, $appRoot);
+    }
+
+    /**
+     * Build an InstallService.
+     *
+     * @param string $appRoot Application root path
+     * @return \Scriptlog\Console\Service\InstallService
+     */
+    public function installService(string $appRoot): \Scriptlog\Console\Service\InstallService
+    {
+        return new \Scriptlog\Console\Service\InstallService($appRoot);
     }
 
     /**

@@ -60,6 +60,12 @@ config on fresh installs). The entry point also refuses to run unless
 | `key:rotate` | Rotate Defuse key and re-encrypt protected posts (dry-run by default; `--force` to apply) |
 | `db:backup` | Backup database to SQL via pure PDO driver (dry-run by default; `--force` to write) |
 | `db:restore` | Restore database from a `.sql` file (dry-run by default; `--force` to apply) |
+| `db:migrate` | Run pending install/migrate-*.php scripts (`--dry-run`, `--step=N`) |
+| `db:migrate:rollback` | Roll back migrations from the latest batch (`--dry-run`, `--step=N`) |
+| `db:migrate:status` | Show discovered/applied migration status |
+| `db:migrate:create` | Scaffold a new `install/migrate-<name>.php` script |
+| `db:seed` | Seed default i18n, privacy policy and settings data (guarded against duplication; `--dry-run`) |
+| `install` | Run headless installation (reuses installer functions; `--dry-run` validates only) |
 | `import` | Import content (`--source=wordpress|ghost|blogspot|scriptlog`, dry-run by default; `--force` to apply) |
 | `export` | Export content (`--format=wordpress|ghost|blogspot|scriptlog`, writes to `--output` or default file) |
 | `help` | List all commands |
