@@ -131,6 +131,7 @@ if (!function_exists('load_core_utilities')) {
         'get-request-header.php',
         'get-server-load.php',
         'get-table-prefix.php',
+        'get-webserver-config-filename.php',
         'hide-email.php',
         'htmlawed.php',
         'human-login.php',

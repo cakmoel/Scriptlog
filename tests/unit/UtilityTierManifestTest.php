@@ -143,7 +143,7 @@ PHP;
         $cli = $this->probeLoader('cli');
         $full = $this->probeLoader(null);
 
-        $this->assertSame(232, $full['count'], 'Direct loader include must keep the full-set fallback');
+        $this->assertSame(233, $full['count'], 'Direct loader include must keep the full-set fallback');
         $this->assertContains('export-wordpress.php', $full['files']);
 
         $sharedSet = array_flip($shared['files']);
@@ -192,7 +192,7 @@ PHP;
     {
         $result = $this->probeLoader('bogus', true);
 
-        $this->assertSame(232, $result['count']);
+        $this->assertSame(233, $result['count']);
         $this->assertContains('export-wordpress.php', $result['files']);
     }
 }
