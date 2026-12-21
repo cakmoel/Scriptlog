@@ -21,7 +21,7 @@ Scriptlog is not designed to replace full-scale CMS frameworks. Instead, it is m
 - Run fast with minimal overhead.
 
 ### Core Technologies
-- **Backend:** PHP 8.3+ (PSR-12 compliant)
+- **Backend:** PHP 8.3+
 - **Database:** MySQL 5.7+ / MariaDB 10.3+
 - **Architecture:** Multi-layered MVC-like (`Request` -> `Bootstrap` -> `Dispatcher` -> `Controller` -> `Service` -> `DAO` -> `Database`)
 - **Security:** Laminas (Escaper, Crypt), Defuse PHP Encryption, voku Anti-XSS, HTMLPurifier.
@@ -32,47 +32,105 @@ Ensure your hosting environment meets the following requirements:
 - **PHP:** 8.3+ (with extensions: `pdo`, `pdo_mysql`, `mbstring`, `iconv`, `fileinfo`, `gd`, `curl`, `openssl`, `json`)
 - **Web Server:** Apache (with `mod_rewrite` enabled) or Nginx
 - **Database:** MySQL 5.7+ or MariaDB 10.3+
-- **Composer:** Latest (for dependency management)
+- **Composer:** Latest (required only for the developer installation option below)
 
 ## Installation
 
-The application is served from the project root, which is your web root: `index.php` is the front controller and `admin/index.php` is the admin entry point. All commands below run from the repository root.
+Scriptlog can be installed in two ways. Choose the option that matches your situation.
 
-1. **Clone the Repository**
+The application is served from the project root: `index.php` is the public front controller and `admin/index.php` is the admin entry point.
+
+### Option A: Install from a ZIP file (for non-technical users)
+
+This option does not require Git or Composer. You need a web hosting account or a server that meets the requirements above.
+
+1. **Download Scriptlog**
+   - Download the latest release ZIP from the official website: [https://scriptlog.my.id](https://scriptlog.my.id)
+   - Or download the latest release from GitHub: [https://github.com/cakmoel/Scriptlog/releases/latest](https://github.com/cakmoel/Scriptlog/releases/latest) (open the latest release and download the `.zip` file from the Assets section)
+
+2. **Upload the files to your server**
+   - Extract the ZIP file on your computer.
+   - Upload the extracted files to your web server document root (for example, `public_html`, `htdocs`, or the folder your domain points to). You can use your hosting file manager or an FTP/SFTP client.
+   - Make sure `index.php`, the `admin/` folder, the `lib/` folder, and the other project files are placed directly in that document root.
+
+3. **Create a database**
+   - In your hosting control panel (for example, cPanel, Plesk, or phpMyAdmin), create a new empty MySQL or MariaDB database.
+   - Create a database user and grant it full access to that database.
+   - Note the database name, database username, database password, host (usually `localhost`), and port (usually `3306`). You will enter these values in the installer.
+
+4. **Check folder permissions**
+   The web server must be able to write to these directories:
+   - `public/cache`
+   - `public/log`
+   - `public/files`
+   - `public/themes`
+   - `admin/plugins`
+
+   Most hosting panels handle this automatically. If the installer reports a permission problem, set these directories to be writable by the web server (for example, permission `775`).
+
+5. **Run the installer**
+   - Open your website in a browser and go to `/install/` (for example, `https://your-domain.com/install/`).
+   - If `config.php` does not exist yet, Scriptlog will also redirect you to the installer automatically.
+   - Follow the wizard steps:
+     - **Step 1: Requirements**: confirms your server meets the requirements.
+     - **Step 2: Preferences**: set basic site preferences.
+     - **Step 3: Database**: enter your database connection details.
+     - **Step 4: Account**: create your administrator account.
+   - After you complete the wizard, Scriptlog writes `config.php` and `.env`, creates the database tables, and redirects you to the finish page.
+
+6. **Secure the installation (important)**
+   - Delete the `install/` directory from your server after installation is complete.
+   - If your server allows it, restrict access to the generated configuration files:
+     ```bash
+     chmod 640 config.php .env
+     ```
+
+7. **Log in**
+   - Admin panel: `https://your-domain.com/admin/`
+   - Sign in with the administrator account you created in the installer.
+
+### Option B: Install from source (for developers)
+
+This option is for developers who want to work with the source code, run tests, or contribute changes. It requires Git and Composer. All commands below run from the project root.
+
+1. **Clone the repository**
    ```bash
    git clone https://github.com/cakmoel/Scriptlog.git
    cd Scriptlog
    ```
 
-2. **Install Dependencies**
+2. **Install dependencies**
    ```bash
    composer install
    ```
    > **Note:** Composer's `platform.php` config locks dependency resolution to PHP 7.4, keeping every package installable and runnable on PHP 7.4 through the current 8.x releases. The codebase itself stays PHP 7.4 backwards compatible, so nothing breaks on older PHP versions.
 
-3. **Set Permissions**
+3. **Set permissions**
    ```bash
    # Writable directories the installer verifies (web server needs write access)
    chmod -R 775 public/cache public/log public/files public/themes admin/plugins
    ```
-   > **Note:** Adjust ownership if needed - the web server user (e.g., `www-data`) must be able to write to `public/cache`, `public/log`, `public/files`, `public/themes`, and `admin/plugins`.
+   > **Note:** Adjust ownership if needed. The web server user (for example, `www-data`) must be able to write to `public/cache`, `public/log`, `public/files`, `public/themes`, and `admin/plugins`.
 
-   After the installer finishes, restrict access to the generated configuration files:
+4. **Create a database**
+   Create a new empty MySQL or MariaDB database (use `utf8mb4_general_ci` collation).
+
+5. **Run the installer**
+   Navigate to `/install/` in your web browser and follow the wizard:
+   - **Step 1: Requirements**: confirms your server meets the requirements.
+   - **Step 2: Preferences**: set basic site preferences.
+   - **Step 3: Database**: enter your database connection details.
+   - **Step 4: Account**: create your administrator account.
+
+   After you complete the wizard, Scriptlog writes `config.php` and `.env`, creates the database tables, and redirects you to the finish page.
+
+6. **Cleanup (important)**
+   For security purposes, delete the `install/` directory immediately after installation is complete.
+
+   If your server allows it, restrict access to the generated configuration files:
    ```bash
    chmod 640 config.php .env
    ```
-
-4. **Database Setup**
-   Create a new empty database (use `utf8mb4_general_ci` collation).
-
-5. **Run the Installer**
-   Navigate to `/install/` in your web browser and follow the wizard:
-   - Step 1: System Requirements Check (`install/index.php`)
-   - Step 2: Database Setup (`install/setup-db.php`) - creates 23 tables
-   - Step 3: Complete Setup (`install/finish.php`)
-
-6. **Cleanup (Critical)**
-   For security purposes, **delete the `install/` directory** immediately after installation is complete.
 
 ### Configuration Files
 
