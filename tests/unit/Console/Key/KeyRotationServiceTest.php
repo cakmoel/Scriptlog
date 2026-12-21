@@ -85,7 +85,17 @@ final class KeyRotationServiceTest extends TestCase
         $this->assertSame('legacy-app-key', $config['app']['key']);
         $configContents = (string) file_get_contents($this->configFile);
         $this->assertStringNotContainsString('$_ENV', $configContents);
-        $this->assertStringContainsString('DEFUSE_KEY_PATH=' . $this->keyFile, (string) file_get_contents($this->envFile));
+        $envContents = (string) file_get_contents($this->envFile);
+        $envEscape = static function (string $value): string {
+            if ($value === '') {
+                return '""';
+            }
+            if (preg_match('/^[A-Za-z0-9_\.\/:@-]+$/', $value) === 1) {
+                return $value;
+            }
+            return '"' . str_replace(array('\\', '"', '$', '`'), array('\\\\', '\\"', '\\$', '\\`'), $value) . '"';
+        };
+        $this->assertStringContainsString('DEFUSE_KEY_PATH=' . $envEscape($this->keyFile), $envContents);
 
         $row = $pdo->query("SELECT post_content, passphrase FROM tbl_posts WHERE ID = 1")->fetch(PDO::FETCH_ASSOC);
         $plain = $this->decryptForTest((string) $row['post_content'], (string) $row['passphrase'], $newAscii);
