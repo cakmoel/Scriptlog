@@ -53,7 +53,7 @@ final class PosixPasswordSourceTest extends TestCase
         rewind($output);
         $this->assertSame('hidden', $password);
         $this->assertSame(array(false, true), $calls);
-        $this->assertSame("Password: \n", stream_get_contents($output));
+        $this->assertSame('Password: ' . PHP_EOL, stream_get_contents($output));
     }
 
     /**
