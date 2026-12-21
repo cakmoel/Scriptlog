@@ -30,6 +30,8 @@ use Scriptlog\Console\Adapter\ServiceLanguageGateway;
 use Scriptlog\Console\Adapter\ServiceTranslationGateway;
 use Scriptlog\Console\Adapter\KeyRotationGatewayAdapter;
 use Scriptlog\Console\Service\KeyRotationService;
+use Scriptlog\Console\Adapter\PosixPasswordSource;
+use Scriptlog\Console\Adapter\NullAuditLog;
 use Scriptlog\Console\Adapter\PdoDumpGateway;
 use Scriptlog\Console\Adapter\ServiceExportGateway;
 use Scriptlog\Console\Adapter\ServiceImportGateway;
@@ -78,6 +80,8 @@ use Scriptlog\Console\Command\User\ResetPasswordCommand;
 use Scriptlog\Console\CommandRegistry;
 use Scriptlog\Console\ConsoleBootstrap;
 use Scriptlog\Console\Output;
+use Scriptlog\Console\Service\SecretReader;
+use Scriptlog\Console\Guard\GuardFactory;
 use Scriptlog\Console\ServiceFactory;
 
 if (PHP_SAPI !== 'cli') {
@@ -151,212 +155,301 @@ if (class_exists('Scriptlog\\Core\\PhpRuntimeSecurityGuard')) {
 }
 
 $output = Output::fromEnvironment($argv);
+$guards = GuardFactory::fromEnvironment();
+$nullAuditLog = new NullAuditLog();
 $registry = new CommandRegistry();
-$registry->register('about', 'Show version and runtime information', static function (): Command {
-    return new AboutCommand();
+$registry->register('about', 'Show version and runtime information', static function () use ($guards, $nullAuditLog): Command {
+    $command = new AboutCommand();
+    $guards->attachReadOnly($command, $nullAuditLog);
+    return $command;
 });
-$registry->register('doctor', 'Run read-only health and security checks', static function () use ($appRoot): Command {
-    return new DoctorCommand($appRoot);
+$registry->register('doctor', 'Run read-only health and security checks', static function () use ($appRoot, $guards, $nullAuditLog): Command {
+    $command = new DoctorCommand($appRoot);
+    $guards->attachReadOnly($command, $nullAuditLog);
+    return $command;
 });
-$registry->register('post:list', 'List published posts', static function () use ($appRoot): Command {
+$registry->register('post:list', 'List published posts', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
 
-    return new ListCommand(new ServicePostReader($factory->postService()));
+    $command = new ListCommand(new ServicePostReader($factory->postService()));
+    $guards->attachReadOnly($command, $factory->auditLog());
+    return $command;
 });
-$registry->register('post:show', 'Show a post', static function () use ($appRoot): Command {
+$registry->register('post:show', 'Show a post', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
-    return new ShowCommand(new ServicePostWriter($factory->postService()));
+    $command = new ShowCommand(new ServicePostWriter($factory->postService()));
+    $guards->attachReadOnly($command, $factory->auditLog());
+    return $command;
 });
-$registry->register('post:create', 'Create a post', static function () use ($appRoot): Command {
+$registry->register('post:create', 'Create a post', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
-    return new CreatePostCommand(new ServicePostWriter($factory->postService()));
+    $command = new CreatePostCommand(new ServicePostWriter($factory->postService()));
+    $guards->attachMutation($command, $factory->auditLog());
+    return $command;
 });
-$registry->register('post:update', 'Update a post', static function () use ($appRoot): Command {
+$registry->register('post:update', 'Update a post', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
-    return new UpdatePostCommand(new ServicePostWriter($factory->postService()));
+    $command = new UpdatePostCommand(new ServicePostWriter($factory->postService()));
+    $guards->attachMutation($command, $factory->auditLog());
+    return $command;
 });
-$registry->register('post:delete', 'Delete a post', static function () use ($appRoot): Command {
+$registry->register('post:delete', 'Delete a post', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
-    return new DeletePostCommand(new ServicePostWriter($factory->postService()));
+    $command = new DeletePostCommand(new ServicePostWriter($factory->postService()));
+    $guards->attachMutation($command, $factory->auditLog(), 'Delete this post?');
+    return $command;
 });
-$registry->register('user:list', 'List users', static function () use ($appRoot): Command {
-    $context = ConsoleBootstrap::context($appRoot);
-    $factory = new ServiceFactory($context);
-
-    return new ListUsersCommand(new ServiceUserWriter($factory->userService()));
-});
-$registry->register('user:create', 'Create a user', static function () use ($appRoot): Command {
-    $context = ConsoleBootstrap::context($appRoot);
-    $factory = new ServiceFactory($context);
-
-    return new CreateUserCommand(new ServiceUserWriter($factory->userService()));
-});
-$registry->register('user:delete', 'Delete a user', static function () use ($appRoot): Command {
-    $context = ConsoleBootstrap::context($appRoot);
-    $factory = new ServiceFactory($context);
-
-    return new DeleteUserCommand(new ServiceUserWriter($factory->userService()));
-});
-$registry->register('user:reset-password', 'Reset a user password', static function () use ($appRoot): Command {
+$registry->register('user:list', 'List users', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
 
-    return new ResetPasswordCommand(new ServiceUserWriter($factory->userService()));
+    $command = new ListUsersCommand(new ServiceUserWriter($factory->userService()));
+    $guards->attachReadOnly($command, $factory->auditLog());
+    return $command;
 });
-$registry->register('user:ban', 'Ban or unban a user', static function () use ($appRoot): Command {
+$registry->register('user:create', 'Create a user', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
 
-    return new BanUserCommand(new ServiceUserWriter($factory->userService()));
+    $command = new CreateUserCommand(
+        new ServiceUserWriter($factory->userService()),
+        new SecretReader(new PosixPasswordSource())
+    );
+    $guards->attachMutation($command, $factory->auditLog());
+    return $command;
 });
-$registry->register('user:anonymize', 'Anonymize a user (GDPR-safe deletion)', static function () use ($appRoot): Command {
+$registry->register('user:delete', 'Delete a user', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
 
-    return new AnonymizeUserCommand(new ServiceUserWriter($factory->userService()));
+    $command = new DeleteUserCommand(new ServiceUserWriter($factory->userService()));
+    $guards->attachMutation($command, $factory->auditLog(), 'Delete this user?');
+    return $command;
 });
-$registry->register('config:get', 'Get a configuration value', static function () use ($appRoot): Command {
+$registry->register('user:reset-password', 'Reset a user password', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
-    return new ConfigGetCommand(new ServiceConfigGateway($factory->configService()));
+
+    $command = new ResetPasswordCommand(
+        new ServiceUserWriter($factory->userService()),
+        new SecretReader(new PosixPasswordSource())
+    );
+    $guards->attachMutation($command, $factory->auditLog());
+    return $command;
 });
-$registry->register('config:set', 'Set a configuration value', static function () use ($appRoot): Command {
+$registry->register('user:ban', 'Ban or unban a user', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
-    return new ConfigSetCommand(new ServiceConfigGateway($factory->configService()));
+
+    $command = new BanUserCommand(new ServiceUserWriter($factory->userService()));
+    $guards->attachMutation($command, $factory->auditLog(), 'Change this user\'s ban state?');
+    return $command;
 });
-$registry->register('config:list', 'List configuration values', static function () use ($appRoot): Command {
+$registry->register('user:anonymize', 'Anonymize a user (GDPR-safe deletion)', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
-    return new ConfigListCommand(new ServiceConfigGateway($factory->configService()));
+
+    $command = new AnonymizeUserCommand(new ServiceUserWriter($factory->userService()));
+    $guards->attachMutation($command, $factory->auditLog(), 'Anonymize this user?');
+    return $command;
 });
-$registry->register('plugin:list', 'List plugins', static function () use ($appRoot): Command {
+$registry->register('config:get', 'Get a configuration value', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
-    return new PluginListCommand(new ServicePluginGateway(
+    $command = new ConfigGetCommand(new ServiceConfigGateway($factory->configService()));
+    $guards->attachReadOnly($command, $factory->auditLog());
+    return $command;
+});
+$registry->register('config:set', 'Set a configuration value', static function () use ($appRoot, $guards, $nullAuditLog): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+    $command = new ConfigSetCommand(new ServiceConfigGateway($factory->configService()));
+    $guards->attachMutation($command, $factory->auditLog());
+    return $command;
+});
+$registry->register('config:list', 'List configuration values', static function () use ($appRoot, $guards, $nullAuditLog): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+    $command = new ConfigListCommand(new ServiceConfigGateway($factory->configService()));
+    $guards->attachReadOnly($command, $factory->auditLog());
+    return $command;
+});
+$registry->register('plugin:list', 'List plugins', static function () use ($appRoot, $guards, $nullAuditLog): Command {
+    $context = ConsoleBootstrap::context($appRoot);
+    $factory = new ServiceFactory($context);
+    $command = new PluginListCommand(new ServicePluginGateway(
         $factory->pluginService(),
         $factory->pluginDao(),
         $factory->sanitizer()
     ));
+    $guards->attachReadOnly($command, $factory->auditLog());
+    return $command;
 });
-$registry->register('plugin:activate', 'Activate a plugin', static function () use ($appRoot): Command {
+$registry->register('plugin:activate', 'Activate a plugin', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
-    return new PluginActivateCommand(new ServicePluginGateway(
+    $command = new PluginActivateCommand(new ServicePluginGateway(
         $factory->pluginService(),
         $factory->pluginDao(),
         $factory->sanitizer()
     ));
+    $guards->attachMutation($command, $factory->auditLog());
+    return $command;
 });
-$registry->register('plugin:deactivate', 'Deactivate a plugin', static function () use ($appRoot): Command {
+$registry->register('plugin:deactivate', 'Deactivate a plugin', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
-    return new PluginDeactivateCommand(new ServicePluginGateway(
+    $command = new PluginDeactivateCommand(new ServicePluginGateway(
         $factory->pluginService(),
         $factory->pluginDao(),
         $factory->sanitizer()
     ));
+    $guards->attachMutation($command, $factory->auditLog());
+    return $command;
 });
-$registry->register('theme:list', 'List themes', static function () use ($appRoot): Command {
+$registry->register('theme:list', 'List themes', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
-    return new ThemeListCommand(new ServiceThemeGateway($factory->themeService()));
+    $command = new ThemeListCommand(new ServiceThemeGateway($factory->themeService()));
+    $guards->attachReadOnly($command, $factory->auditLog());
+    return $command;
 });
-$registry->register('theme:activate', 'Activate a theme', static function () use ($appRoot): Command {
+$registry->register('theme:activate', 'Activate a theme', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
-    return new ThemeActivateCommand(new ServiceThemeGateway($factory->themeService()));
+    $command = new ThemeActivateCommand(new ServiceThemeGateway($factory->themeService()));
+    $guards->attachMutation($command, $factory->auditLog());
+    return $command;
 });
-$registry->register('theme:deactivate', 'Deactivate a theme', static function () use ($appRoot): Command {
+$registry->register('theme:deactivate', 'Deactivate a theme', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
-    return new ThemeDeactivateCommand(new ServiceThemeGateway($factory->themeService()));
+    $command = new ThemeDeactivateCommand(new ServiceThemeGateway($factory->themeService()));
+    $guards->attachMutation($command, $factory->auditLog());
+    return $command;
 });
-$registry->register('cache:clear', 'Clear cache files', static function () use ($appRoot): Command {
-    return new CacheClearCommand(new FileCacheGateway($appRoot));
+$registry->register('cache:clear', 'Clear cache files', static function () use ($appRoot, $guards, $nullAuditLog): Command {
+    $command = new CacheClearCommand(new FileCacheGateway($appRoot));
+    $guards->attachMutation($command, $nullAuditLog);
+    return $command;
 });
-$registry->register('mail:test', 'Send a test email', static function () use ($appRoot): Command {
+$registry->register('mail:test', 'Send a test email', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
-    return new MailTestCommand(new ServiceMailGateway($factory->notificationService()));
+    $command = new MailTestCommand(new ServiceMailGateway($factory->notificationService()));
+    $guards->attachMutation($command, $factory->auditLog());
+    return $command;
 });
-$registry->register('lang:list', 'List languages', static function () use ($appRoot): Command {
+$registry->register('lang:list', 'List languages', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
-    return new LangListCommand(new ServiceLanguageGateway($factory->languageService()));
+    $command = new LangListCommand(new ServiceLanguageGateway($factory->languageService()));
+    $guards->attachReadOnly($command, $factory->auditLog());
+    return $command;
 });
-$registry->register('translations:export', 'Export translations', static function () use ($appRoot): Command {
+$registry->register('translations:export', 'Export translations', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
-    return new TranslationsExportCommand(new ServiceTranslationGateway($factory->translationService()));
+    $command = new TranslationsExportCommand(new ServiceTranslationGateway($factory->translationService()));
+    $guards->attachReadOnly($command, $factory->auditLog());
+    return $command;
 });
-$registry->register('translations:import', 'Import translations', static function () use ($appRoot): Command {
+$registry->register('translations:import', 'Import translations', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
-    return new TranslationsImportCommand(new ServiceTranslationGateway($factory->translationService()));
+    $command = new TranslationsImportCommand(new ServiceTranslationGateway($factory->translationService()));
+    $guards->attachMutation($command, $factory->auditLog());
+    return $command;
 });
-$registry->register('translations:cache', 'Regenerate translation cache', static function () use ($appRoot): Command {
+$registry->register('translations:cache', 'Regenerate translation cache', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
-    return new TranslationsCacheCommand(new ServiceTranslationGateway($factory->translationService()));
+    $command = new TranslationsCacheCommand(new ServiceTranslationGateway($factory->translationService()));
+    $guards->attachMutation($command, $factory->auditLog());
+    return $command;
 });
-$registry->register('key:rotate', 'Rotate Defuse key and re-encrypt protected posts', static function () use ($appRoot): Command {
+$registry->register('key:rotate', 'Rotate Defuse key and re-encrypt protected posts', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
-    return new RotateCommand($factory->keyRotationGateway($appRoot));
+    $command = new RotateCommand($factory->keyRotationGateway($appRoot));
+    $guards->attachMutation($command, $factory->auditLog());
+    return $command;
 });
-$registry->register('db:backup', 'Backup the database to a SQL file', static function () use ($appRoot): Command {
+$registry->register('db:backup', 'Backup the database to a SQL file', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
-    return new BackupCommand($factory->dbDumpGateway(), $appRoot . 'storage' . DIRECTORY_SEPARATOR . 'backups');
+    $command = new BackupCommand($factory->dbDumpGateway(), $appRoot . 'storage' . DIRECTORY_SEPARATOR . 'backups');
+    $guards->attachMutation($command, $factory->auditLog());
+    return $command;
 });
-$registry->register('db:restore', 'Restore the database from a SQL file', static function () use ($appRoot): Command {
+$registry->register('db:restore', 'Restore the database from a SQL file', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
-    return new RestoreCommand($factory->dbDumpGateway(), $appRoot . 'storage' . DIRECTORY_SEPARATOR . 'backups');
+    $command = new RestoreCommand($factory->dbDumpGateway(), $appRoot . 'storage' . DIRECTORY_SEPARATOR . 'backups');
+    $guards->attachMutation($command, $factory->auditLog());
+    return $command;
 });
-$registry->register('import', 'Import content from WordPress, Ghost, Blogspot or Scriptlog', static function () use ($appRoot): Command {
+$registry->register('import', 'Import content from WordPress, Ghost, Blogspot or Scriptlog', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
-    return new ImportCommand($factory->importGateway());
+    $command = new ImportCommand($factory->importGateway());
+    $guards->attachMutation($command, $factory->auditLog());
+    return $command;
 });
-$registry->register('export', 'Export content to WordPress, Ghost, Blogspot or Scriptlog format', static function () use ($appRoot): Command {
+$registry->register('export', 'Export content to WordPress, Ghost, Blogspot or Scriptlog format', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
-    return new ExportCommand($factory->exportGateway(), $appRoot . 'storage' . DIRECTORY_SEPARATOR . 'exports');
+    $command = new ExportCommand($factory->exportGateway(), $appRoot . 'storage' . DIRECTORY_SEPARATOR . 'exports');
+    $guards->attachMutation($command, $factory->auditLog());
+    return $command;
 });
-$registry->register('db:migrate', 'Run pending schema migrations', static function () use ($appRoot): Command {
+$registry->register('db:migrate', 'Run pending schema migrations', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
-    return new MigrateCommand($factory->schemaMigrationService($appRoot));
+    $command = new MigrateCommand($factory->schemaMigrationService($appRoot));
+    $guards->attachMutation($command, $factory->auditLog());
+    return $command;
 });
-$registry->register('db:migrate:rollback', 'Roll back schema migrations', static function () use ($appRoot): Command {
+$registry->register('db:migrate:rollback', 'Roll back schema migrations', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
-    return new MigrateRollbackCommand($factory->schemaMigrationService($appRoot));
+    $command = new MigrateRollbackCommand($factory->schemaMigrationService($appRoot));
+    $guards->attachMutation($command, $factory->auditLog());
+    return $command;
 });
-$registry->register('db:migrate:status', 'Show schema migration status', static function () use ($appRoot): Command {
+$registry->register('db:migrate:status', 'Show schema migration status', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
-    return new MigrateStatusCommand($factory->schemaMigrationService($appRoot));
+    $command = new MigrateStatusCommand($factory->schemaMigrationService($appRoot));
+    $guards->attachReadOnly($command, $factory->auditLog());
+    return $command;
 });
-$registry->register('db:migrate:create', 'Create a new migration script', static function () use ($appRoot): Command {
+$registry->register('db:migrate:create', 'Create a new migration script', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
-    return new MigrateCreateCommand($factory->schemaMigrationService($appRoot));
+    $command = new MigrateCreateCommand($factory->schemaMigrationService($appRoot));
+    $guards->attachMutation($command, $factory->auditLog());
+    return $command;
 });
-$registry->register('db:seed', 'Seed default i18n, privacy policy and settings data', static function () use ($appRoot): Command {
+$registry->register('db:seed', 'Seed default i18n, privacy policy and settings data', static function () use ($appRoot, $guards, $nullAuditLog): Command {
     $context = ConsoleBootstrap::context($appRoot);
     $factory = new ServiceFactory($context);
-    return new SeedCommand($factory->seedService($appRoot));
+    $command = new SeedCommand($factory->seedService($appRoot));
+    $guards->attachMutation($command, $factory->auditLog());
+    return $command;
 });
-$registry->register('install', 'Run headless installation', static function () use ($appRoot): Command {
-    return new InstallCommand(new \Scriptlog\Console\Service\InstallService($appRoot));
+$registry->register('install', 'Run headless installation', static function () use ($appRoot, $guards, $nullAuditLog): Command {
+    $command = new InstallCommand(
+        new \Scriptlog\Console\Service\InstallService($appRoot),
+        new SecretReader(new PosixPasswordSource())
+    );
+    $guards->attachMutation($command, $nullAuditLog);
+    return $command;
 });
 
 $app = new Application($output, 'Scriptlog CLI', APP_VERSION, $registry);

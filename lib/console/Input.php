@@ -27,16 +27,21 @@ final class Input
     /** @var array<string, string|bool> Parsed options. */
     private $options;
 
+    /** @var int Resolved verbosity level: 0 quiet, 1 normal, 2 or more verbose. */
+    private $verbosity;
+
     /**
      * @param string $command Command name
      * @param array<int, string> $arguments Positional arguments
      * @param array<string, string|bool> $options Parsed options
+     * @param int $verbosity Resolved verbosity level
      */
-    private function __construct(string $command, array $arguments, array $options)
+    private function __construct(string $command, array $arguments, array $options, int $verbosity = 1)
     {
         $this->command = $command;
         $this->arguments = $arguments;
         $this->options = $options;
+        $this->verbosity = $verbosity;
     }
 
     /**
@@ -47,6 +52,7 @@ final class Input
      */
     public static function fromArgv(array $argv): self
     {
+        $verbosity = self::verbosityFromArgv($argv);
         array_shift($argv);
         $command = '';
         $arguments = array();
@@ -72,7 +78,7 @@ final class Input
             }
         }
 
-        return new self($command, $arguments, $options);
+        return new self($command, $arguments, $options, $verbosity);
     }
 
     /**
@@ -125,22 +131,79 @@ final class Input
     }
 
     /**
+     * Resolve verbosity from raw argv tokens without requiring command parsing.
+     *
+     * Quiet wins over verbose. Clustered short flags count each `v` occurrence
+     * (`-vv` is level 3), `--verbose` enables level 2, and `--verbose=N` maps
+     * to `1 + N` so `--verbose=2` reaches trace output.
+     *
+     * @param array<int, string> $argv Raw argv
+     * @return int 0 quiet, 1 normal, 2 or more verbose
+     */
+    public static function verbosityFromArgv(array $argv): int
+    {
+        $quiet = false;
+        $verboseFlags = 0;
+        $numericLevel = 1;
+        $endOfOptions = false;
+
+        foreach ($argv as $token) {
+            if (!is_string($token) || $endOfOptions) {
+                continue;
+            }
+
+            if ($token === '--') {
+                $endOfOptions = true;
+                continue;
+            }
+
+            if ($token === '-q' || $token === '--quiet') {
+                $quiet = true;
+                continue;
+            }
+
+            if ($token === '--verbose') {
+                $verboseFlags++;
+                continue;
+            }
+
+            if (strpos($token, '--verbose=') === 0) {
+                $value = substr($token, strlen('--verbose='));
+                if (ctype_digit($value)) {
+                    $numericLevel = max($numericLevel, 1 + (int) $value);
+                } else {
+                    $verboseFlags++;
+                }
+                continue;
+            }
+
+            if (strlen($token) > 1 && $token[0] === '-' && $token[1] !== '-') {
+                foreach (str_split(substr($token, 1)) as $flag) {
+                    if ($flag === 'q') {
+                        $quiet = true;
+                    }
+                    if ($flag === 'v') {
+                        $verboseFlags++;
+                    }
+                }
+            }
+        }
+
+        if ($quiet) {
+            return 0;
+        }
+
+        return max($numericLevel, 1 + $verboseFlags);
+    }
+
+    /**
      * Resolve verbosity: 0 quiet, 1 normal, 2 or more verbose.
      *
      * @return int
      */
     public function verbosity(): int
     {
-        if ($this->hasOption('q', 'quiet')) {
-            return 0;
-        }
-
-        $level = $this->option('verbose');
-        if ($level !== null && ctype_digit($level)) {
-            return 1 + (int) $level;
-        }
-
-        return $this->hasOption('v') ? 2 : 1;
+        return $this->verbosity;
     }
 
     /**

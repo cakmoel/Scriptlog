@@ -40,18 +40,34 @@ final class Terminal
     /** @var array<string, string> Relevant environment values. */
     private $environment;
 
+    /** @var string Operating-system family, used for Windows VT detection. */
+    private $osFamily;
+
+    /** @var bool|null Explicit STDOUT TTY override for capability tests. */
+    private $outputIsTtyOverride;
+
     /**
      * @param resource $stdin Standard input stream
      * @param resource $stdout Standard output stream
      * @param resource $stderr Standard error stream
      * @param array<string, string> $environment Environment values to inspect
+     * @param string|null $osFamily Operating-system family; detected when omitted
+     * @param bool|null $outputIsTty Explicit STDOUT TTY state; detected when omitted
      */
-    public function __construct($stdin, $stdout, $stderr, array $environment = array())
-    {
+    public function __construct(
+        $stdin,
+        $stdout,
+        $stderr,
+        array $environment = array(),
+        ?string $osFamily = null,
+        ?bool $outputIsTty = null
+    ) {
         $this->stdin = $stdin;
         $this->stdout = $stdout;
         $this->stderr = $stderr;
         $this->environment = $environment;
+        $this->osFamily = $osFamily !== null ? $osFamily : PHP_OS_FAMILY;
+        $this->outputIsTtyOverride = $outputIsTty;
     }
 
     /**
@@ -63,7 +79,7 @@ final class Terminal
     {
         $environment = array();
 
-        foreach (array('NO_COLOR', 'TERM', 'COLUMNS') as $name) {
+        foreach (array('NO_COLOR', 'TERM', 'COLUMNS', 'WT_SESSION', 'ANSICON', 'ConEmuANSI', 'TERM_PROGRAM') as $name) {
             $value = getenv($name);
             if ($value !== false) {
                 $environment[$name] = $value;
@@ -91,6 +107,10 @@ final class Terminal
      */
     public function isOutputTty(): bool
     {
+        if ($this->outputIsTtyOverride !== null) {
+            return $this->outputIsTtyOverride;
+        }
+
         return $this->isTty($this->stdout);
     }
 
@@ -110,7 +130,58 @@ final class Terminal
             return false;
         }
 
-        return strtolower($this->environment['TERM'] ?? '') !== 'dumb';
+        $term = strtolower(trim($this->environment['TERM'] ?? '', " \t\n\r\0\x0B"));
+        if ($term === 'dumb') {
+            return false;
+        }
+
+        if (strcasecmp($this->osFamily, 'Windows') === 0 && !$this->windowsSupportsAnsi($term)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Whether a Windows console can render ANSI/VT sequences.
+     *
+     * Modern terminals advertise themselves through environment variables or
+     * accept VT mode through PHP's Windows console helper. A legacy console
+     * returns false so the presenter falls back to undecorated output instead
+     * of printing raw escape sequences.
+     *
+     * @param string $term Lowercased TERM value
+     * @return bool
+     */
+    private function windowsSupportsAnsi(string $term): bool
+    {
+        if ($term !== '') {
+            return true;
+        }
+
+        if (isset($this->environment['WT_SESSION']) && $this->environment['WT_SESSION'] !== '') {
+            return true;
+        }
+
+        if (isset($this->environment['ANSICON']) && $this->environment['ANSICON'] !== '') {
+            return true;
+        }
+
+        if (isset($this->environment['ConEmuANSI'])
+            && strcasecmp($this->environment['ConEmuANSI'], 'ON') === 0
+        ) {
+            return true;
+        }
+
+        if (isset($this->environment['TERM_PROGRAM']) && $this->environment['TERM_PROGRAM'] !== '') {
+            return true;
+        }
+
+        if ($this->outputIsTtyOverride === null && function_exists('sapi_windows_vt100_support')) {
+            return @sapi_windows_vt100_support($this->stdout, true);
+        }
+
+        return false;
     }
 
     /**

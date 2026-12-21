@@ -25,10 +25,31 @@ final class DeletePostCommand extends AbstractCommand
     /** @var PostWriter */
     private $posts;
 
+    /**
+     * Create a new instance.
+     *
+     * @param \Scriptlog\Console\Contract\PostWriter $posts posts
+     * @return void
+     */
     public function __construct(PostWriter $posts) { $this->posts = $posts; }
+    /**
+     * {@inheritDoc}
+     *
+     * @see Scriptlog\Console\Command::description()
+     */
     public function description(): string { return 'Delete a post'; }
+    /**
+     * {@inheritDoc}
+     *
+     * @see Scriptlog\Console\Command::usage()
+     */
     public function usage(): string { return 'post:delete <id> [--force] [--dry-run] [--json]'; }
 
+    /**
+     * {@inheritDoc}
+     *
+     * @see Scriptlog\Console\AbstractCommand::handle()
+     */
     protected function handle(Input $input, Output $output): int
     {
         $id = $input->argument(0);
@@ -40,7 +61,7 @@ final class DeletePostCommand extends AbstractCommand
             $output->line('Dry run: would delete post ID ' . $postId . '.');
             return ExitCode::SUCCESS;
         }
-        if (!$input->hasOption('force')) {
+        if (!$this->isConfirmed($input)) {
             throw new UsageException('Refusing to delete without --force. Use --dry-run to preview.');
         }
         $this->posts->delete($postId);

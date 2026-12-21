@@ -21,9 +21,18 @@ chmod +x bin/scriptlog
 ./bin/scriptlog <command> [options]
 ```
 
-`bin/` is denied over HTTP by `bin/.htaccess` (and by the generated nginx
-config on fresh installs). The entry point also refuses to run unless
-`PHP_SAPI === 'cli'`.
+On Windows, invoke the entry point through PHP from Command Prompt or
+PowerShell:
+
+```powershell
+php bin\scriptlog <command> [options]
+```
+
+The MVP does not ship `.cmd`, `.bat`, or `.ps1` launcher wrappers; the
+`php bin\scriptlog` form is the supported Windows invocation and also works on
+Linux and macOS. `bin/` is denied over HTTP by `bin/.htaccess` (and by the
+generated nginx config on fresh installs). The entry point also refuses to run
+unless `PHP_SAPI === 'cli'`.
 
 ## Available commands
 
@@ -37,9 +46,9 @@ config on fresh installs). The entry point also refuses to run unless
 | `post:update` | Update a post by ID |
 | `post:delete` | Delete a post by ID (`--dry-run`, `--force`) |
 | `user:list` | List users |
-| `user:create` | Create a user (`--password-file` required) |
+| `user:create` | Create a user (`--password-file`, or hidden prompt when interactive) |
 | `user:delete` | Delete a user (`--dry-run`, `--force`) |
-| `user:reset-password` | Reset a user password (`--password-file` required) |
+| `user:reset-password` | Reset a user password (`--password-file`, or hidden prompt when interactive) |
 | `user:ban` | Ban/unban a user (`--on`/`--off`, `--force`) |
 | `user:anonymize` | Anonymize a user for GDPR-safe deletion (`--force`) |
 | `config:get` | Get a configuration value (secrets redacted unless `--reveal`) |
@@ -65,7 +74,7 @@ config on fresh installs). The entry point also refuses to run unless
 | `db:migrate:status` | Show discovered/applied migration status |
 | `db:migrate:create` | Scaffold a new `install/migrate-<name>.php` script |
 | `db:seed` | Seed default i18n, privacy policy and settings data (guarded against duplication; `--dry-run`) |
-| `install` | Run headless installation (reuses installer functions; `--dry-run` validates only) |
+| `install` | Run headless installation (`--db-pass-file` / `--admin-pass-file`, or hidden prompts when interactive; `--dry-run` validates only) |
 | `import` | Import content (`--source=wordpress|ghost|blogspot|scriptlog`, dry-run by default; `--force` to apply) |
 | `export` | Export content (`--format=wordpress|ghost|blogspot|scriptlog`, writes to `--output` or default file) |
 | `help` | List all commands |
@@ -88,19 +97,24 @@ commands are tracked in `plan/CLI_IMPLEMENTATION_PLAN.md`.
 | `--plain` | Disable colours and decoration for screen readers and logs |
 | `--no-interaction`, `-n` | Never prompt; commands fail closed instead of blocking |
 | `-q`, `--quiet` | Suppress normal output |
-| `-v` | Add timing and diagnostics to STDERR |
+| `-v`, `-vv`, `--verbose`, `--verbose=N` | Add timing and diagnostics to STDERR; clustered `-vv` and numeric levels increase detail |
 | `--dry-run` | Preview a mutating operation without changing files/data (supported by mutating commands) |
 | `--force` | Confirm/apply a mutating or destructive operation where required |
+| `--env=production` | Acknowledge a mutating command when `APP_DEVELOPMENT` is false |
 
 `--json` remains the canonical machine-readable switch; `--format=json` is
 accepted for symmetry. Combining `--json` with `--format=text` or
 `--format=plain` is a usage error.
 
 `NO_COLOR` and `TERM=dumb` also disable colours, and colours are disabled
-automatically when STDOUT is not a terminal. Status text always includes a
-plain `OK`, `INFO`, `WARN` or `ERROR` prefix. When STDOUT is a terminal, tables
-shrink to the detected width and truncate long cells with `...`; piped output
-is never truncated.
+automatically when STDOUT is not a terminal. On Windows, modern terminals
+(Windows Terminal, ANSICON, ConEmu, or a Windows 10+ console where PHP can
+enable VT mode) receive ANSI output; a legacy console automatically falls
+back to undecorated text instead of printing raw escape codes. `--no-ansi` and
+`--plain` always disable decoration. Status text always includes a plain `OK`,
+`INFO`, `WARN` or `ERROR` prefix. When STDOUT is a terminal, tables shrink to
+the detected width and truncate long cells with `...`; piped output is never
+truncated.
 
 ## Command notes
 
@@ -138,7 +152,15 @@ php bin/scriptlog user:anonymize 5 --force
 php bin/scriptlog user:delete 5 --dry-run
 ```
 
-Passwords are read from files or prompts as supported by the command; do not pass secrets as argv.
+Passwords are read from `--password-file=` when given, or from a hidden prompt
+when the command is interactive. Secret files are preferred in automation; do
+not pass secrets as argv. On a POSIX terminal the prompt disables echo with
+`stty -echo` and restores it afterwards. When stdin is not a TTY (a pipe or
+redirected file), one line is read without terminal echo. A native Windows
+interactive terminal has no hidden-input fallback yet, so the command refuses
+the prompt and directs you to `--password-file=` instead of displaying the
+secret. `install` accepts `--db-pass-file=` and `--admin-pass-file=` with the
+same behavior. With `--no-interaction`, missing secret files are a usage error.
 
 ### Config, plugins, themes, cache
 
@@ -227,9 +249,29 @@ same information stays on STDOUT inside the `errors` array instead.
 ## Security notes
 
 - Secrets are never passed as command-line arguments because `ps` and shell
-  history expose them. Use `--password-file=` / file-based options or hidden
-  prompts where supported.
+  history expose them. Use `--password-file=`, `--db-pass-file=`,
+  `--admin-pass-file=`, or a hidden POSIX prompt. Interactive Windows
+  terminals must use a secret file option.
 - Diagnostics go to STDERR; data goes to STDOUT.
-- Stack traces are only printed with `-v`.
+- Stack traces and timing diagnostics are only printed at verbose level `-v` or
+  higher (`-vv`, `--verbose`, `--verbose=N`).
+- All commands run the SAPI guard. Commands that obtain their audit sink from
+  `ServiceFactory::auditLog()` record an audit row in `tbl_cli_audit_log`
+  (arguments are redacted for secret-like option names) through the lazy
+  `DatabaseAuditLog` adapter. Four commands are wired directly to `NullAuditLog`
+  (`about`, `doctor`, `cache:clear`, `install`) and do not write a row. Audit
+  writes are best-effort: a missing table or database write failure does not
+  change the command exit code.
+- Mutating commands also run the environment, permission, and dry-run guards.
+  In production (`APP_DEVELOPMENT=false`) they require `--env=production`. Set
+  `CLI_ADMIN_USERS` in the environment or `.env` to a comma-separated allow-list
+  of OS user names to restrict mutations; empty means the shell boundary is
+  trusted.
+- Destructive commands (`post:delete`, `user:delete`, `user:ban`,
+  `user:anonymize`) prompt for one-line confirmation unless `--force` is given
+  or `--dry-run` is active. `--no-interaction` fails closed with exit code 3
+  rather than assuming yes.
+- Read-only commands receive only the SAPI and audit guards, so they remain
+  available when production mutation guards are active.
 - Mutating commands are designed to be dry-run-first and require explicit
   confirmation/force where appropriate.

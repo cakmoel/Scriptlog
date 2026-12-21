@@ -122,6 +122,70 @@ final class GuardTest extends TestCase
         $output = new Output($out, $err, false, 1);
 
         $this->assertTrue($guard->passes($this->input(array('scriptlog', 'user:delete', '1')), $output));
+        $this->assertTrue($guard->hasConfirmed());
+    }
+
+    public function testConfirmationGuardSkipsDryRunAndResetsConfirmation(): void
+    {
+        $in = fopen('php://memory', 'r');
+        $guard = new ConfirmationGuard('Delete user?', $in);
+        $out = fopen('php://memory', 'w+');
+        $err = fopen('php://memory', 'w+');
+        $output = new Output($out, $err, false, 1);
+
+        $this->assertTrue($guard->passes($this->input(array('scriptlog', 'user:delete', '1', '--dry-run')), $output));
+        $this->assertFalse($guard->hasConfirmed());
+        $this->assertTrue($guard->passes($this->input(array('scriptlog', 'user:delete', '1', '--force')), $output));
+        $this->assertTrue($guard->hasConfirmed());
+        $this->assertFalse($guard->passes($this->input(array('scriptlog', 'user:delete', '1', '--no-interaction')), $output));
+        $this->assertFalse($guard->hasConfirmed());
+    }
+
+    /**
+     * @return void
+     */
+    public function testConfirmedGuardAllowsHandlerWithoutForce(): void
+    {
+        $in = fopen('php://memory', 'w+');
+        fwrite($in, "yes\n");
+        rewind($in);
+        $command = new class extends AbstractCommand {
+            /**
+             * @return string
+             */
+            public function description(): string
+            {
+                return 'Delete';
+            }
+
+            /**
+             * @return string
+             */
+            public function usage(): string
+            {
+                return 'delete';
+            }
+
+            /**
+             * @param Input $input Parsed command line
+             * @param Output $output Presenter
+             * @return int
+             */
+            protected function handle(Input $input, Output $output): int
+            {
+                return $this->isConfirmed($input) ? ExitCode::SUCCESS : ExitCode::FORBIDDEN;
+            }
+        };
+        $command->setGuards(new ConfirmationGuard('Delete?', $in));
+        $out = fopen('php://memory', 'w+');
+        $err = fopen('php://memory', 'w+');
+
+        $code = $command->execute(
+            $this->input(array('scriptlog', 'delete')),
+            new Output($out, $err, false, 1)
+        );
+
+        $this->assertSame(ExitCode::SUCCESS, $code);
     }
 
     /**

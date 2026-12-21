@@ -59,6 +59,20 @@ final class InputTest extends TestCase
     /**
      * @return void
      */
+    public function testVerbositySupportsClusteredAndLongVerboseFlags(): void
+    {
+        $this->assertSame(2, Input::fromArgv(array('scriptlog', 'about', '-v'))->verbosity());
+        $this->assertSame(3, Input::fromArgv(array('scriptlog', 'about', '-vv'))->verbosity());
+        $this->assertSame(2, Input::fromArgv(array('scriptlog', 'about', '--verbose'))->verbosity());
+        $this->assertSame(3, Input::fromArgv(array('scriptlog', 'about', '--verbose=2'))->verbosity());
+        $this->assertSame(1, Input::fromArgv(array('scriptlog', 'about', '--verbose=0'))->verbosity());
+        $this->assertSame(0, Input::fromArgv(array('scriptlog', 'about', '-vv', '-q'))->verbosity());
+        $this->assertSame(1, Input::fromArgv(array('scriptlog', 'about', '--', '-vv'))->verbosity());
+    }
+
+    /**
+     * @return void
+     */
     public function testJsonSupportsBothSpellings(): void
     {
         $this->assertTrue(Input::fromArgv(array('scriptlog', 'about', '--json'))->wantsJson());

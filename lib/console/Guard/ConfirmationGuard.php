@@ -27,6 +27,9 @@ final class ConfirmationGuard implements GuardInterface
     /** @var resource */
     private $inputStream;
 
+    /** @var bool Whether this guard approved the current run. */
+    private $confirmed = false;
+
     /**
      * @param string $prompt Confirmation prompt
      * @param resource|null $inputStream Input stream
@@ -44,7 +47,14 @@ final class ConfirmationGuard implements GuardInterface
      */
     public function passes(Input $input, Output $output): bool
     {
+        $this->confirmed = false;
+
+        if ($input->hasOption('dry-run')) {
+            return true;
+        }
+
         if ($input->hasOption('force')) {
+            $this->confirmed = true;
             return true;
         }
 
@@ -55,15 +65,29 @@ final class ConfirmationGuard implements GuardInterface
 
         $output->write($this->prompt . ' [y/N]: ');
         $answer = fgets($this->inputStream);
-        $value = is_string($answer) ? strtolower(trim($answer)) : '';
+        $value = is_string($answer) ? strtolower(trim($answer, " \t\n\r\0\x0B")) : '';
 
         if ($value === 'y' || $value === 'yes') {
+            $this->confirmed = true;
             return true;
         }
 
         $output->warning('Cancelled.');
 
         return false;
+    }
+
+    /**
+     * Whether the current execution was explicitly confirmed.
+     *
+     * Commands use this so an interactive "yes" succeeds while a bare direct
+     * invocation without any guard still fails safely.
+     *
+     * @return bool
+     */
+    public function hasConfirmed(): bool
+    {
+        return $this->confirmed;
     }
 
     /**

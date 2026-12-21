@@ -2,6 +2,7 @@
 
 use PHPUnit\Framework\TestCase;
 use Scriptlog\Console\Adapter\DatabaseAuditLog;
+use Scriptlog\Console\Adapter\LazyAuditLog;
 use Scriptlog\Console\Adapter\NullAuditLog;
 use Scriptlog\Console\Contract\AuditLog;
 
@@ -65,5 +66,24 @@ final class AuditLogTest extends TestCase
 
         $this->assertStringNotContainsString('secret-value', (string) $row['arguments']);
         $this->assertStringContainsString('[REDACTED]', (string) $row['arguments']);
+    }
+
+    /**
+     * @return void
+     */
+    public function testLazyAuditLogDefersResolutionUntilRecord(): void
+    {
+        $calls = 0;
+        $inner = new NullAuditLog();
+        $log = new LazyAuditLog(static function () use (&$calls, $inner): AuditLog {
+            $calls++;
+
+            return $inner;
+        });
+
+        $this->assertSame(0, $calls);
+        $log->record('about', array(), 'tester', '/tmp', 0);
+        $log->record('about', array(), 'tester', '/tmp', 0);
+        $this->assertSame(1, $calls);
     }
 }

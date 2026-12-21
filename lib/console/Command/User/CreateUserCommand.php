@@ -10,6 +10,7 @@ use Scriptlog\Console\Exception\UsageException;
 use Scriptlog\Console\ExitCode;
 use Scriptlog\Console\Input;
 use Scriptlog\Console\Output;
+use Scriptlog\Console\Service\SecretReader;
 
 /**
  * @psalm-api
@@ -25,47 +26,59 @@ final class CreateUserCommand extends AbstractCommand
     /** @var UserWriter */
     private $users;
 
-    public function __construct(UserWriter $users)
+    /** @var SecretReader */
+    private $secrets;
+
+    /**
+     * Create a new instance.
+     *
+     * @param \Scriptlog\Console\Contract\UserWriter $users users
+     * @param \Scriptlog\Console\Service\SecretReader|null $secrets secret reader
+     * @return void
+     */
+    public function __construct(UserWriter $users, ?SecretReader $secrets = null)
     {
         $this->users = $users;
+        $this->secrets = $secrets !== null ? $secrets : new SecretReader();
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * @see Scriptlog\Console\Command::description()
+     */
     public function description(): string
     {
         return 'Create a user';
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * @see Scriptlog\Console\Command::usage()
+     */
     public function usage(): string
     {
-        return 'user:create --login= --email= --level= --password-file= [--fullname=] [--json]';
+        return 'user:create --login= --email= --level= [--password-file=] [--fullname=] [--json]';
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * @see Scriptlog\Console\AbstractCommand::handle()
+     */
     protected function handle(Input $input, Output $output): int
     {
         $login = $input->option('login') ?? '';
         $email = $input->option('email') ?? '';
         $level = $input->option('level') ?? 'subscriber';
         $fullname = $input->option('fullname') ?? $login;
-        $passwordFile = $input->option('password-file');
 
         if ($login === '' || $email === '') {
             throw new UsageException('--login and --email are required.');
         }
-        if ($passwordFile === null || $passwordFile === '') {
-            throw new UsageException('--password-file is required. Do not pass passwords as argv.');
-        }
-        if (!is_readable($passwordFile)) {
-            throw new UsageException('Password file is not readable.');
-        }
 
-        $password = file_get_contents($passwordFile);
-        if (!is_string($password)) {
-            throw new UsageException('Could not read password file.');
-        }
-        $password = rtrim($password, "\r\n");
-        if ($password === '') {
-            throw new UsageException('Password file is empty.');
-        }
+        $password = $this->secrets->read($input, 'password-file', 'Password: ');
 
         $id = $this->users->createUser($login, $email, $password, $level, $fullname);
 

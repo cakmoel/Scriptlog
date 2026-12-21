@@ -10,6 +10,7 @@ use Scriptlog\Console\Exception\UsageException;
 use Scriptlog\Console\ExitCode;
 use Scriptlog\Console\Input;
 use Scriptlog\Console\Output;
+use Scriptlog\Console\Service\SecretReader;
 
 /**
  * @psalm-api
@@ -25,26 +26,48 @@ final class ResetPasswordCommand extends AbstractCommand
     /** @var UserWriter */
     private $users;
 
-    public function __construct(UserWriter $users) { $this->users = $users; }
-    public function description(): string { return 'Reset a user password'; }
-    public function usage(): string { return 'user:reset-password <id> --password-file= [--json]'; }
+    /** @var SecretReader */
+    private $secrets;
 
+    /**
+     * Create a new instance.
+     *
+     * @param \Scriptlog\Console\Contract\UserWriter $users users
+     * @param \Scriptlog\Console\Service\SecretReader|null $secrets secret reader
+     * @return void
+     */
+    public function __construct(UserWriter $users, ?SecretReader $secrets = null)
+    {
+        $this->users = $users;
+        $this->secrets = $secrets !== null ? $secrets : new SecretReader();
+    }
+    /**
+     * {@inheritDoc}
+     *
+     * @see Scriptlog\Console\Command::description()
+     */
+    public function description(): string { return 'Reset a user password'; }
+    /**
+     * {@inheritDoc}
+     *
+     * @see Scriptlog\Console\Command::usage()
+     */
+    public function usage(): string { return 'user:reset-password <id> [--password-file=] [--json]'; }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @see Scriptlog\Console\AbstractCommand::handle()
+     */
     protected function handle(Input $input, Output $output): int
     {
         $id = $input->argument(0);
         if ($id === null || !ctype_digit($id) || (int) $id < 1) {
             throw new UsageException('A positive integer user ID is required.');
         }
-        $passwordFile = $input->option('password-file');
-        if ($passwordFile === null || $passwordFile === '' || !is_readable($passwordFile)) {
-            throw new UsageException('A readable --password-file is required. Do not pass passwords as argv.');
-        }
-        $password = file_get_contents($passwordFile);
-        if (!is_string($password) || rtrim($password, "\r\n") === '') {
-            throw new UsageException('Password file is empty.');
-        }
+        $password = $this->secrets->read($input, 'password-file', 'Password: ');
 
-        $this->users->resetPassword((int) $id, rtrim($password, "\r\n"));
+        $this->users->resetPassword((int) $id, $password);
         if ($input->wantsJson()) {
             $output->json(array('schema' => 'scriptlog-cli/1', 'command' => 'user:reset-password', 'data' => array('id' => (int) $id, 'updated' => true), 'errors' => array()));
         } else {

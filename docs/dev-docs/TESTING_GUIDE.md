@@ -681,7 +681,9 @@ class MyTest extends TestCase
 CI runs without any database or MySQL service. PHP unit tests and static
 analysis run in `.github/workflows/tests.yml`; end-to-end browser tests run
 via Playwright in `.github/workflows/playwright.yml`. Database-backed
-Integration/Service suites are local-only (see section 6).
+Integration/Service suites are local-only (see section 6). A second job in
+`tests.yml`, `console-cross-platform`, runs `tests/unit/Console` and
+`php bin/scriptlog about --json` on Ubuntu, macOS, and Windows.
 
 ### GitHub Actions Workflow (`.github/workflows/tests.yml`)
 
@@ -710,7 +712,7 @@ jobs:
           tools: composer:v2
 
       - name: Install dependencies
-        run: composer install --no-interaction --prefer-dist
+        run: composer install --no-interaction --prefer-dist --ignore-platform-reqs
         env:
           COMPOSER_PLATFORM_CHECK: 'false'
 
@@ -719,6 +721,35 @@ jobs:
 
       - name: Run PHPStan
         run: composer phpstan
+
+  console-cross-platform:
+    name: Console CLI (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          extensions: pdo, pdo_mysql, mbstring, json, curl, gd, fileinfo, openssl
+          tools: composer:v2
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --ignore-platform-reqs
+        env:
+          COMPOSER_PLATFORM_CHECK: 'false'
+
+      - name: Run CLI Console Unit Tests (no database required)
+        run: php lib/vendor/bin/phpunit --configuration phpunit.xml --no-coverage --colors=never tests/unit/Console
+
+      - name: Smoke test CLI entry point
+        run: php bin/scriptlog about --json
 ```
 
 > The coverage budget gate (`bin/coverage-budget.php`) is not wired into CI

@@ -71,7 +71,9 @@ class Db implements DbInterface
         'tbl_translations',
         'tbl_download_log',
         'tbl_api_keys',
-        'tbl_api_idempotency'
+        'tbl_api_idempotency',
+        'tbl_cli_audit_log',
+        'tbl_migrations'
     ];
 
     /**

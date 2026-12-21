@@ -25,10 +25,31 @@ final class AnonymizeUserCommand extends AbstractCommand
     /** @var UserWriter */
     private $users;
 
+    /**
+     * Create a new instance.
+     *
+     * @param \Scriptlog\Console\Contract\UserWriter $users users
+     * @return void
+     */
     public function __construct(UserWriter $users) { $this->users = $users; }
+    /**
+     * {@inheritDoc}
+     *
+     * @see Scriptlog\Console\Command::description()
+     */
     public function description(): string { return 'Anonymize a user (GDPR-safe deletion)'; }
+    /**
+     * {@inheritDoc}
+     *
+     * @see Scriptlog\Console\Command::usage()
+     */
     public function usage(): string { return 'user:anonymize <id> [--force] [--dry-run] [--json]'; }
 
+    /**
+     * {@inheritDoc}
+     *
+     * @see Scriptlog\Console\AbstractCommand::handle()
+     */
     protected function handle(Input $input, Output $output): int
     {
         $id = $input->argument(0);
@@ -40,7 +61,7 @@ final class AnonymizeUserCommand extends AbstractCommand
             $output->line('Dry run: would anonymize user ID ' . $userId . '.');
             return ExitCode::SUCCESS;
         }
-        if (!$input->hasOption('force')) {
+        if (!$this->isConfirmed($input)) {
             throw new UsageException('Refusing to anonymize without --force. Use --dry-run to preview.');
         }
 

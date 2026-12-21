@@ -1177,7 +1177,7 @@ Scriptlog/
 |       |-- ArchivesModel.php
 |       +-- DownloadModel.php
 |
-|   +-- utility/              # Utility functions (232 files, dash-lowercase)
+|   +-- utility/              # Utility functions (233 files, dash-lowercase)
 |       |-- app-config.php
 |       |-- app-url.php
 |       |-- csrf-defender.php
@@ -1365,7 +1365,7 @@ Custom session handler with secure cookie management.
 
 ## 5. Database Schema
 
-The database is MySQL/MariaDB with InnoDB tables. The schema is **24 tables**. Every definition, index, default value, and seed insert lives in one file:
+The database is MySQL/MariaDB with InnoDB tables. The schema is **26 tables**. Every definition, index, default value, and seed insert lives in one file:
 
 ```
 install/include/dbtable.php
@@ -1373,9 +1373,9 @@ install/include/dbtable.php
 
 The function `get_table_definitions($prefix)` returns the complete set. Production databases use a table prefix generated randomly during installation (e.g. `abc123_`), stored under `db.prefix` in the created config; the `tpglkl_` value in the stock `config.php` is only a fallback placeholder. The test database `blogware_test` uses unprefixed names.
 
-All tables use `Engine=InnoDB DEFAULT CHARSET=utf8mb4`. `tbl_api_keys` and `tbl_api_idempotency` explicitly declare `COLLATE=utf8mb4_unicode_ci`; every other table inherits the database default (`utf8mb4_general_ci` in a standard installation). The only real `FOREIGN KEY` constraint is `tbl_api_keys.user_id` referencing `tbl_users.ID` with `ON DELETE CASCADE`; every other relationship is application-managed.
+All tables use `Engine=InnoDB DEFAULT CHARSET=utf8mb4`. `tbl_api_keys`, `tbl_api_idempotency`, `tbl_cli_audit_log`, and `tbl_migrations` explicitly declare `COLLATE=utf8mb4_unicode_ci`; every other table inherits the database default (`utf8mb4_general_ci` in a standard installation). The only real `FOREIGN KEY` constraint is `tbl_api_keys.user_id` referencing `tbl_users.ID` with `ON DELETE CASCADE`; every other relationship is application-managed.
 
-Existing installations that predate a schema change can be upgraded with the CLI-only migration scripts in `install/` (for example `install/migrate-theme-license.php`, `install/migrate-api-keys.php`, and `install/migrate-api-idempotency.php`). Fresh installations get the full schema directly from `install/include/dbtable.php`.
+Existing installations that predate a schema change can be upgraded with the CLI-only migration scripts in `install/` (for example `install/migrate-theme-license.php`, `install/migrate-api-keys.php`, `install/migrate-api-idempotency.php`, `install/migrate-cli-audit-log.php`, and `install/migrate-cli-migrations-tracking.php`). Fresh installations get the full schema directly from `install/include/dbtable.php`.
 
 For the full column-by-column reference (data types, defaults, indexes, descriptions, DAO coverage, and how to change the schema), see `dev-docs/DATABASE_SCHEMA_GUIDE.md`.
 
@@ -1433,6 +1433,13 @@ For the full column-by-column reference (data types, defaults, indexes, descript
 | `tbl_languages` | Supported languages (`en`, `ar`, `zh`, `fr`, `ru`, `es`, `id`) | `ID`, `lang_code` (unique), `lang_name`, `lang_direction`, `lang_is_default` |
 | `tbl_translations` | UI translation strings per language | `ID`, `lang_id`, `translation_key`, `translation_value` (unique `lang_id` + `translation_key`) |
 
+### CLI and schema maintenance
+
+| Table | Purpose | Key columns |
+|-------|---------|-------------|
+| `tbl_cli_audit_log` | CLI command audit trail | `id`, `command`, `arguments` (redacted JSON), `os_user`, `cwd`, `exit_code`, `created_at` |
+| `tbl_migrations` | Applied schema migration tracking | `id`, `migration` (unique), `batch`, `executed_at` |
+
 ---
 
 ## 6. Creating New Features
@@ -1449,7 +1456,7 @@ For the full column-by-column reference (data types, defaults, indexes, descript
 | 6 | Add routes | `lib/core/Bootstrap.php` |
 | 7 | Add a `class_alias()` entry if old global names must keep working | `lib/autoload-aliases.php` and `lib/autoload-aliases-map.php` |
 
-Note that `Db` only knows the 24 built-in table names for automatic prefixing. For a new table, build the name with `$this->table('tbl_your_table')` (or pass an already-prefixed name) instead of relying on the automatic prefix.
+Note that `Db` only knows the built-in table names listed in `Db::$knownTables` (the 26 base tables) for automatic prefixing. For a new table, build the name with `$this->table('tbl_your_table')` (or pass an already-prefixed name) instead of relying on the automatic prefix.
 
 ### Example: Creating a Newsletter Feature
 
@@ -1545,7 +1552,7 @@ class NewsletterDao extends Dao
 }
 ```
 
-> **Note:** `$this->table()` is a protected helper on `Dao` that prepends the configured table prefix. Use it with the real table name, including `tbl_` (for example `$this->table('tbl_newsletter')`). The `Db` wrapper also prefixes the 24 built-in table names automatically, but a new table is not in that known list, so passing the already-prefixed name from `table()` is the reliable pattern. Queries run through the `Db` wrapper (`dbQuery`/`dbInsert`/`dbUpdate`), not raw `PDOStatement` calls.
+> **Note:** `$this->table()` is a protected helper on `Dao` that prepends the configured table prefix. Use it with the real table name, including `tbl_` (for example `$this->table('tbl_newsletter')`). The `Db` wrapper also prefixes the 26 built-in table names automatically, but a new table is not in that known list, so passing the already-prefixed name from `table()` is the reliable pattern. Queries run through the `Db` wrapper (`dbQuery`/`dbInsert`/`dbUpdate`), not raw `PDOStatement` calls.
 
 #### Step 3: Service
 
@@ -4383,6 +4390,8 @@ jobs:
       - name: Run PHPStan
         run: composer phpstan
 ```
+
+`tests.yml` also defines a `console-cross-platform` job that runs `tests/unit/Console` and `php bin/scriptlog about --json` on `ubuntu-latest`, `macos-latest`, and `windows-latest` with PHP 8.1.
 
 CI does not run Psalm, so run `composer psalm` locally before committing.
 

@@ -108,7 +108,7 @@
 
 **Root Cause**: The `knownTables` array in `lib/core/Db.php` was missing several tables used by the application.
 
-**Solution**: Added all 24 tables to the `knownTables` array.
+**Solution**: Added all 26 tables to the `knownTables` array.
 
 ### 7. Table Prefix Not Applied in Utility Functions
 

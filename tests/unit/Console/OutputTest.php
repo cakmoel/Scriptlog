@@ -2,6 +2,7 @@
 
 use PHPUnit\Framework\TestCase;
 use Scriptlog\Console\Output;
+use Scriptlog\Console\Terminal;
 
 /**
  * Tests for the CLI presenter using in-memory streams.
@@ -94,6 +95,46 @@ final class OutputTest extends TestCase
         foreach (explode(PHP_EOL, trim(stream_get_contents($out))) as $line) {
             $this->assertLessThanOrEqual(40, mb_strwidth($line, 'UTF-8'));
         }
+    }
+
+    /**
+     * @return array<string, array{0:array<int, string>, 1:int}>
+     */
+    public function verboseArgvProvider(): array
+    {
+        return array(
+            'normal' => array(array('scriptlog', 'about'), 1),
+            'quiet' => array(array('scriptlog', 'about', '-q'), 0),
+            'short verbose' => array(array('scriptlog', 'about', '-v'), 2),
+            'clustered verbose' => array(array('scriptlog', 'about', '-vv'), 3),
+            'long verbose' => array(array('scriptlog', 'about', '--verbose'), 2),
+            'numeric verbose' => array(array('scriptlog', 'about', '--verbose=2'), 3),
+            'zero verbose' => array(array('scriptlog', 'about', '--verbose=0'), 1),
+            'quiet wins' => array(array('scriptlog', 'about', '--quiet', '--verbose=2'), 0),
+            'after terminator' => array(array('scriptlog', 'about', '--', '-vv'), 1),
+        );
+    }
+
+    /**
+     * @dataProvider verboseArgvProvider
+     * @param array<int, string> $argv Raw argv
+     * @param int $expected Expected verbosity
+     * @return void
+     */
+    public function testFromEnvironmentParsesVerbosity(array $argv, int $expected): void
+    {
+        $terminal = new Terminal(
+            fopen('php://memory', 'r'),
+            fopen('php://memory', 'w+'),
+            fopen('php://memory', 'w+'),
+            array()
+        );
+        $output = Output::fromEnvironment($argv, $terminal);
+        $readVerbosity = \Closure::bind(static function (Output $presenter): int {
+            return $presenter->verbosity;
+        }, null, Output::class);
+
+        $this->assertSame($expected, $readVerbosity($output));
     }
 
     /**

@@ -74,6 +74,8 @@ class DbStatementCacheAndPrefixTest extends TestCase
             "SELECT * FROM tbl_translations WHERE lang_code = ?",
             "SELECT * FROM tbl_api_idempotency WHERE user_id = ? AND idempotency_key = ?",
             "DELETE FROM tbl_api_idempotency WHERE expires_at IS NOT NULL AND expires_at < NOW()",
+            "INSERT INTO tbl_cli_audit_log (command, arguments) VALUES (?, ?)",
+            "SELECT migration FROM tbl_migrations WHERE batch = ?",
         ];
     }
 
@@ -109,6 +111,14 @@ class DbStatementCacheAndPrefixTest extends TestCase
         $this->assertSame(
             'SELECT * FROM xyz_tbl_posts',
             $this->applyPrefixWith($db, 'SELECT * FROM tbl_posts')
+        );
+        $this->assertSame(
+            'INSERT INTO xyz_tbl_cli_audit_log (command) VALUES (?)',
+            $this->applyPrefixWith($db, 'INSERT INTO tbl_cli_audit_log (command) VALUES (?)')
+        );
+        $this->assertSame(
+            'SELECT migration FROM xyz_tbl_migrations',
+            $this->applyPrefixWith($db, 'SELECT migration FROM tbl_migrations')
         );
     }
 

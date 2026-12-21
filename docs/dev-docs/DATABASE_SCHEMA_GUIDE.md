@@ -21,7 +21,7 @@ install/include/dbtable.php
 
 The function `get_table_definitions($prefix)` in that file returns every `CREATE TABLE` statement plus a few seed inserts. The installer runs these statements in order. If you change the schema, change this file, never a live database by hand. See the section "Changing the schema" at the end.
 
-> Note: the installer creates all 24 tables, including `tbl_theme_licenses` and `tbl_api_idempotency`. Installations created before those tables were added to the installer get them by running `install/migrate-theme-license.php` and `install/migrate-api-idempotency.php` respectively.
+> Note: the installer creates all 26 tables, including `tbl_theme_licenses`, `tbl_api_idempotency`, `tbl_cli_audit_log`, and `tbl_migrations`. Installations created before those tables were added to the installer get them by running `install/migrate-theme-license.php`, `install/migrate-api-idempotency.php`, `install/migrate-cli-audit-log.php`, and `install/migrate-cli-migrations-tracking.php` respectively.
 >
 > Note (S10 hot-filter indexes, `plan/PERFORMANCE_PLAN_SEPTEMBER2026.md` §S10): the installer also creates `idx_post_date` and `idx_post_type_status` on `tbl_posts`, `idx_post_topic_topic` on `tbl_post_topic`, and `idx_comment_post_status` on `tbl_comments`. Installations created before these indexes were added get them by running `install/migrate-hot-filter-indexes.php` (CLI only; idempotent per-index `SHOW INDEX` guard, safe to run twice).
 
@@ -34,15 +34,15 @@ The function `get_table_definitions($prefix)` in that file returns every `CREATE
 ## Conventions shared by every table
 
 - Engine: InnoDB.
-- Character set: utf8mb4. The collation is `utf8mb4_general_ci` on every table except `tbl_api_keys`, which uses `utf8mb4_unicode_ci`.
-- Primary keys: `ID` (uppercase) `BIGINT(20) UNSIGNED AUTO_INCREMENT` in most tables. The two exceptions are `tbl_menu` and `tbl_themes` (INT instead of BIGINT) and `tbl_api_keys` (lowercase `id`, INT).
+- Character set: utf8mb4. The collation is `utf8mb4_general_ci` on most tables; `tbl_api_keys`, `tbl_api_idempotency`, `tbl_cli_audit_log`, and `tbl_migrations` declare `utf8mb4_unicode_ci`.
+- Primary keys: `ID` (uppercase) `BIGINT(20) UNSIGNED AUTO_INCREMENT` in most tables. Exceptions are `tbl_menu` and `tbl_themes` (INT instead of BIGINT), `tbl_api_keys` (lowercase `id`, INT), and `tbl_api_idempotency`, `tbl_cli_audit_log`, and `tbl_migrations` (lowercase `id`, BIGINT).
 - Dates: tables that track change over time use `TIMESTAMP` with `DEFAULT CURRENT_TIMESTAMP`. Content tables (`tbl_posts`, `tbl_comments`) use `DATETIME`.
 - Status values are stored as either `VARCHAR` with a string value (`publish`, `pending`, `accepted`) or MySQL `ENUM` where the allowed set is fixed (`Y`/`N`, `ltr`/`rtl`).
 - Only one table defines a real `FOREIGN KEY` constraint: `tbl_api_keys.user_id` references `tbl_users.ID` with `ON DELETE CASCADE`. All other relationships are application-managed.
 
 ## Table count
 
-Scriptlog has 24 tables. The list below is the complete set.
+Scriptlog has 26 tables. The list below is the complete set.
 
 | # | Table | Purpose |
 |---|-------|---------|
@@ -70,6 +70,8 @@ Scriptlog has 24 tables. The list below is the complete set.
 | 22 | `tbl_languages` | Supported languages |
 | 23 | `tbl_translations` | UI translation strings per language |
 | 24 | `tbl_api_idempotency` | Replay state for `Idempotency-Key` API writes |
+| 25 | `tbl_cli_audit_log` | CLI command audit trail |
+| 26 | `tbl_migrations` | Applied schema migration tracking |
 
 ---
 
@@ -517,6 +519,39 @@ The unique key on (`lang_id`, `translation_key`) prevents the same key being def
 
 ---
 
+## CLI and schema maintenance
+
+### tbl_cli_audit_log
+
+Records CLI command executions for commands that use `ServiceFactory::auditLog()` through `AuditGuard` and the lazy `DatabaseAuditLog` sink. The four commands wired directly to `NullAuditLog` (`about`, `doctor`, `cache:clear`, `install`) write no row. Arguments are stored as JSON after sensitive values are redacted. Audit write failures are caught so they do not mask the command result.
+
+| Column | Attributes | Description |
+|--------|------------|-------------|
+| `id` | BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT, PRIMARY KEY | Audit row identifier |
+| `command` | VARCHAR(190) NOT NULL | Command name, for example `post:delete` |
+| `arguments` | TEXT NOT NULL | JSON array of redacted command arguments |
+| `os_user` | VARCHAR(190) NOT NULL DEFAULT '' | Operating-system user that ran the command |
+| `cwd` | VARCHAR(255) NOT NULL DEFAULT '' | Working directory at execution time |
+| `exit_code` | SMALLINT NOT NULL DEFAULT 0 | Process exit code returned by the command |
+| `created_at` | DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP | UTC time the row was written |
+
+Indexes: PRIMARY KEY (`id`), KEY `idx_cli_audit_command` (`command`), KEY `idx_cli_audit_created_at` (`created_at`).
+
+### tbl_migrations
+
+Tracks schema migration scripts applied through `scriptlog db:migrate`. `scriptlog db:migrate:rollback` removes the row for each reversible migration it rolls back; skipped legacy migrations remain recorded.
+
+| Column | Attributes | Description |
+|--------|------------|-------------|
+| `id` | BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT, PRIMARY KEY | Migration record identifier |
+| `migration` | VARCHAR(255) NOT NULL | Migration script name, UNIQUE |
+| `batch` | INT NOT NULL DEFAULT 1 | Rollback batch number |
+| `executed_at` | TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP | When the migration was applied |
+
+Indexes: PRIMARY KEY (`id`), UNIQUE `uk_cli_migration` (`migration`).
+
+---
+
 ## DAO coverage
 
 Not every table has its own DAO class. These 20 DAOs live in `lib/dao/`:
@@ -550,6 +585,8 @@ The remaining tables are accessed through services or utility functions rather t
 - `tbl_api_keys` is managed by `ApiAuth`.
 - `tbl_mediameta` is handled by the media service.
 - `tbl_media_download` and `tbl_download_log` are handled by the download service.
+- `tbl_cli_audit_log` is written by the CLI `DatabaseAuditLog` adapter through `AuditGuard` for commands that use `ServiceFactory::auditLog()`; commands wired to `NullAuditLog` do not write to it.
+- `tbl_migrations` is managed by the CLI `SchemaMigrationService`.
 
 ---
 
@@ -565,7 +602,7 @@ php tests/setup_test_db.php
 
 Important: that script carries its own inline `CREATE TABLE` statements. It does not read `install/include/dbtable.php`, and it currently creates only a subset of the tables (users, posts, topics, post-topic, comments, media, mediameta, settings, menu, plugin, themes, languages, translations, privacy policies). It also seeds a test admin user (`admin` / `admin123`), six languages, and sample posts, topics, and menu items.
 
-Newer tables such as `tbl_api_keys`, `tbl_media_download`, `tbl_download_log`, `tbl_consents`, `tbl_data_requests`, and `tbl_privacy_logs` are not defined there. If a test needs one of them, add its `CREATE TABLE` statement to `tests/setup_test_db.php` from the definitions in `install/include/dbtable.php`.
+Newer tables such as `tbl_api_keys`, `tbl_media_download`, `tbl_download_log`, `tbl_consents`, `tbl_data_requests`, `tbl_privacy_logs`, `tbl_cli_audit_log`, and `tbl_migrations` are not defined there. If a test needs one of them, add its `CREATE TABLE` statement to `tests/setup_test_db.php` from the definitions in `install/include/dbtable.php`.
 
 If schema-related tests fail, recreate the test database from scratch:
 

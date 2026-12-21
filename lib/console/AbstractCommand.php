@@ -5,13 +5,16 @@ namespace Scriptlog\Console;
 defined('SCRIPTLOG') || die('Direct access not permitted');
 
 use Scriptlog\Console\Exception\ConsoleException;
+use Scriptlog\Console\Guard\ConfirmationGuard;
 use Scriptlog\Console\Guard\GuardInterface;
 
 /**
  * Template Method base class for all commands.
  *
  * The lifecycle (guards, timing, exception mapping) is fixed; subclasses only
- * implement handle(). Read-only commands register no guards.
+ * implement handle(). GuardFactory attaches the whole chain: read-only commands
+ * receive SAPI and audit guards, while mutating commands add environment,
+ * permission, dry-run and (when destructive) confirmation guards.
  *
  * @psalm-api
  * @category Console
@@ -77,6 +80,30 @@ abstract class AbstractCommand implements Command
         $this->recordAudit($input, $code);
 
         return $code;
+    }
+
+    /**
+     * Whether a destructive action was explicitly confirmed.
+     *
+     * Returns true for --force or when an attached ConfirmationGuard accepted
+     * an interactive "yes". Without a guard, only --force confirms the action.
+     *
+     * @param Input $input Parsed command line
+     * @return bool
+     */
+    protected function isConfirmed(Input $input): bool
+    {
+        if ($input->hasOption('force')) {
+            return true;
+        }
+
+        foreach ($this->guards as $guard) {
+            if ($guard instanceof ConfirmationGuard && $guard->hasConfirmed()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

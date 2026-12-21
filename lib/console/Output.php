@@ -80,12 +80,7 @@ final class Output
             || in_array('--format=plain', $argv, true);
         $noAnsi = in_array('--no-ansi', $argv, true);
         $ansi = !$plain && $terminal->supportsColor($noAnsi);
-        $verbosity = in_array('-q', $argv, true) || in_array('--quiet', $argv, true) ? 0 : 1;
-
-        if ($verbosity === 1 && in_array('-v', $argv, true)) {
-            $verbosity = 2;
-        }
-
+        $verbosity = Input::verbosityFromArgv($argv);
         $width = $terminal->isOutputTty() ? $terminal->width() : 0;
 
         return new self(STDOUT, STDERR, $ansi, $verbosity, $width);

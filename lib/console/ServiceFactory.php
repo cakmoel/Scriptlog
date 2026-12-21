@@ -5,17 +5,11 @@ namespace Scriptlog\Console;
 defined('SCRIPTLOG') || die('Direct access not permitted');
 
 use Scriptlog\Console\Adapter\DatabaseAuditLog;
-use Scriptlog\Console\Adapter\NullAuditLog;
+use Scriptlog\Console\Adapter\LazyAuditLog;
 use Scriptlog\Console\Contract\AuditLog;
 use Scriptlog\Dao\PluginDao;
 use Scriptlog\Core\Sanitize;
 use Scriptlog\Dao\ThemeDao;
-use Scriptlog\Console\Guard\AuditGuard;
-use Scriptlog\Console\Guard\ConfirmationGuard;
-use Scriptlog\Console\Guard\DryRunGuard;
-use Scriptlog\Console\Guard\EnvironmentGuard;
-use Scriptlog\Console\Guard\PermissionGuard;
-use Scriptlog\Console\Guard\SapiGuard;
 use Scriptlog\Core\AppContext;
 use Scriptlog\Core\Db;
 use Scriptlog\Core\DbFactory;
@@ -177,6 +171,24 @@ final class ServiceFactory
     public function notificationService(): NotificationService
     {
         return new NotificationService($this->configService());
+    }
+
+    /**
+     * Build a lazy database-backed audit log.
+     *
+     * The PDO connection is opened only when a command is actually recorded,
+     * keeping construction-time connections and minimal-tier boot costs flat.
+     *
+     * @return AuditLog
+     */
+    public function auditLog(): AuditLog
+    {
+        $tableName = (string) $this->context->db_prefix . 'tbl_cli_audit_log';
+        $factory = $this;
+
+        return new LazyAuditLog(static function () use ($factory, $tableName): AuditLog {
+            return new DatabaseAuditLog($factory->pdo(), $tableName);
+        });
     }
 
     /**

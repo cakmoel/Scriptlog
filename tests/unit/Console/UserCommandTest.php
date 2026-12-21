@@ -8,9 +8,11 @@ use Scriptlog\Console\Command\User\ResetPasswordCommand;
 use Scriptlog\Console\Command\User\BanUserCommand;
 use Scriptlog\Console\Command\User\AnonymizeUserCommand;
 use Scriptlog\Console\Contract\UserWriter;
+use Scriptlog\Console\Contract\PasswordSource;
 use Scriptlog\Console\ExitCode;
 use Scriptlog\Console\Input;
 use Scriptlog\Console\Output;
+use Scriptlog\Console\Service\SecretReader;
 
 /**
  * Tests for user CLI commands.
@@ -152,6 +154,100 @@ final class UserCommandTest extends TestCase
 
         $this->assertSame(ExitCode::SUCCESS, $code);
         $this->assertSame(7, $writer->anonymizedId);
+    }
+
+    /**
+     * @return void
+     */
+    public function testCreateUserPromptsWithoutEchoingThroughPasswordSource(): void
+    {
+        $writer = $this->fakeWriter();
+        $source = $this->fakePasswordSource('prompt-secret');
+        $out = fopen('php://memory', 'w+');
+        $err = fopen('php://memory', 'w+');
+        $command = new CreateUserCommand($writer, new SecretReader($source));
+        $code = $command->execute(
+            $this->input(array('scriptlog', 'user:create', '--login=alice', '--email=alice@example.com', '--level=editor')),
+            new Output($out, $err, false, 1)
+        );
+
+        $this->assertSame(ExitCode::SUCCESS, $code);
+        $this->assertSame('prompt-secret', $writer->created['password']);
+        $this->assertSame(array('Password: '), $source->prompts);
+    }
+
+    /**
+     * @return void
+     */
+    public function testCreateUserRejectsMissingPasswordInNonInteractiveMode(): void
+    {
+        $writer = $this->fakeWriter();
+        $out = fopen('php://memory', 'w+');
+        $err = fopen('php://memory', 'w+');
+        $command = new CreateUserCommand($writer, new SecretReader($this->fakePasswordSource('unused')));
+        $code = $command->execute(
+            $this->input(array('scriptlog', 'user:create', '--login=alice', '--email=alice@example.com', '--level=editor', '--no-interaction')),
+            new Output($out, $err, false, 1)
+        );
+        rewind($err);
+
+        $this->assertSame(ExitCode::USAGE, $code);
+        $this->assertStringContainsString('non-interactive', stream_get_contents($err));
+    }
+
+    /**
+     * @return void
+     */
+    public function testResetPasswordPromptsThroughPasswordSource(): void
+    {
+        $writer = $this->fakeWriter();
+        $source = $this->fakePasswordSource('new-prompt-pass');
+        $out = fopen('php://memory', 'w+');
+        $err = fopen('php://memory', 'w+');
+        $command = new ResetPasswordCommand($writer, new SecretReader($source));
+        $code = $command->execute(
+            $this->input(array('scriptlog', 'user:reset-password', '5')),
+            new Output($out, $err, false, 1)
+        );
+
+        $this->assertSame(ExitCode::SUCCESS, $code);
+        $this->assertSame(5, $writer->resetId);
+        $this->assertSame('new-prompt-pass', $writer->resetPassword);
+        $this->assertSame(array('Password: '), $source->prompts);
+    }
+
+    /**
+     * @param string $value Value returned by the fake password source
+     * @return object
+     */
+    private function fakePasswordSource(string $value): object
+    {
+        return new class($value) implements PasswordSource {
+            /** @var string */
+            private $value;
+
+            /** @var array<int, string> */
+            public $prompts = array();
+
+            /**
+             * @param string $value Value to return
+             */
+            public function __construct(string $value)
+            {
+                $this->value = $value;
+            }
+
+            /**
+             * @param string $prompt Prompt text
+             * @return string
+             */
+            public function read(string $prompt): string
+            {
+                $this->prompts[] = $prompt;
+
+                return $this->value;
+            }
+        };
     }
 
     /**
