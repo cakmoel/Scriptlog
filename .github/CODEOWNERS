@@ -1,0 +1,25 @@
+# Code owners for cakmoel/Scriptlog.
+# Owners are only enforced when "Require review from Code Owners" is enabled
+# under Settings -> Branches for the protected branch (main).
+# Replace @cakmoel with a team handle (for example @cakmoel/maintainers) if
+# review ownership should be shared.
+
+# Protect agent instructions and repository governance
+/AGENTS.md                        @cakmoel
+**/AGENTS.md                      @cakmoel
+/.github/CODEOWNERS               @cakmoel
+/.github/workflows/               @cakmoel
+/.github/dependabot.yml           @cakmoel
+/.github/pull_request_template.md  @cakmoel
+
+# Protect build, test, and dependency configuration
+/composer.json                    @cakmoel
+/composer.lock                    @cakmoel
+/package.json                     @cakmoel
+/package-lock.json                @cakmoel
+/phpunit.xml                      @cakmoel
+/phpstan.neon                     @cakmoel
+/opencode.json                    @cakmoel
+
+# Test database isolation is mandatory (see AGENTS.md)
+/tests/test-environment.php       @cakmoel
