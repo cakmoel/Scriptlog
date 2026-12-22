@@ -7,7 +7,7 @@
 [![MySQL Version](https://img.shields.io/badge/MySQL-5.7%2B-4479A1.svg)](https://www.mysql.com/)
 [![MariaDB Version](https://img.shields.io/badge/MariaDB-10.3%2B-003545.svg)](https://mariadb.org/)
 [![Tests](https://github.com/cakmoel/Scriptlog/actions/workflows/tests.yml/badge.svg)](https://github.com/cakmoel/Scriptlog/actions/workflows/tests.yml)
-![Scriptlog Mascot](assets/scriptlog-vector-logo.png)
+![Scriptlog logo](assets/scriptlog-horizontal-banner.jpeg)
 
 ---
 
@@ -21,7 +21,7 @@ Scriptlog is not designed to replace full-scale CMS frameworks. Instead, it is m
 - Run fast with minimal overhead.
 
 ### Core Technologies
-- **Backend:** PHP 8.3+
+- **Backend:** PHP
 - **Database:** MySQL 5.7+ / MariaDB 10.3+
 - **Architecture:** Multi-layered MVC-like (`Request` -> `Bootstrap` -> `Dispatcher` -> `Controller` -> `Service` -> `DAO` -> `Database`)
 - **Security:** Laminas (Escaper, Crypt), Defuse PHP Encryption, voku Anti-XSS, HTMLPurifier.
