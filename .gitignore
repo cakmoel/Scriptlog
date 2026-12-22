@@ -143,3 +143,8 @@ check-headers.php
 
 # SQL
 *.sql
+
+# Local-only AI agent overrides (shared guidance lives in tracked AGENTS.md)
+AGENTS.local.md
+*.agent.local.md
+.agents/local.md
