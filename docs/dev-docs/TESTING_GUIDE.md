@@ -40,9 +40,9 @@ This project uses two complementary testing approaches:
 | **Failures / Skipped / Risky** | 0 failures, 0 errors, 37 skipped (environment-gated), 59 risky |
 | **PHPUnit Version** | 9.6.39 |
 | **Target Coverage** | 40% reached; 90% plan in progress |
-| **Current Coverage** | **44.04% lines overall** (12,369/28,083), **45.60% first-party** (11,980/26,271), 44.06% methods (957/2,172) |
+| **Current Coverage** | **46.98% lines overall** (14,985/31,897), **48.52% first-party** (14,596/30,085), 42.73% methods (1,128/2,640) |
 
-> Measured 2026-12-10 with subprocess and bootstrap coverage merged (see the coverage pipeline below). The parent-only measurement, which cannot see subprocess tests, was 35.62% (10,153/28,507). Rerun the suite to refresh these totals.
+> Measured 2026-12-22 with subprocess and bootstrap coverage merged (see the coverage pipeline below); the 2026-12-10 run measured 44.04% overall and 45.60% first-party. The parent-only measurement, which cannot see subprocess tests, was 35.62% (10,153/28,507). Rerun the suite to refresh these totals.
 
 ### Test Categories
 
@@ -60,9 +60,9 @@ This project uses two complementary testing approaches:
 The phases below were the plan used to grow the suite, and all of them are
 complete. The 40% line goal is met under the corrected measurement
 (44.04% overall on 2026-12-10). The follow-up 90% plan is in progress:
-`plan/COVERAGE_90_PERCENT_PLAN.md` (Stage 0 complete, re-baselined at 45.60%
-first-party). The original 40% plan remains at
-`plan/COVERAGE_40_PERCENT_PLAN.md`.
+`plan/COVERAGE_90_PERCENT_PLAN.md` (Stage 0 re-verified 2026-12-22,
+re-baselined at 48.52% first-party, 14,596/30,085). The original 40% plan
+remains at `plan/COVERAGE_40_PERCENT_PLAN.md`.
 
 ### Current State
 
@@ -89,7 +89,7 @@ The parent PHPUnit process cannot see code executed in subprocesses (API control
 | Merge tool | `bin/coverage-merge.php` | Appends child data to the parent `--coverage-php` report and writes Clover |
 | Budget gate | `bin/coverage-budget.php` | Fails when first-party lines are below the threshold |
 
-Measured on 2026-12-10: **44.04% overall** and **45.60% first-party**, against the parent-only 35.62%. Child data is collected with `XDEBUG_CC_UNUSED | XDEBUG_CC_DEAD_CODE` so unexecuted lines stay in the denominator. Replication commands are in section 5 and in `plan/COVERAGE_BASELINE_2026-12-10.md`.
+Measured on 2026-12-22: **46.98% overall** and **48.52% first-party**, against the parent-only 35.62% (measured 2026-12-10). Child data is collected with `XDEBUG_CC_UNUSED | XDEBUG_CC_DEAD_CODE` so unexecuted lines stay in the denominator. Replication commands are in section 5 and in `plan/COVERAGE_BASELINE_2026-12-22.md` (the 2026-12-10 record is `plan/COVERAGE_BASELINE_2026-12-10.md`).
 
 ### Test-Scenario Plan to Reach 40%
 
