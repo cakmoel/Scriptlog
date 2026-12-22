@@ -259,7 +259,7 @@ if ($asJson) {
     exit($passed ? 0 : 1);
 }
 
-printf("Coverage budget\n", $cloverPath);
+printf("Coverage budget\n");
 printf("  clover:  %s\n", $cloverPath);
 printf("  scope:   %d first-party lines", $total);
 
