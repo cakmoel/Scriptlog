@@ -130,7 +130,10 @@ class PermalinksTest extends TestCase
      */
     public function testPermalinksDispatchesOnSetting(): void
     {
-        $appUrl = read_config(invoke_config())['app']['url'];
+        // Mirror permalinks(): when config.php is absent (as in CI) the
+        // commented-out sample config returns a non-array, so the URL is "".
+        $config = read_config(invoke_config());
+        $appUrl = is_array($config) && isset($config['app']['url']) ? $config['app']['url'] : '';
 
         $_SERVER['REQUEST_URI'] = '/post/5/hello';
         $path = permalinks(5);

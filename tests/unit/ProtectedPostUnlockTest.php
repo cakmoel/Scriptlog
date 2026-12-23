@@ -35,6 +35,13 @@ class ProtectedPostUnlockTest extends TestCase
     private $postIds = array();
 
     /**
+     * Previous DbMySQLi singleton used by sanitizer().
+     *
+     * @var mixed
+     */
+    private $previousMysqli;
+
+    /**
      * Install the mocked database and a fixed client IP.
      *
      * @return void
@@ -44,6 +51,13 @@ class ProtectedPostUnlockTest extends TestCase
         $this->previousDbc = Registry::isKeySet('dbc') ? Registry::get('dbc') : null;
         $this->serverSnapshot = $_SERVER;
         $_SERVER['REMOTE_ADDR'] = '203.0.113.9';
+
+        // sanitizer() escapes through the shared DbMySQLi singleton, which
+        // would open a real connection. Stub it so the unit test needs no DB.
+        $this->previousMysqli = DbMySQLi::$inst;
+        $mysqli = $this->createMock(DbMySQLi::class);
+        $mysqli->method('filterData')->willReturnArgument(0);
+        DbMySQLi::$inst = $mysqli;
     }
 
     /**
@@ -54,6 +68,7 @@ class ProtectedPostUnlockTest extends TestCase
     protected function tearDown(): void
     {
         Registry::set('dbc', $this->previousDbc);
+        DbMySQLi::$inst = $this->previousMysqli;
         $_SERVER = $this->serverSnapshot;
 
         foreach ($this->postIds as $postId) {
