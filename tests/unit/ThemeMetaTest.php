@@ -1,104 +1,295 @@
 <?php
 /**
- * Theme Meta Test
+ * ThemeMetaTest
  *
- * Pure-function unit tests for the frontend meta tag utilities
- * (lib/utility/theme-meta.php).
- *
- * Covers the branches that do not require a database-backed content lookup:
- * the empty-result path of metatag_by_path() when no RequestPath is
- * available, the fallback branch of metatag_by_query() for unknown query
- * keys (with preset site settings), and the memoization cache holder.
- *
- * The memoization of theme_meta() itself is covered by
- * ThemeMetaMemoizationTest; the content-driven branches of metatag_by_path()
- * and metatag_by_query() require a FrontService/DB and are out of scope here.
+ * Unit tests for lib/utility/theme-meta.php: metatag_by_path() for every
+ * RequestPath branch, metatag_by_query() for the query-string branches and
+ * theme_meta() memoization. Settings are served by a mocked Db so no real
+ * database is touched.
  *
  * @category Tests
- * @version 1.0
- * @since 1.0
  */
 
 use PHPUnit\Framework\TestCase;
+use Scriptlog\Core\HandleRequest;
 
 class ThemeMetaTest extends TestCase
 {
     /**
-     * Reset the memoization holders before each test to avoid cross-test pollution
+     * Previous Registry connection.
+     *
+     * @var mixed
+     */
+    private $previousDbc;
+
+    /**
+     * Snapshot of $_SERVER.
+     *
+     * @var array
+     */
+    private $serverSnapshot;
+
+    /**
+     * Install fixture settings and an empty front-service database.
+     *
+     * @return void
      */
     protected function setUp(): void
     {
-        if (function_exists('reset_theme_meta_cache')) {
-            reset_theme_meta_cache();
-        }
-        if (function_exists('reset_app_settings_cache')) {
-            reset_app_settings_cache();
-        }
+        $this->previousDbc = Registry::isKeySet('dbc') ? Registry::get('dbc') : null;
+        $this->serverSnapshot = $_SERVER;
+
+        $this->installEnvironment();
     }
 
     /**
-     * Reset the memoization holders after each test to avoid cross-test pollution
+     * Restore the connection and superglobals, and drop all memoized state.
+     *
+     * @return void
      */
     protected function tearDown(): void
     {
-        if (function_exists('reset_theme_meta_cache')) {
-            reset_theme_meta_cache();
-        }
-        if (function_exists('reset_app_settings_cache')) {
-            reset_app_settings_cache();
-        }
+        Registry::set('dbc', $this->previousDbc);
+        $_SERVER = $this->serverSnapshot;
+
+        reset_app_settings_cache();
+        reset_app_info_cache();
+        reset_theme_meta_cache();
+        $this->resetQueryStringCache();
     }
 
     /**
-     * Preset the request-scoped settings map to avoid database lookups
+     * Serve fixture settings through Db::dbSelect and empty result sets for
+     * every front-service query.
      *
-     * @param array $map Settings key => value map
+     * @param string $permalinkSetting JSON stored in permalink_setting
      * @return void
      */
-    private function presetSettings(array $map): void
+    private function installEnvironment($permalinkSetting = '{"rewrite":"yes"}')
     {
-        $cache = &app_settings_cache();
-        $cache = $map;
+        $settings = array(
+            'site_name' => 'Test Site',
+            'site_tagline' => 'Tagline',
+            'site_description' => 'A test site',
+            'site_keywords' => 'test, php',
+            'site_email' => 'site@example.com',
+            'app_url' => 'https://example.com',
+            'permalink_setting' => $permalinkSetting,
+        );
+
+        $db = $this->createMock(Db::class);
+        $db->method('dbSelect')->willReturnCallback(function ($sql) use ($settings) {
+            if (strpos($sql, 'tbl_settings') === false) {
+                return array();
+            }
+
+            $rows = array();
+            foreach ($settings as $name => $value) {
+                $rows[] = array('setting_name' => $name, 'setting_value' => $value);
+            }
+
+            return $rows;
+        });
+        $db->method('dbQuery')->willReturn($this->emptyStatement());
+
+        Registry::set('dbc', $db);
+
+        reset_app_settings_cache();
+        reset_app_info_cache();
+        reset_theme_meta_cache();
+        $this->resetQueryStringCache();
     }
 
     /**
-     * Test metatag_by_path returns empty meta strings when no RequestPath is given
+     * A statement that returns no rows.
+     *
+     * @return PDOStatement
      */
-    public function testMetatagByPathReturnsEmptyMetaWhenUriIsNull(): void
+    private function emptyStatement()
     {
-        $result = metatag_by_path('/image/scriptlog-1200x630.jpg', '/image/scriptlog-612x221.jpg', null);
+        $statement = $this->createMock(PDOStatement::class);
+        $statement->method('fetchAll')->willReturn(array());
+
+        return $statement;
+    }
+
+    /**
+     * Reset HandleRequest's private query-string memo.
+     *
+     * @return void
+     */
+    private function resetQueryStringCache()
+    {
+        $reflection = new ReflectionClass(HandleRequest::class);
+        $reflection->setStaticPropertyValue('queryStringParsed', null);
+    }
+
+    /**
+     * Build a RequestPath for a URI.
+     *
+     * @param string $uri Request URI
+     * @return RequestPath
+     */
+    private function requestPath($uri)
+    {
+        $_SERVER['REQUEST_URI'] = $uri;
+
+        return new RequestPath();
+    }
+
+    /**
+     * Run a callable with warnings suppressed so the CLI-only
+     * http_response_code() warning does not mask the real exception.
+     *
+     * @param callable $fn Callable
+     * @return mixed
+     */
+    private function withoutWarnings(callable $fn)
+    {
+        set_error_handler(static function () {
+            return true;
+        });
+
+        try {
+            return $fn();
+        } finally {
+            restore_error_handler();
+        }
+    }
+
+    /**
+     * A non-RequestPath argument yields empty metadata.
+     *
+     * @return void
+     */
+    public function testMetatagByPathRejectsNonRequestPath(): void
+    {
+        $result = metatag_by_path('img.jpg', 'thumb.jpg', 'not-an-object');
 
         $this->assertSame(array('site_schema' => '', 'site_meta_tags' => ''), $result);
     }
 
     /**
-     * Test metatag_by_query returns meta tags for an unknown query key
+     * Blog, tag, archive and unknown paths all produce schema and meta tags.
+     *
+     * @return void
      */
-    public function testMetatagByQueryReturnsMetaTagsForUnknownKey(): void
+    public function testMetatagByPathBranches(): void
     {
-        $this->presetSettings(array('site_name' => 'Blog', 'app_url' => 'https://example.com'));
+        foreach (array('/blog', '/tag/php', '/archive/03/2026', '/unknown-section') as $uri) {
+            $result = metatag_by_path('img.jpg', 'thumb.jpg', $this->requestPath($uri));
 
-        $result = metatag_by_query(
-            'unknownkey',
-            '',
-            '/image/scriptlog-1200x630.jpg',
-            '/image/scriptlog-612x221.jpg'
-        );
-
-        $this->assertIsArray($result);
-        $this->assertArrayHasKey('site_schema', $result);
-        $this->assertArrayHasKey('site_meta_tags', $result);
+            $this->assertArrayHasKey('site_schema', $result);
+            $this->assertArrayHasKey('site_meta_tags', $result);
+            $this->assertNotSame('', $result['site_schema'], $uri);
+            $this->assertNotSame('', $result['site_meta_tags'], $uri);
+        }
     }
 
     /**
-     * Test theme meta cache holder is null before the memoized result is computed
+     * Missing post, page and category rows take the not-found branches.
+     *
+     * @return void
      */
-    public function testThemeMetaCacheHolderIsNullBeforeMemoizedResult(): void
+    public function testMetatagByPathNotFoundBranches(): void
     {
-        if (function_exists('reset_theme_meta_cache')) {
-            reset_theme_meta_cache();
-        }
+        foreach (array('/post/99/missing', '/page/missing', '/category/missing') as $uri) {
+            $result = metatag_by_path('img.jpg', 'thumb.jpg', $this->requestPath($uri));
 
-        $this->assertNull(theme_meta_cache_holder());
+            $this->assertNotSame('', $result['site_schema'], $uri);
+            $this->assertNotSame('', $result['site_meta_tags'], $uri);
+        }
+    }
+
+    /**
+     * Query-string branches with a value render metadata; the blog and default
+     * keys do not need a value.
+     *
+     * @return void
+     */
+    public function testMetatagByQueryBranches(): void
+    {
+        $cases = array(
+            'p' => array('99', 'p=99'),
+            'pg' => array('99', 'pg=99'),
+            'cat' => array('99', 'cat=99'),
+            'a' => array('032026', 'a=032026'),
+            'tag' => array('php', 'tag=php'),
+            'blog' => array('', ''),
+            'unknown' => array('x', ''),
+        );
+
+        foreach ($cases as $key => $pair) {
+            $_SERVER['QUERY_STRING'] = $pair[1];
+            $this->resetQueryStringCache();
+
+            $result = metatag_by_query($key, $pair[0], 'img.jpg', 'thumb.jpg');
+
+            $this->assertArrayHasKey('site_schema', $result, $key);
+            $this->assertArrayHasKey('site_meta_tags', $result, $key);
+        }
+    }
+
+    /**
+     * Value-requiring query branches throw when the value is missing.
+     *
+     * @return void
+     */
+    public function testMetatagByQueryRequiresValue(): void
+    {
+        foreach (array('p', 'pg', 'cat', 'a', 'tag') as $key) {
+            try {
+                $this->withoutWarnings(function () use ($key) {
+                    metatag_by_query($key, '', 'img.jpg', 'thumb.jpg');
+                });
+                $this->fail('Expected InvalidArgumentException for key ' . $key);
+            } catch (InvalidArgumentException $e) {
+                $this->assertStringContainsString('Argument passed must be', $e->getMessage());
+            }
+        }
+    }
+
+    /**
+     * theme_meta() computes once per request and supports a reset.
+     *
+     * @return void
+     */
+    public function testThemeMetaMemoization(): void
+    {
+        $_SERVER['REQUEST_URI'] = '/blog';
+
+        reset_theme_meta_cache();
+        $holder = &theme_meta_cache_holder();
+        $this->assertNull($holder, 'The cache holder is empty before the first computation');
+
+        $first = theme_meta();
+        $second = theme_meta();
+
+        $this->assertSame($first, $second);
+
+        $holder = &theme_meta_cache_holder();
+        $this->assertNotNull($holder);
+
+        reset_theme_meta_cache();
+        $holder = &theme_meta_cache_holder();
+        $this->assertNull($holder);
+    }
+
+    /**
+     * theme_meta() falls back to the query-string path when permalinks are
+     * disabled.
+     *
+     * @return void
+     */
+    public function testThemeMetaQueryStringBranch(): void
+    {
+        $this->installEnvironment('{"rewrite":"no"}');
+        $_SERVER['QUERY_STRING'] = 'p=99';
+        $this->resetQueryStringCache();
+
+        $result = theme_meta();
+
+        $this->assertArrayHasKey('site_schema', $result);
+        $this->assertArrayHasKey('site_meta_tags', $result);
     }
 }
