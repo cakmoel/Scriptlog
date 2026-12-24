@@ -7,7 +7,8 @@
  *   media id and must never be selected through a client-supplied media id.
  * - December 2026 audit finding `media/delete-idor`: owners may delete only
  *   their own media, while administrators and managers may delete any media.
- * - Sibling media mutation and post media-cleanup paths use the same rule.
+ * - Sibling media mutation, post media-cleanup and upload-owner paths use the
+ *   same role-level ownership rule.
  *
  * @package Scriptlog\Tests
  */
@@ -413,5 +414,24 @@ class MediaAuthorizationTest extends TestCase
         $postService = new PostService($postDao, $validator, $sanitizer, null, $mediaDao);
         $postService->setPostId(12);
         $postService->removePost();
+    }
+
+    /**
+     * Media upload endpoints must persist the uploader's role level as owner.
+     *
+     * Ownership checks compare user_privilege() against media_user, so storing
+     * a login name there would break owner-scoped listing and mutation.
+     *
+     * @return void
+     */
+    public function testUploadEndpointsPersistRoleLevelAsMediaOwner(): void
+    {
+        $adminUpload = file_get_contents(__DIR__ . '/../../admin/media-upload.php');
+        $apiUpload = file_get_contents(__DIR__ . '/../../lib/controller/api/MediaApiController.php');
+
+        $this->assertStringContainsString("'media_user' => \$userLevel,", $adminUpload);
+        $this->assertStringNotContainsString("'media_user' => \$session->scriptlog_session_login,", $adminUpload);
+        $this->assertStringContainsString("'media_user' => ApiAuth::getUserLevel(),", $apiUpload);
+        $this->assertStringNotContainsString("'media_user' => ApiAuth::getUserLogin(),", $apiUpload);
     }
 }

@@ -145,7 +145,7 @@ final class MediaApiController extends ApiController
             'media_caption' => '',
             'media_type' => 'image',
             'media_target' => 'blog',
-            'media_user' => ApiAuth::getUserLogin(),
+            'media_user' => ApiAuth::getUserLevel(),
             'media_access' => 'public',
             'media_status' => 1
         ]);

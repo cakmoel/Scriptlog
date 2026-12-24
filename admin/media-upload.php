@@ -131,7 +131,7 @@ $mediaId = $mediaDao->createMedia([
     'media_caption' => '',
     'media_type' => 'image',
     'media_target' => 'blog',
-    'media_user' => $session->scriptlog_session_login,
+    'media_user' => $userLevel,
     'media_access' => 'public',
     'media_status' => 1
 ]);

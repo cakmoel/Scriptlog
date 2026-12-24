@@ -220,6 +220,7 @@
     <PossiblyUnusedMethod>
       <code><![CDATA[generateApiKey]]></code>
       <code><![CDATA[getAuthType]]></code>
+      <code><![CDATA[getUserLogin]]></code>
       <code><![CDATA[revokeApiKey]]></code>
       <code><![CDATA[revokeApiKeyById]]></code>
     </PossiblyUnusedMethod>
