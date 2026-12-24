@@ -20,7 +20,7 @@
  * @author   M.Noermoehammad
  * @license  MIT
  * @version  1.0.0
- * @since    1.16.1
+ * @since    1.17.0
  */
 
 define('SCRIPTLOG', true); // satisfies utility file guards during preload only
