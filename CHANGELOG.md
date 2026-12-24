@@ -8,12 +8,49 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## Quick Links
 
-- [Latest Release](#1161---2026-12-15)
+- [Latest Release](#1170---2026-12-24)
 - [All Releases](#releases)
 
 ---
 
 ## Releases
+
+## [1.17.0] - 2026-12-24
+
+### Added
+- **Scriptlog CLI**: new commands for cache, plugin, theme, mail, language and translation management, key rotation, backup/restore and import/export, plus database migrate, seed and headless install commands.
+- **Bootstrap**: tiered utility loading and opcache preload for faster request startup.
+- **Dependencies**: `filp/whoops` 2.19.5 and `voku/anti-xss` 4.2.0.
+
+### Changed
+- **Nginx**: hardened config writer and extracted filename helper.
+- **README**: simplified PHP requirement and switched to the horizontal banner.
+
+### Fixed
+- **Security**: media ownership is normalized on uploads and enforced on deletion.
+- **CI**: install `pdo_sqlite` for console cross-platform tests.
+- **Coverage**: drop unused printf argument in the coverage budget.
+
+### Removed
+- None
+
+### Security
+- **Media ownership**: enforce media ownership on deletion and normalize media ownership on uploads.
+
+### Deprecated
+- None
+
+### Notes
+Minor release for v1.16.1. Adds new Scriptlog CLI commands (cache, plugin, theme, mail, language, translation, key rotation, backup/restore, import/export, database migrate/seed/headless install), tiered utility loading and opcache preload, with media ownership hardening. No database schema changes.
+
+### Codename
+**Maleo Senkawor** (retained)
+
+### Comparison
+- **Previous release**: v1.16.1
+- **Full comparison**: `v1.16.1...v1.17.0`
+
+---
 
 ## [1.16.1] - 2026-12-15
 
