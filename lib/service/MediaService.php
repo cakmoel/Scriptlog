@@ -416,6 +416,30 @@ final class MediaService
     }
 
     /**
+     * Decide whether an acting user may mutate a media record.
+     *
+     * Administrators and managers may mutate any media record; every other
+     * acting user may mutate only media they own. An empty or unknown acting
+     * level is denied.
+     *
+     * @param mixed $actingLevel Acting user's privilege level
+     * @param mixed $mediaUser Media record owner level
+     * @return bool True when the mutation is allowed
+     */
+    public static function isMediaMutationAllowed($actingLevel, $mediaUser): bool
+    {
+        if (!is_string($actingLevel) || $actingLevel === '') {
+            return false;
+        }
+
+        if (in_array($actingLevel, array('administrator', 'manager'), true)) {
+            return true;
+        }
+
+        return is_string($mediaUser) && $actingLevel === $mediaUser;
+    }
+
+    /**
      * Authorize the acting user to mutate the media record.
      *
      * Administrators and managers may mutate any media record; the owner of
@@ -431,10 +455,7 @@ final class MediaService
         $media = $this->mediaDao->findMediaById($this->mediaId, $this->sanitizer);
         $ownerLevel = (is_array($media) && isset($media['media_user'])) ? (string) $media['media_user'] : '';
 
-        $isPrivileged = in_array($actingLevel, array('administrator', 'manager'), true);
-        $isOwner = ($actingLevel === $ownerLevel);
-
-        if (!$isPrivileged && !$isOwner) {
+        if (!self::isMediaMutationAllowed($actingLevel, $ownerLevel)) {
             throw new AppException('You do not have permission to modify this media.');
         }
     }
@@ -523,6 +544,8 @@ final class MediaService
         if (!$data_media) {
             direct_page('index.php?load=media&error=mediaNotFound', 404);
         }
+
+        $this->assertMediaMutationAllowed();
 
         $filename = basename($data_media['media_filename']);
         $filetype = $data_media['media_type'];

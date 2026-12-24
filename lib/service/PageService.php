@@ -471,8 +471,10 @@ final class PageService
             if (method_exists($medialib, 'findMediaById') && $media_id) {
                 $media_data = $medialib->findMediaById((int)$media_id, $this->sanitizer);
                 $page_image = isset($media_data['media_filename']) && preg_match('/^[a-zA-Z0-9_\-\.]+$/', $media_data['media_filename']) ? basename($media_data['media_filename']) : '';
+                $media_owner = isset($media_data['media_user']) ? (string)$media_data['media_user'] : '';
+                $canDeleteMedia = MediaService::isMediaMutationAllowed(user_privilege(), $media_owner);
 
-                if (!empty($page_image)) {
+                if ($canDeleteMedia && !empty($page_image)) {
                     // define image base path
                     $base_path = __DIR__ . '/../../'  . APP_IMAGE;
 

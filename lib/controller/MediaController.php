@@ -333,6 +333,12 @@ final class MediaController extends BaseApp
             direct_page('index.php?load=medialib&error=mediaNotFound', 404);
         }
 
+        $ownerLevel = isset($getMedia['media_user']) ? (string) $getMedia['media_user'] : '';
+        if (!MediaService::isMediaMutationAllowed(user_privilege(), $ownerLevel)) {
+            direct_page('index.php?load=403&forbidden=' . forbidden_id(), 403);
+            return;
+        }
+
         $data_media = array(
           'ID' => $getMedia['ID'],
           'media_filename' => $getMedia['media_filename'],
@@ -612,6 +618,12 @@ final class MediaController extends BaseApp
                 }
 
                 return $this->view->render();
+            }
+
+            $ownerLevel = isset($getMedia['media_user']) ? (string) $getMedia['media_user'] : '';
+            if (!MediaService::isMediaMutationAllowed(user_privilege(), $ownerLevel)) {
+                direct_page('index.php?load=403&forbidden=' . forbidden_id(), 403);
+                return;
             }
 
             $this->mediaService->setMediaId($id);

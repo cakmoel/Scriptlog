@@ -220,6 +220,8 @@ class MediaControllerTest extends TestCase
      */
     public function testUpdateRendersEditForm(): void
     {
+        $_SESSION['scriptlog_session_level'] = 'administrator';
+
         $this->mediaDao->method('findMediaById')->willReturn(array(
             'ID' => 3,
             'media_filename' => 'image.jpg',

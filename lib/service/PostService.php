@@ -597,8 +597,10 @@ class PostService
             if (method_exists($medialib, 'findMediaBlog') && $media_id) {
                 $media_data = $medialib->findMediaBlog((int)$media_id);
                 $media_filename = isset($media_data['media_filename']) && preg_match('/^[a-zA-Z0-9_\-\.]+$/', $media_data['media_filename']) ? basename($media_data['media_filename']) : '';
+                $media_owner = isset($media_data['media_user']) ? (string)$media_data['media_user'] : '';
+                $canDeleteMedia = MediaService::isMediaMutationAllowed(user_privilege(), $media_owner);
 
-                if (!empty($media_filename)) {
+                if ($canDeleteMedia && !empty($media_filename)) {
                     // define file path
                     $base_path = __DIR__ . '/../../' . APP_IMAGE;
 
@@ -734,7 +736,9 @@ class PostService
         if ($oldMediaId) {
             $sanitizer = new Sanitize();
             $oldMedia = $mediaLib->findMediaById($oldMediaId, $sanitizer);
-            if ($oldMedia && !empty($oldMedia['media_filename']) && $oldMedia['media_filename'] !== 'nophoto.jpg') {
+            $oldMediaOwner = isset($oldMedia['media_user']) ? (string)$oldMedia['media_user'] : '';
+            if ($oldMedia && !empty($oldMedia['media_filename']) && $oldMedia['media_filename'] !== 'nophoto.jpg'
+                && MediaService::isMediaMutationAllowed(user_privilege(), $oldMediaOwner)) {
                 $mediaLib->deleteMedia($oldMediaId, $sanitizer);
             }
         }
