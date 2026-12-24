@@ -1,6 +1,6 @@
 # Testing Guide - Scriptlog
 
-**Version:** 1.16.1 | **Last Updated:** December 2026
+**Version:** 1.17.0 | **Last Updated:** December 2026
 
 ---
 
