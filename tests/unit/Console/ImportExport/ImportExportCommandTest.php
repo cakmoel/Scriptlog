@@ -57,7 +57,7 @@ final class ImportExportCommandTest extends TestCase
             return new ExportCommand($gw, sys_get_temp_dir());
         });
         $out = fopen('php://memory', 'w+'); $err = fopen('php://memory', 'w+');
-        $app = new \Scriptlog\Console\Application(new Output($out, $err, false, 1), 'Scriptlog CLI', '1.16.1', $registry);
+        $app = new \Scriptlog\Console\Application(new Output($out, $err, false, 1), 'Scriptlog CLI', '1.17.0', $registry);
         $code = $app->run(array('scriptlog', 'export', '--format=wordpress', '--output=' . $file));
         $this->assertSame(ExitCode::SUCCESS, $code);
         $this->assertSame('wordpress', $gw->lastFormat);
