@@ -7,6 +7,7 @@ We actively support and provide security updates for the following versions:
 | Version | Supported          |
 | ------- | ------------------ |
 | 1.0.x   | :white_check_mark: |
+| 1.17.x  | :white_check_mark: |
 
 ## Reporting a Vulnerability
 
