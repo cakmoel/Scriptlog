@@ -345,7 +345,7 @@ without it.
 | `PHP_FPM_VERSION` | `8.5` | FPM SAPI that serves the site (do not change without re-verifying) |
 | `PHP_LEGACY_VERSION` | `8.4` | SAPI whose stale Xdebug block Phase 0 cleans |
 | `PHP_CLI_VERSION` | `8.5` | CLI PHP used by Phase 3 examples |
-| `PHP_ETC_DIR` | `/etc/php` | root of the PHP config tree; overridden only by the Bats suite |
+| `PHP_ETC_DIR` | `/etc` | parent of the `php/<version>` config trees (the path builders append `/php/<version>/...`); overridden only by the Bats suite |
 | `PROFILE_POLL_TRIES` | `20` | how many times Phase 1 polls for a request's cachegrind file |
 | `PROFILE_POLL_INTERVAL` | `0.1` | seconds between those polls (about 2 seconds total by default) |
 

@@ -51,7 +51,8 @@
 #   PHP_FPM_VERSION=8.5     (SAPI that serves the live site)
 #   PHP_LEGACY_VERSION=8.4  (stale Xdebug block cleanup target)
 #   PHP_CLI_VERSION=8.5
-#   PHP_ETC_DIR=/etc/php    (php.ini root; also the BATS sandbox root)
+#   PHP_ETC_DIR=/etc         (parent of the php/<version> config trees; also
+#                             the BATS sandbox root)
 #   PROFILE_POLL_TRIES=20   (Phase 1: polls for the cachegrind file)
 #   PROFILE_POLL_INTERVAL=0.1
 #
@@ -89,11 +90,13 @@ XD_MODE_SCRIPT="${XD_MODE_SCRIPT:-}"
 PROFILE_POLL_TRIES="${PROFILE_POLL_TRIES:-20}"
 PROFILE_POLL_INTERVAL="${PROFILE_POLL_INTERVAL:-0.1}"
 
-# Root of the PHP ini trees. Exists as an override (rather than a hardcoded
-# /etc/php) so the FPM drop-in and legacy-ini paths can be redirected - which
-# is what lets the BATS suite exercise the config-writing phases without ever
-# touching the live host's PHP configuration.
-PHP_ETC_DIR="${PHP_ETC_DIR:-/etc/php}"
+# Parent of the php/<version> PHP ini trees. Exists as an override (rather
+# than a hardcoded /etc) so the FPM drop-in and legacy-ini paths can be
+# redirected - which is what lets the BATS suite exercise the config-writing
+# phases without ever touching the live host's PHP configuration. The path
+# builders below append /php/<version>/..., so the default must be the parent
+# of that segment, not /etc/php itself.
+PHP_ETC_DIR="${PHP_ETC_DIR:-/etc}"
 
 # PHP versions from the verified environment.
 PHP_FPM_VERSION="${PHP_FPM_VERSION:-8.5}"
@@ -803,7 +806,7 @@ phase3() {
         "$PHP_CLI_VERSION" "$PROFILE_DIR"
     printf '    -d xdebug.profiler_output_name=cachegrind.out.%%s.%%u path/to/script.php\n\n'
 
-    printf '  XDEBUG_MODE=coverage php -d error_reporting=... lib/vendor/bin/phpunit --coverage-text\n\n'
+    printf "  XDEBUG_MODE=coverage php -d error_reporting='E_ALL' lib/vendor/bin/phpunit --coverage-text\n\n"
 
     # xd-mode.sh is REPORTED, never executed. Its cleanup block is
     # unconditional - it runs `sudo mkdir -p /var/log/xdebug` and
