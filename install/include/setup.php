@@ -1777,6 +1777,16 @@ function purge_installation()
 
             chmod(__DIR__ . '/../index.php', 0664);
 
+            // With OPcache timestamp validation disabled (a common production
+            // setting, and how the CI built-in server runs), later requests
+            // would keep executing the cached wizard code even though the file
+            // on disk is now empty. Drop this process's cached entry so the
+            // purge takes effect immediately; other workers revalidate on
+            // their own schedule.
+            if (function_exists('opcache_invalidate')) {
+                @opcache_invalidate(__DIR__ . '/../index.php', true);
+            }
+
             unset($_SESSION['token']);
 
             $_SESSION = array();
