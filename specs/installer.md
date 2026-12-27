@@ -110,7 +110,7 @@
 | GD | `function_exists('gd_info')` | True |
 | PDO MySQL | `extension_loaded('pdo_mysql') && class_exists('PDO')` | True |
 | Main engine | `is_file('lib/main.php')` | True |
-| Loader | `file_exists('Autoloader.php')` | True |
+| Loader | `file_exists('lib/Autoloader.php')` | True |
 | Log directory | `is_dir('public/log') && is_writable('public/log')` | True |
 | Cache directory | `is_dir('public/cache') && is_writable('public/cache')` | True |
 | Sessions directory | `is_dir('public/files/cache/sessions') && is_writable(...)` | True |
@@ -123,7 +123,7 @@
 
 - **No network requests** on page load
 - On **"All Good! Continue"** click:
-  - `GET update-step.php?step=2` (fetch)
+  - `POST update-step.php` (fetch) with `step=2` and `csrf_token`
   - Response: `{"success": true, "step_reached": 2}`
   - Session updated on server side
 - No external CDN calls except Google Fonts (Outfit) preconnect
@@ -212,9 +212,9 @@
 
 ### Expected Network Behaviour
 
-- Clicking **"Next: Database →"** triggers:
-  - `GET update-step.php?step=3` (fetch)
-  - Response: `{"success": true, "step_reached": 3}`
+- Clicking **"Next: Database →"** only switches the visible step; step 3 is unlocked
+  server-side by successful `POST validate-db.php` (the client cannot record steps 3/4
+  through `update-step.php`).
 - Clicking **"← Back to Requirements"**:
   - No network call (purely client-side `goToStep(1)`)
 
@@ -288,22 +288,24 @@
 | Host | Not empty (`trim()`) |
 | Database Name | Not empty (`trim()`) |
 | Username | Not empty (`trim()`) |
-| Any missing | `alert("Hard Error: Database Host, Name, and Username are required.")` |
+| Any missing | Inline `role="alert"` message: `Database Host, Name, and Username are required.` |
 
 #### AJAX endpoint (`validate-db.php`)
 
 | Check | Implementation |
 |-------|----------------|
+| Method | POST only; other methods return HTTP 405 |
 | config.php exists | Block: `{"success": false, "message": "Installation is already complete."}` |
-| CSRF token | Compare with `$_SESSION['csrf_token']`; fail: `{"success": false, "message": "CSRF validation failed."}` |
-| Empty fields | `{"success": false, "message": "All database fields are required."}` |
-| Port numeric | `ctype_digit()` check; fail: `{"success": false, "message": "Port must be a valid number."}` |
+| CSRF token | Constant-time compare with `$_SESSION['csrf_token']`; fail: HTTP 403 JSON |
+| Step gate | Requires session `install_step_reached >= 1`; fail: HTTP 403 JSON |
+| Empty fields | HTTP 400 `{"success": false, "message": "All database fields are required."}` |
+| Port numeric | 1–65535 range check; fail: HTTP 400 JSON |
 | MySQL connection | `new mysqli($host, $user, $pass, $name, $port)` with `@` suppression |
 | Error 2002 | `{"success": false, "message": "Server '{host}' not found or unreachable."}` |
 | Error 1045 | `{"success": false, "message": "Access denied for user '{user}'."}` |
 | Error 1049 | `{"success": false, "message": "Database '{name}' not found. Please create it first."}` |
 | Other error | `{"success": false, "message": "Database Error: {message}"}` |
-| Success | `{"success": true, "message": "Connection successful! Database is online."}` + sets `$_SESSION['install_step_reached'] = 3` |
+| Success | `{"success": true, "message": "Connection successful! Database is online."}` + `$_SESSION['install_step_reached'] = max(current, 3)` |
 
 #### Server-side (final POST in `index.php`)
 
@@ -317,17 +319,16 @@
    - `POST validate-db.php` with `FormData` containing `db_host`, `db_name`, `db_port`, `db_user`, `db_pass`, `csrf_token`
    - Button shows spinner + "Verifying..." (disabled)
    - On success: `{"success": true}` → hidden button revealed, session updated
-   - On failure: `alert("Database Connection Failed: " + message)` → button re-enabled
-   - On fetch error: `alert("System Error: Could not reach validation endpoint.")` → button re-enabled
+   - On failure: inline `#dbValidationError` (`role="alert"`) shows `"Database Connection Failed: " + message` → button re-enabled
+   - On fetch error: inline alert `"System Error: Could not reach the validation endpoint."` → button re-enabled
 
 2. **"Continue to Account →" click**:
-   - `GET update-step.php?step=4` (fetch)
-   - Response: `{"success": true, "step_reached": 4}`
+   - Pure client-side step switch; no progress POST is sent
 
 ### Expected Security Behaviour
 
-- CSRF token validated on AJAX endpoint
-- Input sanitized with `escapeHTML()` and `trim()` on all fields
+- CSRF token validated on AJAX endpoint with `hash_equals()`
+- Credentials are sent/stored raw and only escaped on output (so `&`, quotes and `< >` in passwords survive)
 - `mysqli_report(MYSQLI_REPORT_OFF)` — no internal error leakage
 - Connection attempt uses `@` suppression on mysqli constructor
 - Error messages are **user-friendly** and don't leak credentials

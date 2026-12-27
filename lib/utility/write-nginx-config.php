@@ -191,8 +191,8 @@ location ~* /(config\.php|composer\.(json|lock)|package(-lock)?\.json)$ {
     deny all;
 }
 
-# Framework and vendor source trees.
-location ~ ^/(lib|vendor)/ {
+# Framework, CLI and vendor source trees.
+location ~ ^/(bin|lib|vendor)/ {
     deny all;
 }
 

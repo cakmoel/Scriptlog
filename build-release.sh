@@ -5,17 +5,27 @@
 # Creates a production ZIP archive from Git-tracked files.
 #
 #   - Explicit production allowlist; only the default "blog" theme.
-#   - bin/ restricted to .htaccess and scriptlog.
+#   - CLI tooling (bin/ and lib/console/) is not shipped: the shared-hosting
+#     ZIP installs from a browser without SSH.
 #   - lib/vendor/ built from composer-runtime.json/.lock (no dev packages).
-#   - File modes taken from the Git index (644/755); directories 755.
-#   - Relative symlinks that stay inside the release are preserved;
+#   - composer.json/.lock never ship. Build-only inputs (composer-runtime.json,
+#     composer-runtime.lock, patches/) are removed before zipping.
+#   - File modes taken from the Git index (644/755). Directories are 755,
+#     except canonical writable runtime directories which are 775. No 0777 mode
+#     is ever shipped.
+#   - Writable runtime directories are materialized in the ZIP so extraction
+#     preserves their modes on every host.
+#   - Built for shared hosting without SSH: upload, extract on the server,
+#     run /install/.
+#   - The patch is verified in the bundled vendor before patches/ is removed.
+#   - The ZIP has no symlinks: internal file symlinks become copies;
 #     any other symlink fails the build.
 #   - config.php and .env files never ship.
 #   - The ZIP is validated, then atomically moved into place.
 #   - No wrapper directory inside the ZIP.
 #
 # Requirements: Linux with Bash 4.4+, GNU coreutils and findutils, Git,
-# PHP 8.0+, Composer 2, zip, unzip.
+# PHP 8.0+, Composer 2, zip, unzip (with -Z), patch.
 #
 # Usage: build-release.sh [-o PATH] [-q] [--require-clean]
 # Run from anywhere inside the Scriptlog Git repository.
@@ -48,8 +58,7 @@ INCLUDED_COUNT=0
 # Root-level files that ship. All of them are mandatory.
 ROOT_FILES=(
     "index.php" ".htaccess" "robots.txt" "rss.php" "atom.php" "sitemap.php"
-    "readme.html" "LICENSE.md" "README.md" "CHANGELOG.md" "composer.json"
-    "composer.lock" "composer-runtime.json" "composer-runtime.lock"
+    "readme.html" "LICENSE.md" "README.md" "CHANGELOG.md"
     "config.sample.php" "env.sample.md" "comments-post.php"
     "fetch-comments.php" "terms-of-use.html" "openapi.json"
 )
@@ -57,25 +66,62 @@ ROOT_FILES=(
 # Mandatory files below the root.
 NESTED_REQUIRED_FILES=(
     "install/index.php" "admin/index.php" "admin/plugins/index.php"
-    "api/index.php" "bin/.htaccess" "bin/scriptlog"
-    "patches/intervention-image-php84.patch" "public/index.php"
+    "api/index.php" "public/index.php"
     "public/cache/.htaccess" "public/cache/index.php"
     "public/cache/rate_limit/.htaccess" "public/log/.htaccess"
     "public/log/index.php" "public/log/unlock_attempts/.htaccess"
 )
 
+# Build-only inputs staged for Composer and removed before zipping.
+BUILD_ONLY_FILES=(
+    "composer-runtime.json" "composer-runtime.lock"
+)
+BUILD_ONLY_PATHS=(
+    "patches" "composer-runtime.json" "composer-runtime.lock"
+)
+PATCH_FILE="patches/intervention-image-php84.patch"
+PATCH_PACKAGE="intervention/image"
+
 # Mandatory directories; each must contain at least one tracked file.
 REQUIRED_DIRS=(
-    "admin" "admin/plugins/hello-world" "api" "install" "lib" "patches"
+    "admin" "admin/plugins/hello-world" "api" "install" "lib"
     "public/cache" "public/log" "public/files" "public/themes/blog"
+)
+
+# Canonical writable runtime directories. Must stay in sync with
+# installer_runtime_directories() in install/include/permissions.php.
+# These ship with mode 775 in the ZIP; every other directory ships as 755.
+RUNTIME_DIRS=(
+    "admin/plugins"
+    "public/cache"
+    "public/cache/rate_limit"
+    "public/log"
+    "public/log/unlock_attempts"
+    "public/files"
+    "public/files/pictures"
+    "public/files/pictures/large"
+    "public/files/pictures/medium"
+    "public/files/pictures/small"
+    "public/files/audio"
+    "public/files/video"
+    "public/files/docs"
+    "public/files/cache"
+    "public/files/cache/dotenv"
+    "public/files/cache/htmlpurifier"
+    "public/files/cache/sanitize"
+    "public/files/cache/scheduled"
+    "public/files/cache/sessions"
+    "public/files/cache/translations"
+    "public/themes"
 )
 
 # Paths that must never appear in the release.
 FORBIDDEN_PATHS=(
     ".git" ".github" ".agents" ".githooks" ".opencode" "QA" "assets"
-    "benchmark" "codecity" "docs" "e2e" "plan" "prompts" "profiling" "report"
+    "benchmark" "bin" "codecity" "docs" "e2e" "plan" "prompts" "profiling" "report"
     "screenshots" "specs" "socrates-blade" "tests" "tmp" "ui-enhancement"
     "valdur-valgus" "vendor-bin" "vendor" "config.php" ".env"
+    "composer.json" "composer.lock"
     "AGENTS.md" "CODE_OF_CONDUCT.md" "CONTRIBUTING.md" "SECURITY.md"
     "cookies.txt" "htaccess.sample.md" "privacy-policy.html" ".gitignore"
     ".gitleaks.toml" ".php-cs-fixer.dist.php" "eslint.config.mjs"
@@ -83,11 +129,8 @@ FORBIDDEN_PATHS=(
     "package.json" "package-lock.json" "skills-lock.json" "opencode.json"
     "xdebug-check.php" "xdebug-mode.sh" "deepshit.sh" "load-test.sh"
     "siege-tui.sh" "slt.sh" "soak-test.sh" "spike-test.sh" "stress-test.sh"
-    "k6-test.js"
-    "bin/coverage-budget.php" "bin/coverage-merge.php"
-    "bin/generate-composer-runtime.php" "bin/memory-check.sh"
-    "bin/memory-profile.php" "bin/php-security-check.php" "bin/phpmetrics"
-    "bin/preload.php" "public/themes/tastybites" "public/themes/restoblog"
+    "k6-test.js" "lib/console"
+    "public/themes/tastybites" "public/themes/restoblog"
     "public/themes/valdur" "public/themes/valgus"
 )
 
@@ -196,7 +239,7 @@ check_dependencies() {
         die "Bash 4.4 or newer is required."
     fi
 
-    for dependency in git php composer zip unzip cp find realpath mktemp awk; do
+    for dependency in git php composer zip unzip patch cp find realpath mktemp awk; do
         command -v "$dependency" >/dev/null 2>&1 ||
             die "Required command not found: $dependency"
     done
@@ -256,7 +299,8 @@ resolve_output_path() {
 check_source_manifests() {
     local item
 
-    for item in "${ROOT_FILES[@]}" "${NESTED_REQUIRED_FILES[@]}"; do
+    for item in "${ROOT_FILES[@]}" "${NESTED_REQUIRED_FILES[@]}" \
+                "${BUILD_ONLY_FILES[@]}" "$PATCH_FILE"; do
         [[ -f "$REPO_ROOT/$item" ]] ||
             die "Required source file is missing: $item"
     done
@@ -267,7 +311,7 @@ check_source_manifests() {
     done
 
     for item in "${ROOT_FILES[@]}" "${NESTED_REQUIRED_FILES[@]}" \
-                "${REQUIRED_DIRS[@]}"; do
+                "${REQUIRED_DIRS[@]}" "${BUILD_ONLY_FILES[@]}" "$PATCH_FILE"; do
         git ls-files --error-unmatch -- ":(literal)$item" >/dev/null 2>&1 ||
             die "Required item is not tracked by Git: $item"
     done
@@ -295,15 +339,17 @@ check_working_tree() {
 include_path() {
     local path="$1" root_file
 
-    for root_file in "${ROOT_FILES[@]}"; do
+    for root_file in "${ROOT_FILES[@]}" "${BUILD_ONLY_FILES[@]}"; do
         [[ "$path" == "$root_file" ]] && return 0
     done
 
+    # Build-only patch, staged for Composer and removed before zipping.
+    [[ "$path" == "$PATCH_FILE" ]] && return 0
+
     case "$path" in
         lib/vendor|lib/vendor/*)                return 1 ;;  # built by Composer
+        lib/console|lib/console/*)              return 1 ;;  # CLI-only
         admin/*|api/*|install/*|lib/*)          return 0 ;;
-        patches/intervention-image-php84.patch) return 0 ;;
-        bin/.htaccess|bin/scriptlog)            return 0 ;;
         public/index.php)                       return 0 ;;
         public/cache/*|public/log/*|public/files/*) return 0 ;;
         public/themes/blog/*)                   return 0 ;;
@@ -416,6 +462,21 @@ copy_production_files() {
     success "Production files copied."
 }
 
+# Create every canonical runtime directory in the staging tree, including
+# directories that are intentionally empty in Git (for example generated
+# thumbnail subdirectories). Empty directories are preserved in the ZIP and
+# get their final 775 mode in validate_final_structure.
+materialize_runtime_directories() {
+    local item
+
+    [[ -d "$RELEASE_DIR" ]] || die "Release directory does not exist."
+    for item in "${RUNTIME_DIRS[@]}"; do
+        mkdir -p -- "$RELEASE_DIR/$item" ||
+            die "Unable to create runtime directory: $item"
+    done
+    success "Runtime directories materialized."
+}
+
 # ------------------------------------------------------------
 # Release validation
 # ------------------------------------------------------------
@@ -433,6 +494,11 @@ validate_release_contents() {
             die "Release directory is empty: $item"
     done
 
+    for item in "${RUNTIME_DIRS[@]}"; do
+        [[ -d "$RELEASE_DIR/$item" ]] ||
+            die "Release runtime directory missing: $item"
+    done
+
     success "Required release contents verified."
 }
 
@@ -444,12 +510,6 @@ validate_exclusions() {
             die "Forbidden item found in release: $item"
         fi
     done
-
-    # bin/ holds exactly .htaccess and scriptlog, both regular files.
-    found="$(find "$RELEASE_DIR/bin" -mindepth 1 -printf '%y %P\n' | LC_ALL=C sort)" ||
-        die "Unable to inspect bin/."
-    [[ "$found" == $'f .htaccess\nf scriptlog' ]] ||
-        die "bin/ must contain exactly .htaccess and scriptlog."
 
     # public/themes/ holds the blog directory and nothing else.
     found="$(find "$RELEASE_DIR/public/themes" -mindepth 1 -maxdepth 1 -printf '%y %P\n')" ||
@@ -484,6 +544,21 @@ validate_symlinks() {
     done < <(find "$RELEASE_DIR" -type l -print0)
 
     success "Symlinks verified."
+}
+
+# Hosting file managers may not restore symlinks. Call after validate_symlinks.
+materialize_symlinks() {
+    local link resolved
+
+    while IFS= read -r -d '' link; do
+        resolved="$(realpath -e -- "$link")" ||
+            die "Unable to resolve symlink: ${link#"$RELEASE_DIR"/}"
+        [[ -f "$resolved" ]] ||
+            die "Directory symlinks are not supported: ${link#"$RELEASE_DIR"/}"
+        rm -- "$link"
+        cp -p -- "$resolved" "$link" ||
+            die "Unable to replace symlink: ${link#"$RELEASE_DIR"/}"
+    done < <(find "$RELEASE_DIR" -type l -print0)
 }
 
 # ------------------------------------------------------------
@@ -582,6 +657,39 @@ validate_vendor() {
     success "Bundled vendor directory verified."
 }
 
+# The server cannot re-run Composer, so prove the patch is in the shipped code:
+# a patch that is applied can be cleanly reversed (dry run, no fuzz).
+verify_patch_applied() {
+    local package="$RELEASE_DIR/lib/vendor/$PATCH_PACKAGE" level
+
+    if [[ ! -d "$package" ]]; then
+        manifest_uses_patches "$RELEASE_DIR/composer-runtime.json" &&
+            die "Patches are declared but $PATCH_PACKAGE is not installed."
+        return 0
+    fi
+
+    for level in 1 0 2 4; do
+        if patch -d "$package" "-p$level" -R -F0 -f -s --dry-run \
+                <"$RELEASE_DIR/$PATCH_FILE" >/dev/null 2>&1; then
+            success "Patch verified in $PATCH_PACKAGE."
+            return 0
+        fi
+    done
+
+    die "Patch is NOT applied to $PATCH_PACKAGE: $PATCH_FILE"
+}
+
+remove_build_only_files() {
+    local item
+
+    for item in "${BUILD_ONLY_PATHS[@]}"; do
+        rm -rf -- "${RELEASE_DIR:?}/$item" ||
+            die "Unable to remove build-only path: $item"
+    done
+
+    success "Build-only files removed."
+}
+
 validate_final_structure() {
     log "Checking final release structure..."
 
@@ -589,12 +697,23 @@ validate_final_structure() {
     validate_release_contents
     validate_exclusions
     validate_symlinks
+    materialize_symlinks
 
-    [[ -x "$RELEASE_DIR/bin/scriptlog" ]] ||
-        die "bin/scriptlog is not executable (commit it with mode 755)."
+    local item
+    for item in "${BUILD_ONLY_PATHS[@]}"; do
+        [[ ! -e "$RELEASE_DIR/$item" && ! -L "$RELEASE_DIR/$item" ]] ||
+            die "Build-only item must not ship: $item"
+    done
 
     find "$RELEASE_DIR" -type d -exec chmod 755 {} + ||
         die "Unable to set directory permissions."
+
+    for item in "${RUNTIME_DIRS[@]}"; do
+        [[ -d "$RELEASE_DIR/$item" ]] ||
+            die "Release runtime directory missing: $item"
+        chmod 775 -- "$RELEASE_DIR/$item" ||
+            die "Unable to set writable directory permissions: $item"
+    done
 
     success "Final release structure verified."
 }
@@ -608,7 +727,7 @@ create_archive() {
 
     [[ -d "$RELEASE_DIR" ]] || die "Release directory does not exist."
 
-    # -y stores symlinks as symlinks instead of copying their targets.
+    # -y: never follow a symlink (none should remain at this point).
     ( cd "$RELEASE_DIR" && zip -X -y -q -r "$TEMP_ZIP" . ) ||
         die "ZIP archive creation failed."
 
@@ -631,8 +750,13 @@ validate_archive() {
             die "Required ZIP entry is missing: $item"
     done
 
+    for item in "${RUNTIME_DIRS[@]}"; do
+        grep -Fxq -- "$item/" <<<"$entries" ||
+            die "Required ZIP runtime directory is missing: $item/"
+    done
+
     bad="$(
-        FORBIDDEN="$(printf '%s\n' "${FORBIDDEN_PATHS[@]}")" awk '
+        FORBIDDEN="$(printf '%s\n' "${FORBIDDEN_PATHS[@]}" "${BUILD_ONLY_PATHS[@]}")" awk '
             BEGIN { n = split(ENVIRON["FORBIDDEN"], f, "\n") }
             /^\// || /(^|\/)\.\.(\/|$)/ { print; exit }
             { for (i = 1; i <= n; i++)
@@ -642,7 +766,35 @@ validate_archive() {
 
     [[ -z "$bad" ]] || die "Forbidden archive entry: $bad"
 
-    success "ZIP integrity and contents verified."
+    bad="$(
+        unzip -Z "$TEMP_ZIP" | RUNTIME_DIRS="$(printf '%s\n' "${RUNTIME_DIRS[@]}")" awk '
+            BEGIN {
+                n = split(ENVIRON["RUNTIME_DIRS"], items, "\n")
+                for (i = 1; i <= n; i++) runtime[items[i]] = 1
+            }
+            /^[-dl][-rwxstST]{9}[ \t]/ {
+                perms = $1
+                name = $0
+                for (i = 0; i < 8; i++) sub(/^[^ \t]+[ \t]+/, "", name)
+                if (substr(perms, 1, 1) == "d") {
+                    base = name
+                    sub(/\/$/, "", base)
+                    expected = (base in runtime) ? "drwxrwxr-x" : "drwxr-xr-x"
+                    if (perms != expected) {
+                        print name " (" perms ", expected " expected ")"
+                        exit
+                    }
+                } else if (substr(perms, 9, 1) == "w") {
+                    print name " (" perms ", world-writable)"
+                    exit
+                }
+            }
+        '
+    )" || die "Unable to inspect ZIP entry modes."
+
+    [[ -z "$bad" ]] || die "Unsafe ZIP entry mode: $bad"
+
+    success "ZIP integrity, contents and permissions verified."
 }
 
 publish_archive() {
@@ -664,7 +816,19 @@ publish_archive() {
     success "Production release published."
 }
 
+# Minimum PHP the bundled vendor/ will accept, from Composer's platform check.
+required_php_version() {
+    local file="$RELEASE_DIR/lib/vendor/composer/platform_check.php" id
+
+    [[ -f "$file" ]] || return 0
+    id="$(awk 'match($0, /PHP_VERSION_ID >= [0-9]+/) {
+              print substr($0, RSTART + 18, RLENGTH - 18); exit }' "$file")"
+    [[ -z "$id" ]] ||
+        printf '%d.%d.%d' $((id / 10000)) $((id / 100 % 100)) $((id % 100))
+}
+
 print_report() {
+    local php_version
     if [[ "$QUIET" == true ]]; then
         printf '[OK] Release built: %s\n' "$OUTPUT_PATH"
         return 0
@@ -679,10 +843,16 @@ print_report() {
     printf 'Archive size:     %s\n' "$(du -h -- "$OUTPUT_PATH" | awk '{print $1}')"
     printf 'Tracked included: %s\n' "$INCLUDED_COUNT"
 
-    printf '\nNext steps:\n'
-    printf '  1. Upload the ZIP to your hosting account.\n'
-    printf '  2. Extract its contents into the document root.\n'
-    printf '  3. Configure writable directory permissions.\n'
+    php_version="$(required_php_version)"
+    if [[ -n "$php_version" ]]; then
+        printf 'Server PHP:       %s or newer\n' "$php_version"
+    fi
+
+    printf '\nNext steps (hosting control panel only, no SSH):\n'
+    printf '  1. Select the PHP version and create a database.\n'
+    printf '  2. Upload the ZIP into the document root with File Manager.\n'
+    printf '  3. Extract the ZIP on the server (not on your desktop) so its\n'
+    printf '     folder permissions (755/775) are preserved.\n'
     printf '  4. Open https://your-domain.com/install/\n'
     printf '  5. Complete installation and remove install/.\n\n'
     success "Scriptlog production release build completed."
@@ -704,11 +874,14 @@ main() {
     check_working_tree
     prepare_build_directory
     copy_production_files
+    materialize_runtime_directories
     validate_release_contents
     validate_exclusions
     validate_symlinks
     build_production_vendor
     validate_vendor
+    verify_patch_applied
+    remove_build_only_files
     validate_final_structure
     create_archive
     validate_archive

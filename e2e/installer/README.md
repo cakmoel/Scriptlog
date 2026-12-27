@@ -4,8 +4,8 @@ Browser tests for the first-time installation wizard, run against **two** throw-
 
 | Target | URL | Application copy | Database |
 |--------|-----|------------------|----------|
-| root | `http://127.0.0.1:8097/` | `.playwright-installer/root` | `blogware_e2e_install_root` |
-| sub-directory | `http://127.0.0.1:8098/weblog/` | `.playwright-installer/sub/weblog` | `blogware_e2e_install_sub` |
+| root | `http://localhost:8097/` | `.playwright-installer/root` | `blogware_e2e_install_root` |
+| sub-directory | `http://localhost:8098/weblog/` | `.playwright-installer/sub/weblog` | `blogware_e2e_install_sub` |
 
 This is the suite that proves `https://example.com/install` and `https://example.com/weblog/install` both work, including every URL the wizard and the installed site emit.
 
@@ -31,7 +31,7 @@ Reports land in `playwright-report/installer/`.
 | Variable | Default | Purpose |
 |----------|---------|---------|
 | `SCRIPTLOG_E2E_PHP` | `php` | PHP binary used by `prepare.mjs` for the DB reset |
-| `SCRIPTLOG_E2E_DB_HOST` | `127.0.0.1` | Database host used by the reset script **and** typed into step 3 |
+| `SCRIPTLOG_E2E_DB_HOST` | `127.0.0.1` | Database host used by the reset script **and** typed into step 3 (the browser origin is always `localhost`) |
 | `SCRIPTLOG_E2E_DB_PORT` | `3306` | Database port |
 | `SCRIPTLOG_E2E_DB_USER` | `blogwareuser` | Database user |
 | `SCRIPTLOG_E2E_DB_PASS` | `userblogware` | Database password |
@@ -52,9 +52,12 @@ The credentials are passed to the spec through `process.env` (see the top of `in
    `config.php`) are refused, real files/directories are served, `/api/*` goes to
    `api/index.php`, everything else goes to `index.php`, and a directory request
    without a trailing slash gets Apache's `DirectorySlash` 301.
-4. `installer.spec.ts` runs a serial five-test flow per target: wizard reachability,
-   the four wizard steps (including a rejected database password), post-install
-   routing/API, installer lock-down plus secret exposure, and a real admin login.
+4. `installer.spec.ts` runs a serial six-test flow per target on `localhost`:
+   wizard reachability plus accessibility basics, endpoint method/CSRF/step-gate
+   enforcement, the four wizard steps with real clicks (including an inline
+   rejected database password and a special-character admin password), post-install
+   routing/API plus generated `.env` URLs, installer lock-down/secret exposure and
+   safe recovery pages (`setup-db.php`, invalid finish token), and a real admin login.
 
 ## What is intentionally *not* covered here
 
@@ -63,6 +66,9 @@ The credentials are passed to the spec through `process.env` (see the top of `in
   and a manual Apache smoke test (`plan/SUBDIRECTORY_INSTALL_FIX_PLAN.md`).
 - **Nginx/IIS branches** of `generate_server_config()`, and email delivery.
 - **Non-English locales** in the wizard (the language dropdown is set to `en`).
+- **Full `setup-db.php` recovery form submission** (the post-install "already
+  installed" branch and its homepage link are covered; completing the recovery
+  form is covered by unit/helper tests and manual checks).
 
 ## Cleanup
 

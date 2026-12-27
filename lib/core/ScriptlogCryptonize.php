@@ -310,8 +310,8 @@ class ScriptlogCryptonize
             // avoids a spurious EPERM warning when a maintenance script runs
             // under a different user than the one that created the key.
             $currentMode = @fileperms($keyFile);
-            if ($currentMode !== false && ($currentMode & 0777) !== 0644) {
-                chmod($keyFile, 0644);
+            if ($currentMode !== false && ($currentMode & 0777) !== 0640) {
+                @chmod($keyFile, 0640);
             }
 
             if (strpos($keyFile, '.php') !== false) {
@@ -626,7 +626,7 @@ class ScriptlogCryptonize
 
         $phpContent = "<?php\n// Encryption key generated on " . date('Y-m-d H:i:s') . "\n// Do not delete or modify this file\nreturn '" . addslashes($keyAscii) . "';";
         file_put_contents($newKeyFile, $phpContent);
-        chmod($newKeyFile, 0644);
+        @chmod($newKeyFile, 0640);
 
         return $newKeyFile;
     }

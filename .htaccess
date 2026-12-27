@@ -63,8 +63,9 @@
 # Block access to sensitive directories
 <IfModule mod_rewrite.c>
     RewriteRule ^(lib)/ - [F,L]
+    RewriteRule ^(bin)/ - [F,L]
     # C2: migration scripts run DDL unauthenticated over the web; they are
-    # CLI-only (each script 404s off-CLI too — defense in depth).
+    # CLI-only (each script 404s off-CLI too - defense in depth).
     RewriteRule ^install/migrate-.*\.php$ - [F,L]
 </IfModule>
 
@@ -73,6 +74,7 @@
 <IfModule mod_rewrite.c>
     RewriteRule ^public/log/ - [F,L]
     RewriteRule ^public/cache/ - [F,L]
+    RewriteRule ^public/files/cache/ - [F,L]
 </IfModule>
 
 # =============================================
@@ -92,9 +94,9 @@
     # API routes (the ^api/ pattern is already scoped to this directory; do not
     # add a root-absolute %{REQUEST_URI} ^/api condition - it fails in sub-dirs)
     RewriteRule ^api/(.*)$ api/index.php [QSA,L]
-    RewriteCond %{REQUEST_FILENAME} !-d 
-    RewriteCond %{REQUEST_FILENAME} !-f 
-    RewriteCond %{REQUEST_FILENAME} !-l 
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-l
     # Only route known application prefixes to index.php
     RewriteRule ^(post|page|blog|category|archive|archives|tag|privacy|search|locale|download|download_file)(/.*)?$ index.php [QSA,L]
     RewriteRule ^$ index.php [QSA,L]

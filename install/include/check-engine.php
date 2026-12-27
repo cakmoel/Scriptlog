@@ -23,6 +23,45 @@ function check_php_version()
 }
 
 /**
+ * Start the installer session with hardened cookie parameters.
+ *
+ * Keeps installer session state separate from the application session lifecycle
+ * while setting HttpOnly, SameSite=Lax and (when HTTPS is detected) Secure
+ * cookie flags on PHP versions that support array cookie parameters.
+ *
+ * @return void
+ */
+function installer_session_start()
+{
+    if (session_status() !== PHP_SESSION_NONE) {
+        return;
+    }
+
+    if (function_exists('is_ssl')) {
+        $secure = is_ssl();
+    } else {
+        $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (isset($_SERVER['SERVER_PORT']) && (string) $_SERVER['SERVER_PORT'] === '443')
+            || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower((string) $_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https');
+    }
+
+    if (PHP_VERSION_ID >= 70300) {
+        session_set_cookie_params([
+            'lifetime' => 0,
+            'path' => '/',
+            'domain' => '',
+            'secure' => $secure,
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+    } else {
+        session_set_cookie_params(0, '/', '', $secure, true);
+    }
+
+    session_start();
+}
+
+/**
  * check_mysql_version()
  *
  * Checking mysql version
@@ -151,7 +190,13 @@ function get_browser_Version()
 function check_web_server()
 {
 
-    $get_web_server = isset($_SERVER['SERVER_SOFTWARE']) ? $_SERVER['SERVER_SOFTWARE'] : $_SERVER['SERVER_NAME'];
+    if (isset($_SERVER['SERVER_SOFTWARE']) && $_SERVER['SERVER_SOFTWARE'] !== '') {
+        $get_web_server = $_SERVER['SERVER_SOFTWARE'];
+    } elseif (isset($_SERVER['SERVER_NAME']) && $_SERVER['SERVER_NAME'] !== '') {
+        $get_web_server = $_SERVER['SERVER_NAME'];
+    } else {
+        $get_web_server = 'Unknown';
+    }
 
     $slice = explode("/", $get_web_server);
 
@@ -186,6 +231,26 @@ function check_main_dir()
 function check_loader()
 {
     return (file_exists(APP_PATH . '../lib/Autoloader.php')) ? true : false;
+}
+
+/**
+ * Check that the application root is writable (config.php/.env).
+ *
+ * @return bool
+ */
+function check_application_root()
+{
+    return (is_dir(APP_PATH . '..') && is_writable(APP_PATH . '..'));
+}
+
+/**
+ * Check that the installer directory is writable (purge after setup).
+ *
+ * @return bool
+ */
+function check_install_dir()
+{
+    return (is_dir(APP_PATH) && is_writable(APP_PATH));
 }
 
 /**
@@ -238,6 +303,26 @@ function check_plugin_dir()
 function check_session_dir()
 {
     return (is_dir(APP_PATH . '../public/files/cache/sessions') && is_writable(APP_PATH . '../public/files/cache/sessions'));
+}
+
+/**
+ * Checking uploaded media files root directory is writable.
+ *
+ * @return bool
+ */
+function check_files_dir()
+{
+    return (is_dir(APP_PATH . '../public/files') && is_writable(APP_PATH . '../public/files'));
+}
+
+/**
+ * Checking file cache directory is writable.
+ *
+ * @return bool
+ */
+function check_file_cache_dir()
+{
+    return (is_dir(APP_PATH . '../public/files/cache') && is_writable(APP_PATH . '../public/files/cache'));
 }
 
 /**
@@ -319,7 +404,7 @@ function check_character_type()
 function check_uri_determination()
 {
 
-    return (isset($_SERVER['REQUEST_URI']) || isset($_SERVER['PHP_SELF']) || isset($_SERVER['PHP_INFO'])) ? true : false;
+    return (isset($_SERVER['REQUEST_URI']) || isset($_SERVER['PHP_SELF']) || isset($_SERVER['PATH_INFO'])) ? true : false;
 }
 
 /**

@@ -8,8 +8,8 @@ import { defineConfig, devices } from '@playwright/test';
  * already-installed tree in the document root, this config runs two throw-away
  * copies of the application through the real installation wizard:
  *
- *   http://127.0.0.1:8097/          root install      (document root = app)
- *   http://127.0.0.1:8098/weblog/   sub-directory     (app under /weblog)
+ *   http://localhost:8097/          root install      (document root = app)
+ *   http://localhost:8098/weblog/   sub-directory     (app under /weblog)
  *
  * Each webServer command prepares its own copy and database first (see
  * e2e/installer/prepare.mjs), so the two installs never share files or tables
@@ -51,7 +51,7 @@ export default defineConfig({
     {
       command:
         'node e2e/installer/prepare.mjs root && php -S 127.0.0.1:8097 -d variables_order=EGPCS -d display_errors=1 -t .playwright-installer/root e2e/installer/router.php',
-      url: 'http://127.0.0.1:8097/',
+      url: 'http://localhost:8097/',
       reuseExistingServer: false,
       timeout: 300_000,
       env: {
@@ -61,7 +61,7 @@ export default defineConfig({
     {
       command:
         'node e2e/installer/prepare.mjs sub && php -S 127.0.0.1:8098 -d variables_order=EGPCS -d display_errors=1 -t .playwright-installer/sub e2e/installer/router.php',
-      url: 'http://127.0.0.1:8098/weblog/',
+      url: 'http://localhost:8098/weblog/',
       reuseExistingServer: false,
       timeout: 300_000,
       env: {

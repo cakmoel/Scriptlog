@@ -101,7 +101,7 @@ final class WriteNginxConfigTest extends TestCase
         # Hidden files, except .well-known.
         $this->assertStringContainsString('location ~ /\.(?!well-known(?:/|$)) {', $content);
         # Framework/vendor trees and sensitive app files.
-        $this->assertStringContainsString('location ~ ^/(lib|vendor)/ {', $content);
+        $this->assertStringContainsString('location ~ ^/(bin|lib|vendor)/ {', $content);
         $this->assertStringContainsString('location ~* /(config\\.php|composer\\.(json|lock)|package(-lock)?\\.json)$ {', $content);
         # No PHP execution in upload/cache directories.
         $this->assertStringContainsString('location ~* ^/public/(files|cache)/.*\\.(php\\d?|phtml|phar)$ {', $content);

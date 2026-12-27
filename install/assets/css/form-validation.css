@@ -214,17 +214,66 @@ body {
   background: var(--input-bg);
 }
 
+/* Keyboard focus visibility */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid #7FFF00;
+  outline-offset: 2px;
+}
+
+/* Skip link */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 10000;
+  padding: 0.75rem 1rem;
+  background: #000080;
+  color: #fff;
+  font-weight: 700;
+  border-radius: 0 0 0.5rem 0;
+}
+
+.skip-link:focus {
+  left: 1rem;
+  color: #7FFF00;
+}
+
+/* Reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .btn:hover,
+  .sys-card:hover {
+    transform: none;
+  }
+}
+
 /* Steps */
 .step-container {
   display: flex;
   gap: 1rem;
   margin-bottom: 3rem;
+  padding-left: 0;
+  list-style: none;
 }
 
 .step-item {
   flex: 1;
   text-align: center;
   position: relative;
+  list-style: none;
 }
 
 .step-number {

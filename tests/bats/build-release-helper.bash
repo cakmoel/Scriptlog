@@ -28,6 +28,7 @@ make_fixture_repo() {
             printf 'fixture %s\n' "$f" > "$f"
         done
         chmod 755 bin/scriptlog
+        chmod 755 install/index.php
         cat > composer-runtime.json <<'JSON'
 { "name": "fixture/runtime", "description": "fixture", "license": "MIT",
   "require": {}, "config": { "vendor-dir": "lib/vendor" } }

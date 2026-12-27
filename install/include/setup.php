@@ -15,20 +15,199 @@
 require_once dirname(__FILE__) . DIRECTORY_SEPARATOR . 'check-engine.php';
 require_once dirname(__FILE__) . DIRECTORY_SEPARATOR . 'dbtable.php';
 
-function current_url() // returning current url
+/**
+ * Current installer directory URL.
+ *
+ * Returns the URL of the directory containing the running installer script,
+ * with a trailing slash. Works for root and sub-directory deployments, for
+ * script-form paths ("/weblog/install/index.php") and directory-form paths
+ * ("/weblog/install/"), and falls back to SCRIPT_NAME when PHP_SELF is absent.
+ *
+ * @return string
+ */
+function current_url()
 {
-    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== "off") ? "https" : "http";
-    $host = isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : (isset($_SERVER['SERVER_NAME']) ? $_SERVER['SERVER_NAME'] : '');
+    $scheme = (function_exists('is_ssl') ? is_ssl() : (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')) ? 'https' : 'http';
 
-    $phpSelf = $_SERVER['PHP_SELF'];
+    if (isset($_SERVER['HTTP_HOST']) && $_SERVER['HTTP_HOST'] !== '') {
+        $host = $_SERVER['HTTP_HOST'];
+    } elseif (isset($_SERVER['SERVER_NAME']) && $_SERVER['SERVER_NAME'] !== '') {
+        $host = $_SERVER['SERVER_NAME'];
+    } else {
+        $host = 'localhost';
+    }
 
-    $path = dirname(rtrim($phpSelf, '/'));
+    $phpSelf = isset($_SERVER['PHP_SELF']) && $_SERVER['PHP_SELF'] !== ''
+        ? $_SERVER['PHP_SELF']
+        : (isset($_SERVER['SCRIPT_NAME']) ? $_SERVER['SCRIPT_NAME'] : '');
 
-    if ($path === '/') {
+    $phpSelf = str_replace('\\', '/', (string) $phpSelf);
+
+    $queryPosition = strpos($phpSelf, '?');
+    if ($queryPosition !== false) {
+        $phpSelf = substr($phpSelf, 0, $queryPosition);
+    }
+
+    if ($phpSelf !== '' && substr($phpSelf, 0, 1) !== '/') {
+        $phpSelf = '/' . $phpSelf;
+    }
+
+    $phpSelf = rtrim($phpSelf, '/');
+
+    if ($phpSelf === '') {
+        $path = '';
+    } elseif (substr(basename($phpSelf), -4) === '.php') {
+        $path = dirname($phpSelf);
+    } else {
+        $path = $phpSelf;
+    }
+
+    if ($path === '.' || $path === '/' || $path === DIRECTORY_SEPARATOR) {
         $path = '';
     }
 
-    return $scheme . "://" . $host . $path . '/';
+    return $scheme . '://' . $host . $path . '/';
+}
+
+/**
+ * Language codes supported by the installer.
+ *
+ * @return string[]
+ */
+function installer_supported_languages()
+{
+    return ['en', 'id', 'fr', 'es', 'ru', 'zh', 'ar'];
+}
+
+/**
+ * Check whether a site language code is supported by the installer.
+ *
+ * @param string $language
+ * @return bool
+ */
+function installer_is_supported_language($language)
+{
+    return in_array((string) $language, installer_supported_languages(), true);
+}
+
+/**
+ * All table names created by a complete installation (26 base tables).
+ *
+ * @param string $prefix Table prefix.
+ * @return string[]
+ */
+function installer_required_tables($prefix = '')
+{
+    $prefix = (string) $prefix;
+
+    return [
+        $prefix . 'tbl_users',
+        $prefix . 'tbl_user_token',
+        $prefix . 'tbl_topics',
+        $prefix . 'tbl_themes',
+        $prefix . 'tbl_theme_licenses',
+        $prefix . 'tbl_settings',
+        $prefix . 'tbl_posts',
+        $prefix . 'tbl_post_topic',
+        $prefix . 'tbl_plugin',
+        $prefix . 'tbl_menu',
+        $prefix . 'tbl_mediameta',
+        $prefix . 'tbl_media',
+        $prefix . 'tbl_media_download',
+        $prefix . 'tbl_comments',
+        $prefix . 'tbl_login_attempt',
+        $prefix . 'tbl_consents',
+        $prefix . 'tbl_data_requests',
+        $prefix . 'tbl_privacy_logs',
+        $prefix . 'tbl_languages',
+        $prefix . 'tbl_translations',
+        $prefix . 'tbl_download_log',
+        $prefix . 'tbl_privacy_policies',
+        $prefix . 'tbl_api_keys',
+        $prefix . 'tbl_api_idempotency',
+        $prefix . 'tbl_cli_audit_log',
+        $prefix . 'tbl_migrations',
+    ];
+}
+
+/**
+ * Validate a database port number (1-65535).
+ *
+ * @param mixed $port
+ * @return bool
+ */
+function installer_validate_database_port($port)
+{
+    if (!is_scalar($port)) {
+        return false;
+    }
+
+    $port = (string) $port;
+
+    if ($port === '' || !ctype_digit($port)) {
+        return false;
+    }
+
+    $number = (int) $port;
+
+    return $number >= 1 && $number <= 65535;
+}
+
+/**
+ * Validate an administrator username.
+ *
+ * Rules: 8-20 characters, at least one letter, letters/digits/dot/underscore
+ * only, no leading/trailing dot or underscore, no consecutive dot/underscore.
+ *
+ * @param string $username
+ * @return bool
+ */
+function installer_validate_admin_username($username)
+{
+    $username = (string) $username;
+
+    if (strlen($username) < 8 || strlen($username) > 20) {
+        return false;
+    }
+
+    if (preg_match('/[A-Za-z]/', $username) !== 1) {
+        return false;
+    }
+
+    return preg_match('/^(?=.{8,20}$)(?![_.])(?!.*[_.]{2})[a-zA-Z0-9._]+(?<![_.])$/', $username) === 1;
+}
+
+/**
+ * Validate an administrator password against its confirmation.
+ *
+ * Validates the raw password value (no HTML escaping) so characters such as
+ * "&", "<" or quotes are stored and hashed exactly as entered.
+ *
+ * @param string $password
+ * @param string $confirm
+ * @return bool
+ */
+function installer_validate_admin_password($password, $confirm)
+{
+    $password = (string) $password;
+    $confirm = (string) $confirm;
+
+    if ($password === '' || $confirm === '' || $password !== $confirm) {
+        return false;
+    }
+
+    return preg_match('/^\S*(?=\S{8,})(?=\S*[a-z])(?=\S*[\W])(?=\S*[A-Z])(?=\S*[\d])\S*$/', $password) === 1;
+}
+
+/**
+ * Validate a user supplied table prefix.
+ *
+ * @param string $prefix
+ * @return bool
+ */
+function installer_validate_table_prefix($prefix)
+{
+    return preg_match('/^[a-zA-Z0-9]+_$/', (string) $prefix) === 1;
 }
 
 /**
@@ -324,41 +503,59 @@ function install_database_table($link, $protocol, $server_host, $user_login, $us
 
     if ($link instanceof mysqli) {
         #create users table
-        $link->query($tblUser);
+        if ($link->query($tblUser) === false) {
+            throw new RuntimeException('Failed to create the users table. Please check database permissions.');
+        }
 
         #save administrator
         $createAdmin = $link->prepare($saveAdmin);
 
-        if (false !== $createAdmin) {
-            $createAdmin->bind_param("ssssss", $user_login, $user_email, $shield_pass, $user_level, $date_registered, $user_session);
-            $createAdmin->execute();
+        if (false === $createAdmin) {
+            throw new RuntimeException('Failed to prepare the administrator account. Please check database permissions.');
+        }
+
+        $createAdmin->bind_param("ssssss", $user_login, $user_email, $shield_pass, $user_level, $date_registered, $user_session);
+        $createAdmin->execute();
+
+        if ($link->insert_id < 1 || $createAdmin->affected_rows < 1) {
+            throw new RuntimeException('Failed to create the administrator account. Please check database permissions.');
         }
 
         if ($link->insert_id && $createAdmin->affected_rows > 0) {
             // create other database tables
-            $link->query($tblUserToken);
-            $link->query($tblPost);
-            $link->query($tblTopic);
-            $link->query($tblPostTopic);
-            $link->query($tblComment);
-            $link->query($tblLoginAttempt);
-            $link->query($tblMenu);
-            $link->query($tblMedia);
-            $link->query($tblMediaMeta);
-            $link->query($tblMediaDownload);
-            $link->query($tblPlugin);
-            $link->query($tblSetting);
-            $link->query($tblTheme);
-            $link->query($tblThemeLicenses);
-            $link->query($tblConsents);
-            $link->query($tblDataRequests);
-            $link->query($tblPrivacyLogs);
-            $link->query($tblLanguage);
-            $link->query($tblTranslation);
-            $link->query($tblPrivacyPolicy);
-            $link->query($tblDownloadLog);
-            $link->query($tblApiKeys);
-            $link->query($tblApiIdempotency);
+            $tableStatements = [
+                $prefix . 'tbl_user_token' => $tblUserToken,
+                $prefix . 'tbl_posts' => $tblPost,
+                $prefix . 'tbl_topics' => $tblTopic,
+                $prefix . 'tbl_post_topic' => $tblPostTopic,
+                $prefix . 'tbl_comments' => $tblComment,
+                $prefix . 'tbl_login_attempt' => $tblLoginAttempt,
+                $prefix . 'tbl_menu' => $tblMenu,
+                $prefix . 'tbl_media' => $tblMedia,
+                $prefix . 'tbl_mediameta' => $tblMediaMeta,
+                $prefix . 'tbl_media_download' => $tblMediaDownload,
+                $prefix . 'tbl_plugin' => $tblPlugin,
+                $prefix . 'tbl_settings' => $tblSetting,
+                $prefix . 'tbl_themes' => $tblTheme,
+                $prefix . 'tbl_theme_licenses' => $tblThemeLicenses,
+                $prefix . 'tbl_consents' => $tblConsents,
+                $prefix . 'tbl_data_requests' => $tblDataRequests,
+                $prefix . 'tbl_privacy_logs' => $tblPrivacyLogs,
+                $prefix . 'tbl_languages' => $tblLanguage,
+                $prefix . 'tbl_translations' => $tblTranslation,
+                $prefix . 'tbl_privacy_policies' => $tblPrivacyPolicy,
+                $prefix . 'tbl_download_log' => $tblDownloadLog,
+                $prefix . 'tbl_api_keys' => $tblApiKeys,
+                $prefix . 'tbl_api_idempotency' => $tblApiIdempotency,
+                $prefix . 'tbl_cli_audit_log' => $tblCliAuditLog,
+                $prefix . 'tbl_migrations' => $tblCliMigrations,
+            ];
+
+            foreach ($tableStatements as $tableName => $tableStatement) {
+                if ($link->query($tableStatement) === false) {
+                    throw new RuntimeException('Failed to create database table ' . $tableName . '. Please check database permissions.');
+                }
+            }
 
             // insert configuration - app_key
             $recordAppKey = $link->prepare($saveSettings);
@@ -611,11 +808,19 @@ function install_database_table($link, $protocol, $server_host, $user_login, $us
             $recordPlugin->bind_param("sssssssi", $plugin_name, $plugin_link, $plugin_directory, $plugin_desc, $plugin_status, $plugin_level, $plugin_manifest, $plugin_sort);
             $recordPlugin->execute();
 
-            if ($recordAppKey->affected_rows > 0) {
-                install_i18n_data($link, $prefix, $site_language);
-
-                $link->close();
+            if ($recordAppKey->affected_rows < 1) {
+                throw new RuntimeException('Failed to save application settings. Please check database permissions.');
             }
+
+            foreach (installer_required_tables($prefix) as $requiredTable) {
+                if (!check_dbtable($link, $requiredTable)) {
+                    throw new RuntimeException('Database installation is incomplete. Please check that the database user can create tables.');
+                }
+            }
+
+            install_i18n_data($link, $prefix, $site_language);
+
+            $link->close();
         }
     }
 }
@@ -642,6 +847,10 @@ function install_i18n_data($link, $prefix = '', $default_lang = 'en')
       'es' => ['name' => 'Spanish', 'native' => 'Español', 'locale' => 'es_ES', 'direction' => 'ltr', 'sort' => 6, 'is_default' => 0],
       'id' => ['name' => 'Indonesian', 'native' => 'Bahasa Indonesia', 'locale' => 'id_ID', 'direction' => 'ltr', 'sort' => 7, 'is_default' => 0],
     ];
+
+    if (!isset($languages[$default_lang])) {
+        $default_lang = 'en';
+    }
 
     $translations = [
       'navigation' => [
@@ -1151,6 +1360,21 @@ function update_app_key($mysqli, $app_key, $id, $prefix = '')
 }
 
 /**
+ * Escape a value for embedding in a single-quoted PHP string literal.
+ *
+ * Unlike installer_escape_php_string(), double quotes are left untouched (addslashes would
+ * insert a backslash that PHP then keeps literally inside single quotes),
+ * while backslashes and single quotes are escaped correctly.
+ *
+ * @param mixed $value
+ * @return string
+ */
+function installer_escape_php_string($value)
+{
+    return str_replace(['\\', "'"], ['\\\\', "\\'"], (string) $value);
+}
+
+/**
  * write_config_file
  *
  * Write Config File Function
@@ -1209,26 +1433,26 @@ function write_config_file($protocol, $server_name, $dbhost, $dbpassword, $dbuse
 
         mysqli_close($link);
 
-        $prefixLine = (!empty($prefix)) ? "'prefix' => '" . addslashes($prefix) . "'," : "";
+        $prefixLine = (!empty($prefix)) ? "'prefix' => '" . installer_escape_php_string($prefix) . "'," : "";
 
         // Build config.php using $_ENV pattern to support both .env and config.php
         $configFile = '<?php' . PHP_EOL . PHP_EOL;
         $configFile .= 'return [' . PHP_EOL;
         $configFile .= '    \'db\' => [' . PHP_EOL;
-        $configFile .= '        \'host\' => $_ENV[\'DB_HOST\'] ?? \'' . addslashes($dbhost) . '\',' . PHP_EOL;
-        $configFile .= '        \'user\' => $_ENV[\'DB_USER\'] ?? \'' . addslashes($dbuser) . '\',' . PHP_EOL;
-        $configFile .= '        \'pass\' => $_ENV[\'DB_PASS\'] ?? \'' . addslashes($dbpassword) . '\',' . PHP_EOL;
-        $configFile .= '        \'name\' => $_ENV[\'DB_NAME\'] ?? \'' . addslashes($dbname) . '\',' . PHP_EOL;
-        $configFile .= '        \'port\' => $_ENV[\'DB_PORT\'] ?? \'' . addslashes($dbport) . '\',' . PHP_EOL;
-        $configFile .= '        \'prefix\' => $_ENV[\'DB_PREFIX\'] ?? \'' . addslashes($prefix) . '\',' . PHP_EOL;
+        $configFile .= '        \'host\' => $_ENV[\'DB_HOST\'] ?? \'' . installer_escape_php_string($dbhost) . '\',' . PHP_EOL;
+        $configFile .= '        \'user\' => $_ENV[\'DB_USER\'] ?? \'' . installer_escape_php_string($dbuser) . '\',' . PHP_EOL;
+        $configFile .= '        \'pass\' => $_ENV[\'DB_PASS\'] ?? \'' . installer_escape_php_string($dbpassword) . '\',' . PHP_EOL;
+        $configFile .= '        \'name\' => $_ENV[\'DB_NAME\'] ?? \'' . installer_escape_php_string($dbname) . '\',' . PHP_EOL;
+        $configFile .= '        \'port\' => $_ENV[\'DB_PORT\'] ?? \'' . installer_escape_php_string($dbport) . '\',' . PHP_EOL;
+        $configFile .= '        \'prefix\' => $_ENV[\'DB_PREFIX\'] ?? \'' . installer_escape_php_string($prefix) . '\',' . PHP_EOL;
         $configFile .= '    ],' . PHP_EOL;
         $configFile .= PHP_EOL;
         $configFile .= '    \'app\' => [' . PHP_EOL;
-        $configFile .= '        \'url\'   => $_ENV[\'APP_URL\'] ?? \'' . addslashes(setup_base_url($protocol, $server_name)) . '\',' . PHP_EOL;
-        $configFile .= '        \'email\' => $_ENV[\'APP_EMAIL\'] ?? \'' . addslashes($email) . '\',' . PHP_EOL;
-        $configFile .= '        \'key\'   => $_ENV[\'APP_KEY\'] ?? \'' . addslashes($app_key) . '\',' . PHP_EOL;
+        $configFile .= '        \'url\'   => $_ENV[\'APP_URL\'] ?? \'' . installer_escape_php_string(setup_base_url($protocol, $server_name)) . '\',' . PHP_EOL;
+        $configFile .= '        \'email\' => $_ENV[\'APP_EMAIL\'] ?? \'' . installer_escape_php_string($email) . '\',' . PHP_EOL;
+        $configFile .= '        \'key\'   => $_ENV[\'APP_KEY\'] ?? \'' . installer_escape_php_string($app_key) . '\',' . PHP_EOL;
         // Store the path to encryption key file - uses $_ENV so .env can override with path outside document root
-        $configFile .= '        \'defuse_key\' => $_ENV[\'DEFUSE_KEY_PATH\'] ?? \'' . addslashes($defuseKeyPath) . '\',' . PHP_EOL;
+        $configFile .= '        \'defuse_key\' => $_ENV[\'DEFUSE_KEY_PATH\'] ?? \'' . installer_escape_php_string($defuseKeyPath) . '\',' . PHP_EOL;
         $configFile .= '    ],' . PHP_EOL;
         $configFile .= PHP_EOL;
         $configFile .= '    \'mail\' => [' . PHP_EOL;
@@ -1240,41 +1464,59 @@ function write_config_file($protocol, $server_name, $dbhost, $dbpassword, $dbuse
         $configFile .= '            \'password\' => $_ENV[\'SMTP_PASS\'] ?? \'\',' . PHP_EOL;
         $configFile .= '        ],' . PHP_EOL;
         $configFile .= '        \'from\' => [' . PHP_EOL;
-        $configFile .= '            \'email\' => $_ENV[\'MAIL_FROM_ADDRESS\'] ?? \'' . addslashes($email) . '\',' . PHP_EOL;
+        $configFile .= '            \'email\' => $_ENV[\'MAIL_FROM_ADDRESS\'] ?? \'' . installer_escape_php_string($email) . '\',' . PHP_EOL;
         $configFile .= '            \'name\' => $_ENV[\'MAIL_FROM_NAME\'] ?? \'Blogware\'' . PHP_EOL;
         $configFile .= '        ]' . PHP_EOL;
         $configFile .= '    ],' . PHP_EOL;
         $configFile .= PHP_EOL;
         $configFile .= '    \'os\' => [' . PHP_EOL;
-        $configFile .= '        \'system_software\' => $_ENV[\'SYSTEM_OS\'] ?? \'' . addslashes(check_os()['Operating_system']) . '\',' . PHP_EOL;
+        $configFile .= '        \'system_software\' => $_ENV[\'SYSTEM_OS\'] ?? \'' . installer_escape_php_string(check_os()['Operating_system']) . '\',' . PHP_EOL;
         $configFile .= '        \'distrib_name\'    => $_ENV[\'DISTRIB_NAME\'] ?? \'' . trim($distro, " \t\n\r\0\x0B") . '\'' . PHP_EOL;
         $configFile .= '    ],' . PHP_EOL;
         $configFile .= PHP_EOL;
         $configFile .= '    \'api\' => [' . PHP_EOL;
-        $configFile .= '        \'allowed_origins\' => $_ENV[\'CORS_ALLOWED_ORIGINS\'] ?? \'' . addslashes(setup_base_url($protocol, $server_name)) . '\'' . PHP_EOL;
+        $configFile .= '        \'allowed_origins\' => $_ENV[\'CORS_ALLOWED_ORIGINS\'] ?? \'' . installer_escape_php_string(setup_base_url($protocol, $server_name)) . '\'' . PHP_EOL;
         $configFile .= '    ],' . PHP_EOL;
         $configFile .= '];' . PHP_EOL;
 
         if (isset($_SESSION['token'])) {
-            // Write config.php - calculate correct path
             $rootDir = dirname(dirname(__DIR__)); // From install/include to root
-            $configPath = $rootDir . '/config.php';
 
+            // Write .env first: config.php is the install lock file. If config.php
+            // were written but .env failed, the installer would lock itself out
+            // of retrying even though environment configuration is incomplete.
+            $envWritten = write_env_file(
+                $protocol,
+                $server_name,
+                $dbhost,
+                $dbuser,
+                $dbpassword,
+                $dbname,
+                $dbport,
+                $prefix,
+                $email,
+                $app_key,
+                $distro,
+                $defuseKeyPath
+            );
+
+            if ($envWritten === false) {
+                return false;
+            }
+
+            $configPath = $rootDir . '/config.php';
             $result = file_put_contents($configPath, $configFile, LOCK_EX);
 
-            // If failed, try alternate path
             if ($result === false) {
                 $configPath = dirname(__DIR__, 2) . '/config.php';
                 $result = file_put_contents($configPath, $configFile, LOCK_EX);
             }
 
             if ($result !== false) {
-                // Also generate .env file for environment variables (pass full key path)
-                $envPath = $rootDir . '/.env';
-                write_env_file($protocol, $server_name, $dbhost, $dbuser, $dbpassword, $dbname, $dbport, $prefix, $email, $app_key, $distro, $defuseKeyPath);
-
-                $configuration = true;
+                @chmod($configPath, 0640);
             }
+
+            $configuration = ($result !== false);
         }
     }  // <-- This was missing
 
@@ -1310,6 +1552,7 @@ function env_escape($value)
  * @param string $app_key
  * @param string $distro
  * @param string $defuse_key_path
+ * @return bool True when the .env file was written successfully.
  */
 function write_env_file($protocol, $server_name, $dbhost, $dbuser, $dbpass, $dbname, $dbport, $prefix, $email, $app_key, $distro, $defuse_key_path = '')
 {
@@ -1350,7 +1593,14 @@ function write_env_file($protocol, $server_name, $dbhost, $dbuser, $dbpass, $dbn
     $envContent .= "# Opt-in fail-closed guard for affected PHP runtimes; leave empty unless you prefer an outage." . PHP_EOL;
     $envContent .= "SCRIPTLOG_STRICT_PHP_SECURITY=" . PHP_EOL;
 
-    file_put_contents(__DIR__ . '/../../.env', $envContent, LOCK_EX);
+    $envPath = __DIR__ . '/../../.env';
+    $written = file_put_contents($envPath, $envContent, LOCK_EX);
+
+    if ($written !== false) {
+        @chmod($envPath, 0640);
+    }
+
+    return $written !== false;
 }
 
 /**
@@ -1459,7 +1709,18 @@ function setup_base_url($protocol, $server_host)
         ? $_SERVER['PHP_SELF']
         : (isset($_SERVER['SCRIPT_NAME']) ? $_SERVER['SCRIPT_NAME'] : '');
 
-    $phpSelf = rtrim(str_replace('\\', '/', (string) $phpSelf), '/');
+    $phpSelf = str_replace('\\', '/', (string) $phpSelf);
+
+    $queryPosition = strpos($phpSelf, '?');
+    if ($queryPosition !== false) {
+        $phpSelf = substr($phpSelf, 0, $queryPosition);
+    }
+
+    if ($phpSelf !== '' && substr($phpSelf, 0, 1) !== '/') {
+        $phpSelf = '/' . $phpSelf;
+    }
+
+    $phpSelf = rtrim($phpSelf, '/');
 
     if ($phpSelf === '') {
         $basePath = '';
@@ -1494,9 +1755,8 @@ function purge_installation()
     // bootstrap, but that clearstatcache() happens BEFORE the config file is
     // written, so the is_readable() below would otherwise be served from the
     // stale negative cache and silently skip the purge - leaving the wizard
-    // file in place after a "successful" install. The realpath cache has to be
-    // cleared too, hence the `true` argument.
-    clearstatcache(true);
+    // file in place after a "successful" install.
+    clearstatcache();
 
     if (is_readable(__DIR__ . '/../../config.php')) {
         if (function_exists("random_bytes")) {
@@ -1509,30 +1769,30 @@ function purge_installation()
         }
 
         $disabled = APP_PATH . substr(bin2hex($bytes), 0, $length) . '.log';
-        $installerIndex = __DIR__ . '/../index.php';
 
-        if ((is_writable(APP_PATH)) && (rename($installerIndex, $disabled))) {
+        if ((is_writable(APP_PATH)) && (rename(__DIR__ . '/../index.php', $disabled))) {
             $clean_installation = '<?php ';
 
-            file_put_contents($installerIndex, $clean_installation, LOCK_EX);
+            file_put_contents(__DIR__ . '/../index.php', $clean_installation, LOCK_EX);
 
-            chmod($installerIndex, 0664);
-
-            // The built-in server can keep the pre-purge script in the opcode
-            // cache (its default revalidate_freq is two seconds), so a request
-            // that lands immediately after the installer finishes would still
-            // execute the old wizard and render the "System Already Installed"
-            // lock page instead of the empty purged file. Invalidate both the
-            // stat cache and the opcode cache for the rewritten entry point.
-            clearstatcache(true, $installerIndex);
-
-            if (function_exists('opcache_invalidate')) {
-                @opcache_invalidate($installerIndex, true);
-            }
+            chmod(__DIR__ . '/../index.php', 0664);
 
             unset($_SESSION['token']);
 
             $_SESSION = array();
+
+            if (ini_get('session.use_cookies')) {
+                $cookieParams = session_get_cookie_params();
+                setcookie(
+                    session_name(),
+                    '',
+                    time() - 42000,
+                    $cookieParams['path'],
+                    $cookieParams['domain'],
+                    $cookieParams['secure'],
+                    $cookieParams['httponly']
+                );
+            }
 
             session_destroy();
         }
@@ -1560,27 +1820,36 @@ function generate_random_key_filename(): string
  * The key is automatically placed in a secure location outside the web root
  * (parent directory of public_html) with a random directory and filename.
  *
+ * @param string|null $keyDirectory Optional explicit key directory (tests).
  * @return string The full path to the generated key file
- * @throws Exception
+ * @throws Exception When the key directory or key file cannot be written.
  */
-function generate_defuse_key()
+function generate_defuse_key($keyDirectory = null)
 {
     $appRoot = dirname(__DIR__, 2);
     $parentDir = dirname($appRoot);
 
-    $secureStorage = $parentDir . DIRECTORY_SEPARATOR . 'storage';
-    $keySubDir = 'keys';
-    $keyDir = $secureStorage . DIRECTORY_SEPARATOR . $keySubDir;
+    $explicitDirectory = ($keyDirectory !== null && $keyDirectory !== '');
+    if ($explicitDirectory) {
+        $keyDir = rtrim((string) $keyDirectory, '/\\');
+    } else {
+        $secureStorage = $parentDir . DIRECTORY_SEPARATOR . 'storage';
+        $keyDir = $secureStorage . DIRECTORY_SEPARATOR . 'keys';
+    }
 
     if (!is_dir($keyDir)) {
-        @mkdir($keyDir, 0755, true);
+        @mkdir($keyDir, 0775, true);
+    }
+
+    if (!$explicitDirectory && (!is_dir($keyDir) || !is_writable($keyDir))) {
+        $keyDir = $appRoot . DIRECTORY_SEPARATOR . 'lib' . DIRECTORY_SEPARATOR . 'utility' . DIRECTORY_SEPARATOR . '.lts';
+        if (!is_dir($keyDir)) {
+            @mkdir($keyDir, 0775, true);
+        }
     }
 
     if (!is_dir($keyDir) || !is_writable($keyDir)) {
-        $keyDir = $appRoot . DIRECTORY_SEPARATOR . 'lib' . DIRECTORY_SEPARATOR . 'utility' . DIRECTORY_SEPARATOR . '.lts';
-        if (!is_dir($keyDir)) {
-            @mkdir($keyDir, 0755, true);
-        }
+        throw new RuntimeException('Encryption key directory is not writable: ' . $keyDir);
     }
 
     if (strpos($keyDir, $appRoot) !== false && !file_exists($keyDir . '/.htaccess')) {
@@ -1603,9 +1872,13 @@ function generate_defuse_key()
     $keyAscii = $key->saveToAsciiSafeString();
 
     $phpContent = "<?php\n// Encryption key generated on " . date('Y-m-d H:i:s') . "\n// Do not delete or modify this file\nreturn '$keyAscii';";
-    file_put_contents($keyFile, $phpContent, LOCK_EX);
+    $written = @file_put_contents($keyFile, $phpContent, LOCK_EX);
 
-    chmod($keyFile, 0644);
+    if ($written === false) {
+        throw new RuntimeException('Unable to write encryption key file: ' . $keyFile);
+    }
+
+    @chmod($keyFile, 0640);
 
     return $keyFile;
 }
@@ -1647,12 +1920,16 @@ function generate_table_prefix($length = 6)
  * - Apache/LiteSpeed: .htaccess
  * - Nginx: nginx-rewrites.conf + instructions
  *
+ * @param string|null $root_path Optional application root (tests).
  * @return array Result with 'config_file' and 'instructions'
  */
-function generate_server_config()
+function generate_server_config($root_path = null)
 {
     $web_server = check_web_server()['WebServer'];
-    $root_path = dirname(__DIR__, 2);
+    if ($root_path === null || $root_path === '') {
+        $root_path = dirname(__DIR__, 2);
+    }
+    $root_path = rtrim((string) $root_path, '/\\');
 
     $result = [
       'config_file' => '',
@@ -1697,8 +1974,22 @@ location ~ /(config\.php|composer\.json|composer\.lock|package\.json|package-loc
     deny all;
 }
 
-# SECURITY: Block access to lib, install, and config directories
-location ~ ^/(lib)/ {
+# SECURITY: Block access to bin, lib, vendor, and installer internals
+location ~ ^/(bin|lib|vendor)/ {
+    deny all;
+}
+
+location ~ ^/install/migrate-.*\.php$ {
+    deny all;
+}
+
+# SECURITY: Block runtime logs and caches
+location ~ ^/(public/log|public/cache|public/files/cache)/ {
+    deny all;
+}
+
+# No script execution in upload/cache directories
+location ~* ^/public/(files|cache)/.*\.(php\d?|phtml|phar)$ {
     deny all;
 }
 
@@ -1721,7 +2012,7 @@ location ~ /\.git/ {
     Then restart Nginx.';
     } elseif (stripos($web_server, 'microsoft-iis') !== false) {
         # Generate web.config for IIS with URL Rewrite and security rules
-        $iis_config = dirname(__DIR__, 2) . '/web.config';
+        $iis_config = $root_path . '/web.config';
 
         $webconfig_content = '<?xml version="1.0" encoding="UTF-8"?>
 <configuration>
@@ -1752,6 +2043,12 @@ location ~ /\.git/ {
         -->
         <rewrite>
             <rules>
+                <!-- SECURITY: Block application internals and runtime state/cache directories -->
+                <rule name="Block Sensitive Paths" stopProcessing="true">
+                    <match url="^(bin|lib|public/log|public/cache|public/files/cache)(/|$)" />
+                    <action type="CustomResponse" statusCode="403" statusReason="Forbidden" statusDescription="Forbidden" />
+                </rule>
+
                 <!-- API routes -->
                 <rule name="API Routes" stopProcessing="true">
                     <match url="^api/(.*)$" />
@@ -1804,6 +2101,7 @@ location ~ /\.git/ {
             <requestFiltering>
                 <hiddenSegments>
                     <add segment=".git" />
+                    <add segment="bin" />
                     <add segment="lib" />
                     <add segment="install" />
                 </hiddenSegments>
@@ -1970,6 +2268,7 @@ location ~ /\.git/ {
 <IfModule mod_rewrite.c>
     RewriteRule ^public/log/ - [F,L]
     RewriteRule ^public/cache/ - [F,L]
+    RewriteRule ^public/files/cache/ - [F,L]
 </IfModule>
 
 # =============================================

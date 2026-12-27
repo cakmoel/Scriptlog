@@ -116,6 +116,8 @@ test.describe('security: disclosure, traversal & hardening', () => {
     expect(htaccess).toContain('\\.(env|log|sql|sh|bak|old|'); // sensitive extensions
     expect(htaccess).toContain('<Files "config.php">');
     expect(htaccess).toContain('RewriteRule ^(lib)/ - [F,L]');
+    expect(htaccess).toContain('RewriteRule ^(bin)/ - [F,L]');
+    expect(htaccess).toContain('RewriteRule ^public/files/cache/ - [F,L]');
 
     const binHtaccessPath = path.resolve(__dirname, '..', 'bin', '.htaccess');
     expect(fs.existsSync(binHtaccessPath)).toBe(true);

@@ -89,10 +89,10 @@ if (!is_string($relativePath) || $relativePath === '') {
 
 /**
  * Refuse the paths .htaccess denies: application internals, runtime state,
- * dotfiles and the CLI-only migration scripts.
+ * runtime file caches and dotfiles; plus the CLI-only migration scripts.
  */
 $blocked = (
-    preg_match('#^/(lib|public/log|public/cache)(/|$)#i', $relativePath) === 1
+    preg_match('#^/(bin|lib|public/log|public/cache|public/files/cache)(/|$)#i', $relativePath) === 1
     || preg_match('#^/install/migrate-[^/]*\.php$#i', $relativePath) === 1
     || preg_match('#^/\.#', $relativePath) === 1
     || preg_match('#^/(config\.php|composer\.(json|lock)|package(-lock)?\.json)$#i', $relativePath) === 1

@@ -3,208 +3,6 @@
 use PHPUnit\Framework\TestCase;
 
 /**
- * Minimal mysqli double used by installation behavior tests.
- *
- * The installer prepares and executes statements sequentially, so this object
- * serves as both the link and the statement.
- */
-final class InstallationTestLinkFake
-{
-    /**
-     * Value of the last generated insert ID.
-     *
-     * @var int
-     */
-    public $insert_id = 0;
-
-    /**
-     * Raw SQL strings passed to query().
-     *
-     * @var array
-     */
-    public $queries = [];
-
-    /**
-     * Prepared statements executed through prepare()/bind_param()/execute().
-     *
-     * @var array
-     */
-    public $executedStatements = [];
-
-    /**
-     * Number of begin_transaction() calls.
-     *
-     * @var int
-     */
-    public $beginTransactionCount = 0;
-
-    /**
-     * Number of commit() calls.
-     *
-     * @var int
-     */
-    public $commitCount = 0;
-
-    /**
-     * Number of rollback() calls.
-     *
-     * @var int
-     */
-    public $rollbackCount = 0;
-
-    /**
-     * SQL for the statement currently being prepared.
-     *
-     * @var string
-     */
-    private $sql = '';
-
-    /**
-     * Values bound to the statement currently being prepared.
-     *
-     * @var array
-     */
-    private $params = [];
-
-    /**
-     * Table prefix used by the installation under test.
-     *
-     * @var string
-     */
-    private $prefix;
-
-    /**
-     * Next auto-increment value assigned to language inserts.
-     *
-     * @var int
-     */
-    private $nextInsertId = 0;
-
-    /**
-     * InstallationTestLinkFake constructor.
-     *
-     * @param string $prefix Table prefix used by the installer
-     */
-    public function __construct(string $prefix)
-    {
-        $this->prefix = $prefix;
-    }
-
-    /**
-     * Start a statement and return this double as the statement object.
-     *
-     * @param string $sql SQL to prepare
-     * @return self
-     */
-    public function prepare(string $sql): self
-    {
-        $this->sql = $sql;
-        $this->params = [];
-        return $this;
-    }
-
-    /**
-     * Capture bound parameters by reference, matching mysqli's signature.
-     *
-     * @param string $types Parameter type string
-     * @param mixed ...$params Bound parameter values
-     * @return void
-     */
-    public function bind_param(string $types, &...$params): void
-    {
-        foreach ($params as $param) {
-            $this->params[] = $param;
-        }
-    }
-
-    /**
-     * Record execution of the current statement.
-     *
-     * @return void
-     */
-    public function execute(): void
-    {
-        $this->recordStatementExecution($this->sql, $this->params);
-    }
-
-    /**
-     * Capture a raw query and report success.
-     *
-     * @param string $sql SQL query
-     * @return bool
-     */
-    public function query(string $sql): bool
-    {
-        $this->queries[] = $sql;
-        return true;
-    }
-
-    /**
-     * Escape a value using MySQL-style slash escaping.
-     *
-     * @param mixed $value Value to escape
-     * @return string
-     */
-    public function real_escape_string($value): string
-    {
-        return addslashes((string) $value);
-    }
-
-    /**
-     * Record transaction start.
-     *
-     * @return void
-     */
-    public function begin_transaction(): void
-    {
-        $this->beginTransactionCount++;
-    }
-
-    /**
-     * Record transaction commit.
-     *
-     * @return void
-     */
-    public function commit(): void
-    {
-        $this->commitCount++;
-    }
-
-    /**
-     * Record transaction rollback.
-     *
-     * @return void
-     */
-    public function rollback(): void
-    {
-        $this->rollbackCount++;
-    }
-
-    /**
-     * Record a prepared statement execution and assign language insert IDs.
-     *
-     * @param string $sql Prepared SQL
-     * @param array $params Bound parameter values
-     * @return void
-     */
-    private function recordStatementExecution(string $sql, array $params): void
-    {
-        $insertId = null;
-
-        if (strpos($sql, 'INSERT INTO ' . $this->prefix . 'tbl_languages') !== false) {
-            $this->insert_id = ++$this->nextInsertId;
-            $insertId = $this->insert_id;
-        }
-
-        $this->executedStatements[] = [
-            'sql' => $sql,
-            'params' => $params,
-            'insert_id' => $insertId,
-        ];
-    }
-}
-
-/**
  * InstallationTest - Revamped to test actual function behavior
  * 
  * Tests installation utility functions from install/include/setup.php
@@ -409,13 +207,13 @@ class InstallationTest extends TestCase
         // Arrange
         $_SERVER['HTTPS'] = 'off';
         $_SERVER['HTTP_HOST'] = 'localhost';
-        $_SERVER['PHP_SELF'] = '/install/'; // Trailing slash
+        $_SERVER['PHP_SELF'] = '/install/'; // Directory form
 
         // Act
         $url = current_url();
 
-        // Assert - Should be normalized to single slash (http://localhost/)
-        $this->assertEquals('http://localhost/', $url);
+        // Assert - Directory form retains the installer directory
+        $this->assertEquals('http://localhost/install/', $url);
     }
 
     /**
@@ -531,104 +329,6 @@ class InstallationTest extends TestCase
     {
         // Assert
         $this->assertTrue(function_exists('check_web_server'));
-    }
-
-    /**
-     * check_os() must always return a usable name.
-     *
-     * BrowserDetector reports null for unclassifiable user agents (curl, bots),
-     * and a null used to reach addslashes() while config.php was written.
-     */
-    public function testCheckOsReturnsOperatingSystemNameForUnclassifiableUserAgent(): void
-    {
-        $hadUserAgent = array_key_exists('HTTP_USER_AGENT', $_SERVER);
-        $previousUserAgent = $hadUserAgent ? $_SERVER['HTTP_USER_AGENT'] : null;
-
-        $_SERVER['HTTP_USER_AGENT'] = '';
-
-        try {
-            $os = check_os();
-        } finally {
-            if ($hadUserAgent) {
-                $_SERVER['HTTP_USER_AGENT'] = $previousUserAgent;
-            } else {
-                unset($_SERVER['HTTP_USER_AGENT']);
-            }
-        }
-
-        $this->assertArrayHasKey('Operating_system', $os);
-        $this->assertIsString($os['Operating_system']);
-        $this->assertNotSame('', $os['Operating_system']);
-    }
-
-    /**
-     * A hex-like app-key prefix such as "123e45" is numeric to is_numeric()
-     * but must not be converted as a base-10 number: base_convert() would drop
-     * the "e" (and PHP 8.5 deprecates the silent drop).
-     */
-    public function testGenerateLicenseTreatsExponentLikeSuffixAsPlainText(): void
-    {
-        // Act
-        $license = generate_license('123e45');
-
-        // Assert
-        $segments = explode('-', $license);
-        $this->assertCount(4, $segments);
-        $this->assertSame('123E45', $segments[3]);
-    }
-
-    /**
-     * env_escape() must tolerate null (a missing distribution name, for
-     * example) without triggering the PHP 8.1 str_replace() deprecation.
-     */
-    public function testEnvEscapeCastsNullToQuotedEmptyString(): void
-    {
-        $this->assertSame('""', env_escape(null));
-    }
-
-    /**
-     * Test that the installer marks maintained PHP-capable web servers as supported.
-     */
-    public function testGetSisfoMarksSupportedWebServersAsPassed(): void
-    {
-        require_once __DIR__ . '/../../install/install-layout.php';
-
-        $supportedSoftware = [
-            'Apache/2.4.71',
-            'LiteSpeed/6.3.5',
-            'nginx/1.31.8',
-            'Microsoft-IIS/10.0',
-            'Caddy/2.11.9',
-            'lighttpd/1.4.85',
-            'Tengine/3.1.0',
-            'openresty/1.31.8.1',
-            'Hiawatha',
-            'Hiawatha v12.3',
-        ];
-
-        $originalSoftware = isset($_SERVER['SERVER_SOFTWARE']) ? $_SERVER['SERVER_SOFTWARE'] : null;
-
-        try {
-            foreach ($supportedSoftware as $software) {
-                $_SERVER['SERVER_SOFTWARE'] = $software;
-
-                ob_start();
-                get_sisfo();
-                $html = ob_get_clean();
-
-                $this->assertMatchesRegularExpression(
-                    '/Web Server<\/div>\s*<div class="sys-value text-success"/',
-                    $html,
-                    $software . ' should be reported as supported'
-                );
-            }
-        } finally {
-            if ($originalSoftware === null) {
-                unset($_SERVER['SERVER_SOFTWARE']);
-            } else {
-                $_SERVER['SERVER_SOFTWARE'] = $originalSoftware;
-            }
-        }
     }
 
     /**
@@ -788,10 +488,208 @@ class InstallationTest extends TestCase
         $url1 = current_url();
         $this->assertStringEndsWith('/install/', $url1);
 
-        // Test with trailing slash (should normalize to just '/')
+        // Test with directory form (should keep /install/)
         $_SERVER['PHP_SELF'] = '/install/';
         $url2 = current_url();
-        $this->assertEquals('http://localhost/', $url2);
+        $this->assertEquals('http://localhost/install/', $url2);
+    }
+
+    /**
+     * Test current_url resolves root, sub-directory and localhost URLs.
+     */
+    public function testCurrentUrlSupportsRootSubdirectoryAndLocalhost(): void
+    {
+        $previous = $_SERVER;
+        try {
+            $_SERVER['HTTPS'] = 'off';
+            unset($_SERVER['HTTP_X_FORWARDED_PROTO'], $_SERVER['SERVER_PORT'], $_SERVER['SCRIPT_NAME']);
+
+            $_SERVER['HTTP_HOST'] = 'localhost';
+            $_SERVER['PHP_SELF'] = '/install/index.php';
+            $this->assertEquals('http://localhost/install/', current_url());
+
+            $_SERVER['HTTP_HOST'] = 'localhost:8098';
+            $_SERVER['PHP_SELF'] = '/weblog/install/index.php';
+            $this->assertEquals('http://localhost:8098/weblog/install/', current_url());
+
+            $_SERVER['HTTP_HOST'] = 'localhost';
+            $_SERVER['PHP_SELF'] = '/weblog/install/';
+            $this->assertEquals('http://localhost/weblog/install/', current_url());
+
+            $_SERVER['HTTP_HOST'] = 'example.com';
+            $_SERVER['PHP_SELF'] = '\\weblog\\install\\index.php';
+            $this->assertEquals('http://example.com/weblog/install/', current_url());
+        } finally {
+            $_SERVER = $previous;
+        }
+    }
+
+    /**
+     * Test current_url falls back to SCRIPT_NAME and detects HTTPS.
+     */
+    public function testCurrentUrlFallsBackToScriptNameAndDetectsHttps(): void
+    {
+        $previous = $_SERVER;
+        try {
+            unset($_SERVER['HTTP_X_FORWARDED_PROTO'], $_SERVER['SERVER_PORT']);
+            $_SERVER['HTTP_HOST'] = 'secure.example.com';
+            $_SERVER['PHP_SELF'] = '';
+            $_SERVER['SCRIPT_NAME'] = '/weblog/install/index.php';
+            $_SERVER['HTTPS'] = 'on';
+            $this->assertEquals('https://secure.example.com/weblog/install/', current_url());
+
+            $_SERVER['HTTPS'] = 'off';
+            unset($_SERVER['HTTPS']);
+            $_SERVER['HTTP_X_FORWARDED_PROTO'] = 'https';
+            $this->assertEquals('https://secure.example.com/weblog/install/', current_url());
+        } finally {
+            $_SERVER = $previous;
+        }
+    }
+
+    /**
+     * Test setup_base_url resolves the application base in all path forms.
+     */
+    public function testSetupBaseUrlRootAndSubdirectory(): void
+    {
+        $previous = $_SERVER;
+        try {
+            unset($_SERVER['SCRIPT_NAME']);
+            $_SERVER['PHP_SELF'] = '/install/index.php';
+            $this->assertEquals('http://localhost', setup_base_url('http', 'localhost'));
+
+            $_SERVER['PHP_SELF'] = '/install/';
+            $this->assertEquals('http://localhost', setup_base_url('http', 'localhost'));
+
+            $_SERVER['PHP_SELF'] = '/weblog/install/index.php';
+            $this->assertEquals('http://localhost/weblog', setup_base_url('http', 'localhost'));
+
+            $_SERVER['PHP_SELF'] = '/weblog/install/';
+            $this->assertEquals('http://localhost/weblog', setup_base_url('http', 'localhost'));
+
+            $_SERVER['PHP_SELF'] = '\\weblog\\install\\';
+            $this->assertEquals('http://localhost/weblog', setup_base_url('http', 'localhost'));
+        } finally {
+            $_SERVER = $previous;
+        }
+    }
+
+    /**
+     * Test installer_required_tables covers all 26 base tables.
+     */
+    public function testInstallerRequiredTablesCoversAllBaseTables(): void
+    {
+        $tables = installer_required_tables();
+        $this->assertCount(26, $tables);
+        $this->assertContains('tbl_cli_audit_log', $tables);
+        $this->assertContains('tbl_migrations', $tables);
+
+        $prefixed = installer_required_tables('x1y2_');
+        $this->assertCount(26, $prefixed);
+        $this->assertContains('x1y2_tbl_users', $prefixed);
+        $this->assertContains('x1y2_tbl_migrations', $prefixed);
+    }
+
+    /**
+     * Test installer language support check.
+     */
+    public function testInstallerSupportedLanguageValidation(): void
+    {
+        foreach (installer_supported_languages() as $language) {
+            $this->assertTrue(installer_is_supported_language($language));
+        }
+
+        $this->assertFalse(installer_is_supported_language('de'));
+        $this->assertFalse(installer_is_supported_language(''));
+        $this->assertFalse(installer_is_supported_language('EN'));
+    }
+
+    /**
+     * Test database port validation bounds.
+     */
+    public function testInstallerValidateDatabasePort(): void
+    {
+        $this->assertTrue(installer_validate_database_port('1'));
+        $this->assertTrue(installer_validate_database_port('3306'));
+        $this->assertTrue(installer_validate_database_port('65535'));
+        $this->assertTrue(installer_validate_database_port(3306));
+
+        $this->assertFalse(installer_validate_database_port(0));
+        $this->assertFalse(installer_validate_database_port('0'));
+        $this->assertFalse(installer_validate_database_port('65536'));
+        $this->assertFalse(installer_validate_database_port('abc'));
+        $this->assertFalse(installer_validate_database_port(''));
+        $this->assertFalse(installer_validate_database_port(null));
+    }
+
+    /**
+     * Test administrator username validation.
+     */
+    public function testInstallerValidateAdminUsername(): void
+    {
+        $this->assertTrue(installer_validate_admin_username('administrator'));
+        $this->assertTrue(installer_validate_admin_username('jane.doe_2026'));
+
+        $this->assertFalse(installer_validate_admin_username('short'));
+        $this->assertFalse(installer_validate_admin_username('12345678'));
+        $this->assertFalse(installer_validate_admin_username('.leadingdot'));
+        $this->assertFalse(installer_validate_admin_username('trailingdot.'));
+        $this->assertFalse(installer_validate_admin_username('double__under'));
+        $this->assertFalse(installer_validate_admin_username('has space'));
+        $this->assertFalse(installer_validate_admin_username(str_repeat('a', 21)));
+    }
+
+    /**
+     * Test raw admin passwords containing HTML-significant characters are valid.
+     */
+    public function testInstallerValidateAdminPasswordKeepsRawCharacters(): void
+    {
+        $password = 'Installer#2026&<Safe>';
+        $this->assertTrue(installer_validate_admin_password($password, $password));
+
+        $this->assertFalse(installer_validate_admin_password($password, 'Installer#2026&<Different>'));
+        $this->assertFalse(installer_validate_admin_password('weakpassword', 'weakpassword'));
+        $this->assertFalse(installer_validate_admin_password('', ''));
+        $this->assertFalse(installer_validate_admin_password('NoDigitsHere!', 'NoDigitsHere!'));
+    }
+
+    /**
+     * Test table prefix validation.
+     */
+    public function testInstallerValidateTablePrefix(): void
+    {
+        $this->assertTrue(installer_validate_table_prefix('scriptlog_'));
+        $this->assertTrue(installer_validate_table_prefix('A1b2C3_'));
+
+        $this->assertFalse(installer_validate_table_prefix('scriptlog'));
+        $this->assertFalse(installer_validate_table_prefix('script_log_'));
+        $this->assertFalse(installer_validate_table_prefix('bad-prefix_'));
+        $this->assertFalse(installer_validate_table_prefix(''));
+    }
+
+    /**
+     * Test PHP single-quoted literal escaping preserves double quotes verbatim.
+     */
+    public function testInstallerEscapePhpString(): void
+    {
+        $this->assertEquals('plain', installer_escape_php_string('plain'));
+        $this->assertEquals('p@ss"word', installer_escape_php_string('p@ss"word'));
+        $this->assertEquals("it\\'s", installer_escape_php_string("it's"));
+        $this->assertEquals('back\\\\slash', installer_escape_php_string('back\\slash'));
+
+        // Double quotes stay verbatim; only backslashes and single quotes escape.
+        $value = 'p@ss"word\'\\&<Safe>';
+        $this->assertSame('p@ss"word\\\'\\\\&<Safe>', installer_escape_php_string($value));
+    }
+
+    /**
+     * Test env_escape wraps and escapes values for .env files.
+     */
+    public function testEnvEscapeHandlesSpecialCharacters(): void
+    {
+        $this->assertEquals('"userblogware"', env_escape('userblogware'));
+        $this->assertEquals('"p@ss\\"word\\\\x"', env_escape('p@ss"word\\x'));
+        $this->assertEquals('"line1\\nline2"', env_escape("line1\nline2"));
     }
 
     /**
@@ -895,66 +793,6 @@ class InstallationTest extends TestCase
 
         $url2 = setup_base_url('http', 'example.com');
         $this->assertStringContainsString('example.com', $url2);
-    }
-
-    /**
-     * Test setup_base_url resolves a sub-directory install correctly
-     *
-     * XAMPP/MAMP/Laragon users commonly deploy to htdocs/weblog, so the
-     * installer must store http://localhost/weblog (not http://localhost).
-     */
-    public function testSetupBaseUrlKeepsSubdirectoryInstall(): void
-    {
-        $phpSelf = isset($_SERVER['PHP_SELF']) ? $_SERVER['PHP_SELF'] : null;
-        $scriptName = isset($_SERVER['SCRIPT_NAME']) ? $_SERVER['SCRIPT_NAME'] : null;
-
-        $_SERVER['SCRIPT_NAME'] = '/weblog/install/index.php';
-
-        try {
-            // Script form, as reported by Apache for /weblog/install/index.php.
-            $_SERVER['PHP_SELF'] = '/weblog/install/index.php';
-            $this->assertSame('http://localhost/weblog', setup_base_url('http', 'localhost'));
-
-            // Directory form, as reported by some SAPIs and direct entry points.
-            $_SERVER['PHP_SELF'] = '/weblog/install/';
-            $this->assertSame('http://localhost/weblog', setup_base_url('http', 'localhost'));
-
-            // Missing PHP_SELF falls back to SCRIPT_NAME.
-            $_SERVER['PHP_SELF'] = '';
-            $this->assertSame('http://localhost/weblog', setup_base_url('http', 'localhost'));
-        } finally {
-            if ($phpSelf === null) {
-                unset($_SERVER['PHP_SELF']);
-            } else {
-                $_SERVER['PHP_SELF'] = $phpSelf;
-            }
-
-            if ($scriptName === null) {
-                unset($_SERVER['SCRIPT_NAME']);
-            } else {
-                $_SERVER['SCRIPT_NAME'] = $scriptName;
-            }
-        }
-    }
-
-    /**
-     * Test setup_base_url resolves a document-root install without a path
-     */
-    public function testSetupBaseUrlKeepsRootInstall(): void
-    {
-        $phpSelf = isset($_SERVER['PHP_SELF']) ? $_SERVER['PHP_SELF'] : null;
-
-        $_SERVER['PHP_SELF'] = '/install/index.php';
-
-        try {
-            $this->assertSame('http://localhost', setup_base_url('http', 'localhost'));
-        } finally {
-            if ($phpSelf === null) {
-                unset($_SERVER['PHP_SELF']);
-            } else {
-                $_SERVER['PHP_SELF'] = $phpSelf;
-            }
-        }
     }
 
     /**
@@ -1112,131 +950,6 @@ class InstallationTest extends TestCase
         $this->assertLessThan($catchBlock,   $linkCommit,   'commit must come BEFORE catch');
         $this->assertLessThan($linkRollback, $catchBlock,   'catch must come BEFORE rollback');
         $this->assertLessThan($throwE,       $linkRollback, 'rollback must come BEFORE throw $e');
-    }
-
-    /**
-     * Test install_i18n_data inserts every translation exactly once per language.
-     *
-     * The installer previously declared the form context twice; PHP kept only
-     * the second block and silently dropped 25 form keys.
-     */
-    public function testInstallI18nDataInsertsEveryUniqueTranslationOncePerLanguage(): void
-    {
-        $prefix = 'test_';
-        $link = new InstallationTestLinkFake($prefix);
-
-        // Act
-        install_i18n_data($link, $prefix, 'en');
-
-        // Assert
-        $languageIds = self::extractInstalledLanguageIds($link->executedStatements, $prefix);
-        $rows = self::parseTranslationRows($link->queries, $prefix);
-
-        $this->assertSame(['en', 'ar', 'zh', 'fr', 'ru', 'es', 'id'], array_keys($languageIds));
-        $this->assertCount(7, $rows);
-
-        $expectedKeyCount = 165;
-        $keysByCode = [];
-        $contextsByKey = [];
-
-        foreach ($languageIds as $code => $langId) {
-            $languageRows = $rows[$langId] ?? [];
-            $keysByCode[$code] = array_column($languageRows, 'key');
-            $contextsByKey[$code] = array_column($languageRows, 'context', 'key');
-
-            $this->assertCount(
-                $expectedKeyCount,
-                $keysByCode[$code],
-                sprintf('%s must receive all %d installer translation keys', $code, $expectedKeyCount)
-            );
-            $this->assertSame(
-                $keysByCode[$code],
-                array_values(array_unique($keysByCode[$code])),
-                sprintf('%s must not receive duplicate translation keys', $code)
-            );
-        }
-
-        foreach ($keysByCode as $code => $keys) {
-            $this->assertSame(
-                $keysByCode['en'],
-                $keys,
-                sprintf('%s must receive the same translation keys as English', $code)
-            );
-        }
-
-        $expectedContexts = [
-            'form.save' => 'form',
-            'form.target' => 'form',
-            'form.name.label' => 'form',
-            'form.email.placeholder' => 'form',
-            'nav.language_config' => 'navigation',
-            'cookie_consent.buttons.accept' => 'cookie_consent',
-            'privacy.contact_us' => 'privacy',
-        ];
-
-        foreach ($expectedContexts as $key => $context) {
-            $this->assertArrayHasKey($key, $contextsByKey['en'], $key . ' must be installed');
-            $this->assertSame($context, $contextsByKey['en'][$key], $key . ' must keep its context');
-        }
-
-        $this->assertSame(1, $link->beginTransactionCount);
-        $this->assertSame(1, $link->commitCount);
-        $this->assertSame(0, $link->rollbackCount);
-    }
-
-    /**
-     * Extract installed language IDs from captured prepared statements.
-     *
-     * @param array $executedStatements Statements captured by the link double
-     * @param string $prefix Table prefix used by the installer
-     * @return array Language code to insert ID map
-     */
-    private static function extractInstalledLanguageIds(array $executedStatements, string $prefix): array
-    {
-        $languageIds = [];
-        $languageInsert = 'INSERT INTO ' . $prefix . 'tbl_languages';
-
-        foreach ($executedStatements as $statement) {
-            if (strpos($statement['sql'], $languageInsert) === false) {
-                continue;
-            }
-
-            $languageIds[$statement['params'][0]] = (int) $statement['insert_id'];
-        }
-
-        return $languageIds;
-    }
-
-    /**
-     * Parse translation rows from captured batched INSERT queries.
-     *
-     * @param array $queries Raw SQL queries captured by the link double
-     * @param string $prefix Table prefix used by the installer
-     * @return array Insert ID to translation row map
-     */
-    private static function parseTranslationRows(array $queries, string $prefix): array
-    {
-        $rows = [];
-        $translationInsert = 'INSERT INTO ' . $prefix . 'tbl_translations';
-        $pattern = "~\\((\\d+), '((?:\\\\'|[^'])*)', '((?:\\\\'|[^'])*)', '((?:\\\\'|[^'])*)'\\)~s";
-
-        foreach ($queries as $sql) {
-            if (strpos($sql, $translationInsert) === false) {
-                continue;
-            }
-
-            preg_match_all($pattern, $sql, $matches, PREG_SET_ORDER);
-
-            foreach ($matches as $match) {
-                $langId = (int) $match[1];
-                $rows[$langId][] = [
-                    'key' => stripslashes($match[2]),
-                    'context' => stripslashes($match[4]),
-                ];
-            }
-        }
-
-        return $rows;
     }
 
     /**

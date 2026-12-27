@@ -24,7 +24,7 @@ function resolve_session_save_path()
             @mkdir($envPath, 0755, true);
         }
         if (is_dir($envPath) && !is_writable($envPath)) {
-            @chmod($envPath, 0777);
+            @chmod($envPath, 0775);
         }
         if (is_dir($envPath) && is_writable($envPath)) {
             return $envPath;
@@ -40,7 +40,7 @@ function resolve_session_save_path()
     }
 
     if (is_dir($path) && !is_writable($path)) {
-        @chmod($path, 0777);
+        @chmod($path, 0775);
         if (!is_writable($path)) {
             $path = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'blogware_sessions';
             if (!is_dir($path)) {

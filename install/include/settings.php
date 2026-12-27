@@ -11,7 +11,8 @@
  *
  */
 
-ini_set('display_errors', 1);
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
 error_reporting(E_ALL);
 define('APP_PATH', dirname(dirname(__FILE__)) . DIRECTORY_SEPARATOR);
 define('APP_INC', 'include');
@@ -28,22 +29,23 @@ include_once __DIR__ . '/../../lib/utility/is-ssl.php';
 include_once __DIR__ . '/../../lib/utility/get-browser-name.php';
 include_once __DIR__ . '/../../lib/utility/get-os.php';
 require_once __DIR__ . '/check-engine.php';
+require_once __DIR__ . '/permissions.php';
 
 if (!ini_get('date.timezone')) {
     date_default_timezone_set('UTC');
 }
 
-if (false === is_ssl()) {
-    $protocol = strpos(strtolower($_SERVER['SERVER_PROTOCOL']), 'https') === false ? 'http' : 'https';
+$protocol = is_ssl() ? 'https' : 'http';
+
+if (isset($_SERVER['HTTP_HOST']) && $_SERVER['HTTP_HOST'] !== '') {
+    $server_host = $_SERVER['HTTP_HOST'];
+} elseif (isset($_SERVER['SERVER_NAME']) && $_SERVER['SERVER_NAME'] !== '') {
+    $server_host = $_SERVER['SERVER_NAME'];
 } else {
-    $protocol = strpos(strtolower($_SERVER['SERVER_PROTOCOL']), 'https') === false ? 'https' : 'http';
+    $server_host = 'localhost';
 }
 
-$server_host = isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : $_SERVER['SERVER_NAME'];
-
-if (!isset($_SESSION)) {
-    session_start();
-}
+installer_session_start();
 
 $errors = array();
 

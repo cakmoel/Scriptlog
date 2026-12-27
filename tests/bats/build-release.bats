@@ -37,6 +37,16 @@ stage_release() {
     load_script
     prepare_build_directory >/dev/null
     copy_production_files >/dev/null
+    materialize_runtime_directories >/dev/null
+}
+
+# Build a staged release that passes final structure and archive validation.
+prepared_release() {
+    stage_release
+    remove_build_only_files >/dev/null
+    mkdir -p "$RELEASE_DIR/lib/vendor"
+    touch "$RELEASE_DIR/lib/vendor/autoload.php"
+    validate_final_structure >/dev/null
 }
 
 build() { run bash "$SCRIPT" -o "$OUT" "$@"; }
@@ -107,9 +117,10 @@ commit_all() { git add -A && git commit -qm change; }
 @test "include_path accepts production paths" {
     load_script
     for p in index.php .htaccess admin/a.php api/a.php install/index.php \
-             lib/x/y.php bin/scriptlog bin/.htaccess public/index.php \
+             lib/x/y.php public/index.php \
              public/cache/a public/log/a public/files/a \
-             public/themes/blog/a.php patches/intervention-image-php84.patch; do
+             public/themes/blog/a.php composer-runtime.json composer-runtime.lock \
+             patches/intervention-image-php84.patch; do
         include_path "$p" || { echo "rejected: $p"; return 1; }
     done
 }
@@ -117,7 +128,9 @@ commit_all() { git add -A && git commit -qm change; }
 @test "include_path rejects everything else" {
     load_script
     for p in config.php .env tests/a.php docs/a.md bin/preload.php \
-             lib/vendor lib/vendor/autoload.php patches/other.patch \
+             bin/scriptlog bin/.htaccess composer.json composer.lock \
+             lib/vendor lib/vendor/autoload.php lib/console/Placeholder.php \
+             patches/other.patch \
              public/other.php public/themes/valdur/a.php \
              public/themes/blogx/a.php sub/index.php AGENTS.md package.json \
              deepshit.sh socrates-blade/README.md build-release.sh; do
@@ -247,7 +260,13 @@ commit_all() { git add -A && git commit -qm change; }
     [ -f "$RELEASE_DIR/lib/main.php" ]
     [ -f "$RELEASE_DIR/public/themes/blog/index.php" ]
     [ -f "$RELEASE_DIR/admin/plugins/hello-world/plugin.php" ]
-    [ -f "$RELEASE_DIR/bin/scriptlog" ]
+    [ -f "$RELEASE_DIR/composer-runtime.json" ]
+    [ -f "$RELEASE_DIR/composer-runtime.lock" ]
+    [ -f "$RELEASE_DIR/patches/intervention-image-php84.patch" ]
+    [ ! -e "$RELEASE_DIR/bin" ]
+    [ ! -e "$RELEASE_DIR/lib/console" ]
+    [ ! -e "$RELEASE_DIR/composer.json" ]
+    [ ! -e "$RELEASE_DIR/composer.lock" ]
     [ ! -e "$RELEASE_DIR/tests" ]
     [ ! -e "$RELEASE_DIR/docs" ]
     [ ! -e "$RELEASE_DIR/socrates-blade" ]
@@ -264,6 +283,21 @@ commit_all() { git add -A && git commit -qm change; }
     [ ! -e "$RELEASE_DIR/lib/vendor" ]
 }
 
+@test "staging materializes every canonical runtime directory" {
+    stage_release
+    for dir in admin/plugins public/cache public/cache/rate_limit \
+               public/log public/log/unlock_attempts public/files \
+               public/files/pictures public/files/pictures/large \
+               public/files/pictures/medium public/files/pictures/small \
+               public/files/audio public/files/video public/files/docs \
+               public/files/cache public/files/cache/dotenv \
+               public/files/cache/htmlpurifier public/files/cache/sanitize \
+               public/files/cache/scheduled public/files/cache/sessions \
+               public/files/cache/translations public/themes; do
+        [ -d "$RELEASE_DIR/$dir" ] || { echo "missing: $dir"; return 1; }
+    done
+}
+
 @test "untracked files are not staged" {
     echo secret > lib/untracked.php
     stage_release
@@ -272,10 +306,10 @@ commit_all() { git add -A && git commit -qm change; }
 
 @test "file modes come from the Git index, not the working tree" {
     chmod 600 index.php
-    chmod 700 bin/scriptlog
+    chmod 700 install/index.php
     stage_release
     [ "$(stat -c %a "$RELEASE_DIR/index.php")" = 644 ]
-    [ "$(stat -c %a "$RELEASE_DIR/bin/scriptlog")" = 755 ]
+    [ "$(stat -c %a "$RELEASE_DIR/install/index.php")" = 755 ]
 }
 
 @test "filenames with spaces and leading dashes are copied" {
@@ -355,24 +389,26 @@ commit_all() { git add -A && git commit -qm change; }
     [ ! -e "$OUT" ]
 }
 
-@test "internal relative symlink is stored as a symlink" {
+@test "internal relative symlink is materialized as a regular file" {
     ln -s main.php lib/alias.php
     commit_all
     build
     [ "$status" -eq 0 ]
-    unzip -Z "$OUT" lib/alias.php | grep -q '^l'
+    unzip -Z "$OUT" lib/alias.php | grep -q '^-'
     unzip -q "$OUT" -d "$BATS_TEST_TMPDIR/extracted"
-    [ "$(readlink "$BATS_TEST_TMPDIR/extracted/lib/alias.php")" = main.php ]
+    [ ! -L "$BATS_TEST_TMPDIR/extracted/lib/alias.php" ]
+    [ "$(cat "$BATS_TEST_TMPDIR/extracted/lib/alias.php")" = "fixture lib/main.php" ]
 }
 
 # --- validators -----------------------------------------------------------
 
-@test "validate_exclusions: unexpected bin entry" {
+@test "validate_exclusions: bin directory is forbidden" {
     stage_release
-    ln -s scriptlog "$RELEASE_DIR/bin/extra"
+    mkdir -p "$RELEASE_DIR/bin"
+    touch "$RELEASE_DIR/bin/scriptlog"
     run validate_exclusions
     [ "$status" -eq 1 ]
-    [[ "$output" == *"bin/ must contain"* ]]
+    [[ "$output" == *"Forbidden item found in release: bin"* ]]
 }
 
 @test "validate_exclusions: stray file in public/themes" {
@@ -393,7 +429,7 @@ commit_all() { git add -A && git commit -qm change; }
 
 @test "validate_exclusions: root dev files and socrates-blade" {
     stage_release
-    for item in AGENTS.md package.json deepshit.sh .env; do
+    for item in AGENTS.md package.json deepshit.sh .env composer.json composer.lock; do
         touch "$RELEASE_DIR/$item"
         run validate_exclusions
         [ "$status" -eq 1 ]
@@ -534,16 +570,61 @@ commit_all() { git add -A && git commit -qm change; }
     [[ "$output" == *"Release directory is empty: public/files"* ]]
 }
 
-@test "validate_final_structure requires executable bin/scriptlog" {
+@test "validate_final_structure refuses build-only inputs" {
     stage_release
-    chmod 644 "$RELEASE_DIR/bin/scriptlog"
     run validate_final_structure
     [ "$status" -eq 1 ]
-    [[ "$output" == *"bin/scriptlog is not executable"* ]]
+    [[ "$output" == *"Build-only item must not ship: patches"* ]]
+    remove_build_only_files
+    run validate_final_structure
+    [ "$status" -eq 0 ]
+    [ ! -e "$RELEASE_DIR/patches" ]
+    [ ! -e "$RELEASE_DIR/composer-runtime.json" ]
+    [ ! -e "$RELEASE_DIR/composer-runtime.lock" ]
+}
+
+@test "validate_final_structure sets runtime directories to 775 and others to 755" {
+    prepared_release
+    [ "$(stat -c %a "$RELEASE_DIR/public/log")" = 775 ]
+    [ "$(stat -c %a "$RELEASE_DIR/public/files/pictures/large")" = 775 ]
+    [ "$(stat -c %a "$RELEASE_DIR/admin/plugins")" = 775 ]
+    [ "$(stat -c %a "$RELEASE_DIR/public/themes")" = 775 ]
+    [ "$(stat -c %a "$RELEASE_DIR/lib")" = 755 ]
+    [ "$(stat -c %a "$RELEASE_DIR/install")" = 755 ]
+    [ "$(stat -c %a "$RELEASE_DIR/public/themes/blog")" = 755 ]
+}
+
+@test "validate_archive rejects a runtime directory with 755 mode" {
+    prepared_release
+    chmod 755 "$RELEASE_DIR/public/log"
+    create_archive >/dev/null
+    run validate_archive
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Unsafe ZIP entry mode: public/log/"* ]]
+}
+
+@test "validate_archive rejects a non-runtime directory with 775 mode" {
+    prepared_release
+    chmod 775 "$RELEASE_DIR/lib"
+    create_archive >/dev/null
+    run validate_archive
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Unsafe ZIP entry mode: lib/"* ]]
+}
+
+@test "validate_archive rejects a world-writable file" {
+    prepared_release
+    touch "$RELEASE_DIR/lib/world.php"
+    chmod 777 "$RELEASE_DIR/lib/world.php"
+    create_archive >/dev/null
+    run validate_archive
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Unsafe ZIP entry mode: lib/world.php"* ]]
 }
 
 @test "validate_archive rejects a forbidden entry" {
     stage_release
+    remove_build_only_files
     mkdir -p "$RELEASE_DIR/lib/vendor" "$RELEASE_DIR/docs"
     touch "$RELEASE_DIR/lib/vendor/autoload.php" "$RELEASE_DIR/docs/x"
     create_archive >/dev/null
@@ -565,20 +646,33 @@ commit_all() { git add -A && git commit -qm change; }
 
 @test "full build succeeds with the expected layout" {
     build
-    echo "$output"
     [ "$status" -eq 0 ]
     entries="$(unzip -Z1 "$OUT")"
     grep -Fxq index.php <<<"$entries"
     grep -Fxq lib/vendor/autoload.php <<<"$entries"
     grep -Fxq public/themes/blog/index.php <<<"$entries"
     run ! grep -Eq '^(\./|release/|tests/|docs/|config\.php$)|valdur|valgus|preload|\.env$|AGENTS\.md$|package\.json$|deepshit\.sh$|socrates-blade/|tastybites|restoblog' <<<"$entries"
+    run ! grep -Eq '^(bin/|lib/console/|patches/|composer\.json$|composer\.lock$|composer-runtime\.json$|composer-runtime\.lock$)' <<<"$entries"
 }
 
-@test "extracted build keeps the executable bit" {
+@test "extracted build preserves Git file modes without CLI" {
     build
     [ "$status" -eq 0 ]
     unzip -q "$OUT" -d "$BATS_TEST_TMPDIR/x"
-    [ -x "$BATS_TEST_TMPDIR/x/bin/scriptlog" ]
+    [ -x "$BATS_TEST_TMPDIR/x/install/index.php" ]
+    [ ! -x "$BATS_TEST_TMPDIR/x/index.php" ]
+    [ ! -e "$BATS_TEST_TMPDIR/x/bin" ]
+}
+
+@test "extracted build preserves 775 runtime directories and 755 other directories" {
+    build
+    [ "$status" -eq 0 ]
+    unzip -q "$OUT" -d "$BATS_TEST_TMPDIR/x"
+    [ "$(stat -c %a "$BATS_TEST_TMPDIR/x/public/log")" = 775 ]
+    [ "$(stat -c %a "$BATS_TEST_TMPDIR/x/public/files/pictures/large")" = 775 ]
+    [ "$(stat -c %a "$BATS_TEST_TMPDIR/x/public/themes")" = 775 ]
+    [ "$(stat -c %a "$BATS_TEST_TMPDIR/x/install")" = 755 ]
+    [ -z "$(find "$BATS_TEST_TMPDIR/x" -type d -perm 002 -print -quit)" ]
 }
 
 @test "--quiet prints one result line" {

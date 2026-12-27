@@ -92,6 +92,7 @@ class SessionSavePathTest extends TestCase
 
         $this->assertEquals($readOnly, $path);
         $this->assertDirectoryIsWritable($readOnly);
+        $this->assertSame(0775, fileperms($readOnly) & 0777, 'permission repair must use 0775, never 0777');
 
         chmod($readOnly, 0755);
         rmdir($readOnly);

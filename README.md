@@ -48,25 +48,27 @@ This option does not require Git or Composer. You need a web hosting account or 
    - Download the latest release ZIP from the official website: [https://scriptlog.my.id](https://scriptlog.my.id)
    - Or download the latest release from GitHub: [https://github.com/cakmoel/Scriptlog/releases/latest](https://github.com/cakmoel/Scriptlog/releases/latest) (open the latest release and download the `.zip` file from the Assets section)
 
-2. **Upload the files to your server**
-   - Extract the ZIP file on your computer.
-   - Upload the extracted files to your web server document root (for example, `public_html`, `htdocs`, or the folder your domain points to). You can use your hosting file manager or an FTP/SFTP client.
-   - Make sure `index.php`, the `admin/` folder, the `lib/` folder, and the other project files are placed directly in that document root.
+2. **Upload and extract the ZIP on your server**
+   - Upload the ZIP file itself to your web server document root (for example, `public_html`, `htdocs`, or the folder your domain points to) using your hosting File Manager or an FTP/SFTP client.
+   - Extract the ZIP **on the server** with File Manager (or your control panel's archive extractor). Do not extract it on your desktop and upload the extracted files over FTP, because that can discard the directory modes stored in the ZIP.
+   - Make sure `index.php`, the `admin/` folder, the `lib/` folder, and the other project files end up directly in that document root.
+   - The ZIP ships canonical writable directories with mode `775` and every other directory with `755` (never `777`).
 
 3. **Create a database**
    - In your hosting control panel (for example, cPanel, Plesk, or phpMyAdmin), create a new empty MySQL or MariaDB database.
    - Create a database user and grant it full access to that database.
    - Note the database name, database username, database password, host (usually `localhost`), and port (usually `3306`). You will enter these values in the installer.
 
-4. **Check folder permissions**
-   The web server must be able to write to these directories:
-   - `public/cache`
-   - `public/log`
-   - `public/files`
+4. **Folder permissions (automatic repair)**
+   The installer automatically creates any missing runtime directories and repairs permissions to `755`/`775` (it never sets `777`). Writable runtime directories include:
+   - `public/cache`, `public/cache/rate_limit`
+   - `public/log`, `public/log/unlock_attempts`
+   - `public/files`, `public/files/pictures/{large,medium,small}`, `public/files/audio`, `public/files/video`, `public/files/docs`
+   - `public/files/cache`, `public/files/cache/{dotenv,htmlpurifier,sanitize,scheduled,sessions,translations}`
    - `public/themes`
    - `admin/plugins`
 
-   Most hosting panels handle this automatically. If the installer reports a permission problem, set these directories to be writable by the web server (for example, permission `775`).
+   The application root and `install/` also need to be writable by the web server during installation so `config.php`/`.env` can be written and the installer can lock itself after setup. If the installer reports that automatic repair failed, the web server user likely does not own the extracted files (for example, you extracted as one user but PHP runs as another). Extract the ZIP on the server through File Manager, or ask your host to set ownership to the web server user and directory mode `775` (never `777`).
 
 5. **Run the installer**
    - Open your website in a browser and go to `/install/` (for example, `https://your-domain.com/install/`).
@@ -80,7 +82,7 @@ This option does not require Git or Composer. You need a web hosting account or 
 
 6. **Secure the installation (important)**
    - Delete the `install/` directory from your server after installation is complete.
-   - If your server allows it, restrict access to the generated configuration files:
+   - The installer writes `config.php` and `.env` with mode `640` when the host allows it. If your server allows it, verify or restrict them manually:
      ```bash
      chmod 640 config.php .env
      ```
@@ -107,10 +109,10 @@ This option is for developers who want to work with the source code, run tests, 
 
 3. **Set permissions**
    ```bash
-   # Writable directories the installer verifies (web server needs write access)
+   # Writable runtime directories (directories 775, never 777)
    chmod -R 775 public/cache public/log public/files public/themes admin/plugins
    ```
-   > **Note:** Adjust ownership if needed. The web server user (for example, `www-data`) must be able to write to `public/cache`, `public/log`, `public/files`, `public/themes`, and `admin/plugins`.
+   > **Note:** Adjust ownership if needed. The web server user (for example, `www-data`) must be able to write to those runtime directories and, during installation, to the application root and `install/`. The installer creates missing runtime subdirectories and repairs permissions to `775` automatically when it can.
 
 4. **Create a database**
    Create a new empty MySQL or MariaDB database (use `utf8mb4_general_ci` collation).

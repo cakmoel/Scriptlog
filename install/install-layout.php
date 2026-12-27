@@ -22,6 +22,7 @@
  */
 function install_header($stylePath)
 {
+    $stylePath = htmlspecialchars((string) $stylePath, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     ?>
 <!doctype html>
 <html lang="en">
@@ -29,7 +30,7 @@ function install_header($stylePath)
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <meta name="description" content="Scriptlog Installation">
-    <link href="<?= $stylePath; ?>assets/img/favicon.ico" rel="Shorcut Icon">
+    <link href="<?= $stylePath; ?>assets/img/favicon.ico" rel="icon" type="image/x-icon">
 
     <title>Scriptlog Installation</title>
 
@@ -41,7 +42,8 @@ function install_header($stylePath)
     <!-- Theme Initialization -->
     <script>
         (function() {
-            const theme = localStorage.getItem('scriptlog_install_theme') || 'light';
+            var stored = localStorage.getItem('scriptlog_install_theme');
+            var theme = stored === 'dark' ? 'dark' : 'light';
             document.documentElement.setAttribute('data-theme', theme);
         })();
     </script>
@@ -52,6 +54,7 @@ function install_header($stylePath)
     <link href="<?= $stylePath; ?>assets/css/form-validation.css" rel="stylesheet">
 </head>
 <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
     <?php
 }
 
@@ -64,6 +67,7 @@ function install_header($stylePath)
  */
 function install_footer($stylePath)
 {
+    $stylePath = htmlspecialchars((string) $stylePath, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     ?>
     <footer class="my-5 pt-5 text-muted text-center text-small" role="contentinfo">
         <div class="container border-top pt-4">
@@ -150,20 +154,20 @@ function get_sisfo()
     <div class="sys-info-grid">
         <div class="sys-card shadow-soft">
             <div class="sys-label text-muted">PHP Version</div>
-            <div class="sys-value <?= $php_passed ? 'text-success' : 'text-danger'; ?>" aria-label="PHP Version: <?= $sisfo['PHPVersion']; ?>"><?= $sisfo['PHPVersion']; ?></div>
+            <div class="sys-value <?= $php_passed ? 'text-success' : 'text-danger'; ?>" aria-label="PHP Version: <?= htmlspecialchars((string) $sisfo['PHPVersion'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>"><?= htmlspecialchars((string) $sisfo['PHPVersion'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></div>
             <div class="mt-2 small text-muted"><?= $php_passed ? 'Meets requirement' : 'Update PHP'; ?></div>
         </div>
 
         <div class="sys-card shadow-soft">
             <div class="sys-label text-muted">Operating System</div>
-            <div class="sys-value"><?= $sisfo['OS']; ?></div>
+            <div class="sys-value"><?= htmlspecialchars((string) $sisfo['OS'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></div>
             <div class="mt-2 small text-muted">Compatible System</div>
         </div>
 
         <div class="sys-card shadow-soft">
             <div class="sys-label text-muted">Web Server</div>
-            <div class="sys-value <?= $server_success ? 'text-success' : 'text-danger'; ?>"><?= $web_server['WebServer']; ?></div>
-            <div class="mt-2 small text-muted"><?= $web_server['Version']; ?></div>
+            <div class="sys-value <?= $server_success ? 'text-success' : 'text-danger'; ?>"><?= htmlspecialchars((string) $web_server['WebServer'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></div>
+            <div class="mt-2 small text-muted"><?= htmlspecialchars((string) $web_server['Version'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></div>
         </div>
     </div>
 </div>
@@ -191,7 +195,8 @@ function required_settings()
                     'Mbstring'   => ['condition' => check_mbstring_enabled()],
                     'Fileinfo'   => ['condition' => check_fileinfo_enabled()],
                     'GD'         => ['condition' => check_gd_enabled()],
-                    'PDO MySQL'  => ['condition' => check_pdo_mysql()]
+                    'PDO MySQL'  => ['condition' => check_pdo_mysql()],
+                    'MySQLi'     => ['condition' => check_mysqli_enabled()]
                 ];
 
                 foreach ($checks as $label => $check) :
@@ -235,21 +240,57 @@ function check_mod_rewrite()
 /**
  * check_dir_file()
  *
- * Renders the File & Directory Permissions with path-level detail.
+ * Renders the File & Directory Permissions with path-level detail and the
+ * outcome of the automatic permission repair performed by the installer.
+ *
+ * @param array|null $permissionRepair Result from installer_prepare_application_permissions().
  */
-function check_dir_file()
+function check_dir_file($permissionRepair = null)
 {
     ?>
 <div class="dashboard-section mb-5" role="region" aria-labelledby="dir-title">
     <h5 id="dir-title" class="dashboard-title">Directories & Permissions</h5>
+    <?php
+    if (is_array($permissionRepair)) {
+        $created = isset($permissionRepair['created']) ? (array) $permissionRepair['created'] : [];
+        $repaired = isset($permissionRepair['repaired']) ? (array) $permissionRepair['repaired'] : [];
+        $failed = isset($permissionRepair['failed']) ? (array) $permissionRepair['failed'] : [];
+
+        if (!empty($failed)) {
+            ?>
+    <div class="alert alert-danger py-2 small" role="alert">
+        <strong>Automatic permission repair failed for:</strong>
+        <code><?= htmlspecialchars(implode(', ', $failed), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></code>
+        <div class="mt-1">
+            This usually means the web server user does not own these paths.
+            Extract the ZIP on the server through File Manager (not on your desktop),
+            or ask your host to set ownership to the web server user and directory mode
+            <code>775</code> (never <code>777</code>).
+        </div>
+    </div>
+            <?php
+        } elseif (!empty($created) || !empty($repaired)) {
+            ?>
+    <div class="alert alert-success py-2 small" role="status">
+        <i class="fa fa-check-circle mr-1" aria-hidden="true"></i>
+        Automatic permission repair: <?= count($created); ?> created, <?= count($repaired); ?> repaired.
+    </div>
+            <?php
+        }
+    }
+    ?>
     <table class="requirements-table" aria-label="Directory Permissions Status">
         <tbody>
             <?php
                 $dirs = [
                     'Main Engine' => ['condition' => check_main_dir(), 'path' => 'lib/main.php'],
-                    'Load Engine' => ['condition' => check_loader(), 'path' => 'Autoloader.php'],
+                    'Load Engine' => ['condition' => check_loader(), 'path' => 'lib/Autoloader.php'],
+                    'Root'        => ['condition' => check_application_root(), 'path' => 'config.php / .env'],
+                    'Installer'   => ['condition' => check_install_dir(), 'path' => 'install/'],
                     'Logs'        => ['condition' => check_log_dir(), 'path' => 'public/log'],
                     'Cache'       => ['condition' => check_cache_dir(), 'path' => 'public/cache'],
+                    'Files'       => ['condition' => check_files_dir(), 'path' => 'public/files'],
+                    'File Cache'  => ['condition' => check_file_cache_dir(), 'path' => 'public/files/cache'],
                     'Sessions'    => ['condition' => check_session_dir(), 'path' => 'public/files/cache/sessions'],
                     'Themes'      => ['condition' => check_theme_dir(), 'path' => 'public/themes'],
                     'Plugins'     => ['condition' => check_plugin_dir(), 'path' => 'admin/plugins']
@@ -297,14 +338,20 @@ function are_all_requirements_met()
         check_mbstring_enabled(),
         check_fileinfo_enabled(),
         check_gd_enabled(),
-        check_pdo_mysql()
+        check_pdo_mysql(),
+        check_mysqli_enabled(),
+        check_uri_determination()
     ];
 
     $dirs_passed = (
         check_main_dir() &&
         check_loader() &&
+        check_application_root() &&
+        check_install_dir() &&
         check_log_dir() &&
         check_cache_dir() &&
+        check_files_dir() &&
+        check_file_cache_dir() &&
         check_session_dir() &&
         check_theme_dir() &&
         check_plugin_dir()

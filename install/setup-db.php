@@ -3,15 +3,15 @@
 (version_compare(PHP_VERSION, '7.4', '>=')) ? clearstatcache() : clearstatcache(true);
 
 /**
- * File install.php
+ * File setup-db.php
  *
- * this file will be used when the config.php file  exists and
- * successfully created but database tables have not been installed yet
+ * Recovery installer used when config.php exists and was created successfully
+ * but the database tables have not been installed yet.
  *
- * @category Installation file -- install.php
+ * @category Installation file -- setup-db.php
  * @author   M.Noermoehammad
  * @license  MIT
- * @version  0.1
+ * @version  0.2
  * @since    Since Release 0.1
  *
  */
@@ -19,32 +19,61 @@ require dirname(__FILE__) . '/include/settings.php';
 require dirname(__FILE__) . '/include/setup.php';
 require dirname(__FILE__) . '/install-layout.php';
 
+$permissionRepair = installer_prepare_application_permissions(dirname(__DIR__));
+$current_path = current_url();
+
 if (!file_exists(__DIR__ . '/../config.php')) {
-    $installPath = rtrim(dirname($_SERVER['PHP_SELF']), '/');
-    if ($installPath === '/') {
-        $installPath = '';
-    }
-    header("Location: " . $protocol . '://' . $server_host . $installPath . '/', true, 302);
+    header('Location: ' . $current_path, true, 302);
     exit();
 }
 
-// Hard Lock: If config.php exists but all tables are already installed,
-// the installation is complete. Redirect away.
 $set_config = require __DIR__ . '/../config.php';
-$dbconnect = make_connection($set_config['db']['host'], $set_config['db']['user'], $set_config['db']['pass'], $set_config['db']['name'], $set_config['db']['port']);
 
-$prefix = isset($set_config['db']['prefix']) ? $set_config['db']['prefix'] : '';
+if (!is_array($set_config) || !isset($set_config['db']) || !is_array($set_config['db'])) {
+    install_header($current_path);
+    ?>
+    <main id="main-content" class="container py-5">
+        <div class="alert alert-danger" role="alert">
+            <strong>Configuration error:</strong> config.php is not readable or is missing database settings.
+        </div>
+    </main>
+    <?php
+    install_footer($current_path);
+    exit;
+}
 
-$required_tables = [
-    $prefix . 'tbl_users', $prefix . 'tbl_user_token', $prefix . 'tbl_topics', $prefix . 'tbl_themes',
-    $prefix . 'tbl_theme_licenses',
-    $prefix . 'tbl_settings', $prefix . 'tbl_posts', $prefix . 'tbl_post_topic', $prefix . 'tbl_plugin',
-    $prefix . 'tbl_menu', $prefix . 'tbl_mediameta', $prefix . 'tbl_media', $prefix . 'tbl_media_download',
-    $prefix . 'tbl_comments', $prefix . 'tbl_login_attempt', $prefix . 'tbl_consents',
-    $prefix . 'tbl_data_requests', $prefix . 'tbl_privacy_logs', $prefix . 'tbl_languages',
-    $prefix . 'tbl_translations', $prefix . 'tbl_download_log', $prefix . 'tbl_privacy_policies',
-    $prefix . 'tbl_api_keys', $prefix . 'tbl_api_idempotency'
-];
+$db_config = $set_config['db'];
+
+try {
+    $dbconnect = make_connection(
+        isset($db_config['host']) ? $db_config['host'] : '',
+        isset($db_config['user']) ? $db_config['user'] : '',
+        isset($db_config['pass']) ? $db_config['pass'] : '',
+        isset($db_config['name']) ? $db_config['name'] : '',
+        isset($db_config['port']) ? $db_config['port'] : 3306
+    );
+} catch (Throwable $e) {
+    install_header($current_path);
+    ?>
+    <main id="main-content" class="container py-5">
+        <div class="card border-0 shadow-sm mx-auto" style="max-width: 700px;">
+            <div class="card-body">
+                <h1 class="h4 font-weight-bold mb-3">Database Connection Failed</h1>
+                <div class="alert alert-danger" role="alert">
+                    <?= htmlspecialchars($e->getMessage(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>
+                </div>
+                <p class="text-muted mb-0">Fix the database credentials in <code>config.php</code> and reload this page.</p>
+            </div>
+        </div>
+    </main>
+    <?php
+    install_footer($current_path);
+    exit;
+}
+
+$prefix = isset($db_config['prefix']) ? $db_config['prefix'] : '';
+
+$required_tables = installer_required_tables($prefix);
 
 $all_tables_exist = true;
 foreach ($required_tables as $table) {
@@ -55,144 +84,110 @@ foreach ($required_tables as $table) {
 }
 
 if ($all_tables_exist) {
-    $current_path = preg_replace("/\/setup-db\.php.*$/i", "", current_url());
-    $protocol = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http';
-    $server_host = $_SERVER['HTTP_HOST'];
-    $base_url = $protocol . '://' . $server_host . str_replace('setup-db.php', '', $_SERVER['PHP_SELF']);
+    $base_url = rtrim(setup_base_url($protocol, $server_host), '/') . '/';
 
     install_header($current_path);
     ?>
-    <div class="container py-5 fade-in text-center">
+    <main id="main-content" class="container py-5 fade-in text-center">
         <div class="card border-0 shadow-lg mx-auto" style="max-width: 600px; border-radius: 20px; overflow: hidden;">
             <div class="card-header bg-navy text-white py-4" style="background: #000080;">
-                <i class="fa fa-shield fa-3x mb-3 text-chartreuse"></i>
-                <h2 class="h4 mb-0">System Already Installed</h2>
+                <i class="fa fa-shield fa-3x mb-3 text-chartreuse" aria-hidden="true"></i>
+                <h1 class="h4 mb-0">System Already Installed</h1>
             </div>
             <div class="card-body py-5">
                 <p class="lead mb-4 text-muted">All database tables were found. Scriptlog is already set up and secured.</p>
                 <div class="alert alert-info border-0 mb-4" style="background: rgba(0, 0, 128, 0.05); color: #000080;">
-                    <small><i class="fa fa-info-circle mr-2"></i> To re-install, you must manually delete or rename <code>config.php</code> in the root directory.</small>
+                    <small><i class="fa fa-info-circle mr-2" aria-hidden="true"></i> To re-install, you must manually delete or rename <code>config.php</code> in the root directory.</small>
                 </div>
-                <a href="<?= $base_url; ?>" class="btn btn-primary btn-lg px-5 shadow-sm rounded-pill" style="font-weight: 800; letter-spacing: 1px;">
-                    <i class="fa fa-home mr-2"></i> GO TO HOMEPAGE <i class="fa fa-chevron-right ml-2 tiny"></i>
+                <a href="<?= htmlspecialchars($base_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>" class="btn btn-primary btn-lg px-5 shadow-sm rounded-pill" style="font-weight: 800; letter-spacing: 1px;">
+                    <i class="fa fa-home mr-2" aria-hidden="true"></i> GO TO HOMEPAGE <i class="fa fa-chevron-right ml-2 tiny" aria-hidden="true"></i>
                 </a>
             </div>
         </div>
-    </div>
+    </main>
     <?php
     install_footer($current_path);
     exit;
 }
 
-// Tables are incomplete — show the admin account creation form
-$install_path = preg_replace("/\/install\.php.*$/i", "", current_url());
+// Tables are incomplete - show the admin account creation form
+$install_path = current_url();
 
 // Session-backed CSRF token protecting the admin-account creation POST.
-// Without it, an unauthenticated request could create an admin account while
-// the site sits in the broken-install state (config.php exists, tables missing).
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-$install_csrf = isset($_SESSION['install_csrf']) ? $_SESSION['install_csrf'] : bin2hex(random_bytes(32));
+$install_csrf = isset($_SESSION['install_csrf']) ? (string) $_SESSION['install_csrf'] : bin2hex(random_bytes(32));
 $_SESSION['install_csrf'] = $install_csrf;
 
-install_header($install_path);
+$setup = isset($_POST['setup']) ? (string) $_POST['setup'] : '';
+$completed = false;
+$errors = array();
 
-    $setup = isset($_POST['setup']) ? stripcslashes($_POST['setup']) : '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $setup === 'install') {
+    $csrf_valid = isset($_POST['csrf_token']) && hash_equals($install_csrf, (string) $_POST['csrf_token']);
 
-    $completed = false;
-
-if ($setup === 'install') {
-    if (!isset($_POST['csrf_token']) || !hash_equals($install_csrf, (string)$_POST['csrf_token'])) {
+    if (!$csrf_valid) {
         $errors['errorInstall'] = 'Invalid or missing security token. Please reload the page and try again.';
     }
 
-    $username = isset($_POST['user_login']) ? remove_bad_characters($_POST['user_login'], $set_config['db']['host'], $set_config['db']['user'], $set_config['db']['pass'], $set_config['db']['name'], $set_config['db']['port']) : "";
-    $password = isset($_POST['user_pass1']) ? escapeHTML($_POST['user_pass1']) : "";
-    $confirm = isset($_POST['user_pass2']) ? escapeHTML($_POST['user_pass2']) : "";
-    $email = filter_input(INPUT_POST, 'user_email', FILTER_SANITIZE_EMAIL);
+    $username = isset($_POST['user_login']) ? trim((string) $_POST['user_login']) : '';
+    $password = isset($_POST['user_pass1']) ? (string) $_POST['user_pass1'] : '';
+    $confirm = isset($_POST['user_pass2']) ? (string) $_POST['user_pass2'] : '';
+    $email = isset($_POST['user_email']) ? trim((string) $_POST['user_email']) : '';
 
-    if (strlen($username) < 8 || strlen($username) > 20) {
-        $errors['errorInstall'] = 'Username for admin must be between 8 and 20 characters.';
-    } elseif (preg_match('/^[0-9]*$/', $username)) {
-        $errors['errorInstall'] = 'Username for admin must include at least one letter.';
-    } elseif ((!preg_match('/^(?=.{8,20}$)(?![_.])(?!.*[_.]{2})[a-zA-Z0-9._]+(?<![_.])$/', $username))) {
-        $errors['errorInstall'] = 'Username for admin only contain alphanumerics characters, underscore and dot. Number of characters must be between 8 to 20';
+    if ($csrf_valid && empty($errors)) {
+        if (!installer_validate_admin_username($username)) {
+            $errors['errorInstall'] = 'Username must be 8-20 characters long, contain at least one letter, and use only letters, numbers, underscores and dots.';
+        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $errors['errorInstall'] = 'Please enter a valid email address.';
+        } elseif (!installer_validate_admin_password($password, $confirm)) {
+            $errors['errorInstall'] = 'Password must be at least 8 characters long and include uppercase, lowercase, numbers, and special characters, and match the confirmation.';
+        }
     }
 
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $errors['errorInstall'] = 'Please enter a valid email address';
+    if ($csrf_valid && empty($errors)) {
+        if (false === check_application_root() || false === check_install_dir()) {
+            $errors['errorInstall'] = 'Permission denied. The application root or install directory is not writable by the web server user. Ask your host to set both directories to 775.';
+        } elseif (false === check_php_version()) {
+            $errors['errorInstall'] = 'Requires PHP 7.4 or newer.';
+        } elseif (false === check_pcre_utf8()) {
+            $errors['errorInstall'] = 'PCRE has not been compiled with UTF-8 or Unicode property support.';
+        } elseif (false === check_spl_enabled('spl_autoload_register')) {
+            $errors['errorInstall'] = 'spl autoload register is either not loaded or compiled in.';
+        } elseif (false === check_filter_enabled()) {
+            $errors['errorInstall'] = 'The filter extension is either not loaded or compiled in.';
+        } elseif (false === check_iconv_enabled()) {
+            $errors['errorInstall'] = 'The Iconv extension is not loaded.';
+        } elseif (false === check_mbstring_enabled()) {
+            $errors['errorInstall'] = 'The Mbstring extension is not loaded.';
+        } elseif (false === check_fileinfo_enabled()) {
+            $errors['errorInstall'] = 'The Fileinfo extension is not loaded.';
+        } elseif (true === check_character_type()) {
+            $errors['errorInstall'] = 'The ctype extension is overloading PHP\'s native string functions.';
+        } elseif (false === check_gd_enabled()) {
+            $errors['errorInstall'] = 'requires GD v2 for the image manipulation.';
+        } elseif (false === check_pdo_mysql()) {
+            $errors['errorInstall'] = 'requires PDO MySQL enabled.';
+        } elseif (false === check_mysqli_enabled()) {
+            $errors['errorInstall'] = 'requires MySQLi enabled.';
+        } elseif (false === check_uri_determination()) {
+            $errors['errorInstall'] = 'Neither $_SERVER[REQUEST_URI], $_SERVER[PHP_SELF] or $_SERVER[PATH_INFO] is available.';
+        } elseif (false === check_log_dir()) {
+            $errors['errorInstall'] = 'requires log directory writeable.';
+        } elseif (false === check_cache_dir()) {
+            $errors['errorInstall'] = 'requires cache directory writeable.';
+        } elseif (false === check_files_dir()) {
+            $errors['errorInstall'] = 'requires files directory writeable.';
+        } elseif (false === check_file_cache_dir()) {
+            $errors['errorInstall'] = 'requires file cache directory writeable.';
+        } elseif (false === check_theme_dir()) {
+            $errors['errorInstall'] = 'requires theme directory writeable.';
+        } elseif (false === check_plugin_dir()) {
+            $errors['errorInstall'] = 'requires plugin directory writeable.';
+        } elseif (false === check_session_dir()) {
+            $errors['errorInstall'] = 'requires sessions directory writeable.';
+        }
     }
 
-    if (empty($password) && (empty($confirm))) {
-        $errors['errorInstall'] = 'Admin password should not be empty';
-    } elseif ($password != $confirm) {
-        $errors['errorInstall'] = 'Admin password should be equal';
-    } elseif (!preg_match('/^\S*(?=\S{8,})(?=\S*[a-z])(?=\S*[\W])(?=\S*[A-Z])(?=\S*[\d])\S*$/', $password)) {
-        $errors['errorInstall'] = 'Admin password requires at least 8 characters with lowercase, uppercase letters, numbers and special characters';
-    }
-
-    if (!is_writable(__DIR__ . '/index.php')) {
-        $errors['errorInstall'] = 'Permission denied. Directory installation is not writable';
-    }
-
-    if (false === check_php_version()) {
-        $errors['errorInstall'] = 'Requires PHP 7.4 or newer';
-    }
-
-    if (false === check_pcre_utf8()) {
-        $errors['errorInstall'] = 'PCRE has not been compiled with UTF-8 or Unicode property support';
-    }
-
-    if (false === check_spl_enabled('spl_autoload_register')) {
-        $errors['errorInstall'] = 'spl autoload register is either not loaded or compiled in';
-    }
-
-    if (false === check_filter_enabled()) {
-        $errors['errorInstall'] = 'The filter extension is either not loaded or compiled in';
-    }
-
-    if (false === check_iconv_enabled()) {
-        $errors['errorInstall'] = 'The Iconv extension is not loaded';
-    }
-
-    if (true === check_character_type()) {
-        $errors['errorInstall'] = 'The ctype extension is overloading PHP\'s native string functions';
-    }
-
-    if (false === check_gd_enabled()) {
-        $errors['errorInstall'] = 'requires GD v2 for the image manipulation';
-    }
-
-    if (false === check_pdo_mysql()) {
-        $errors['errorInstall'] = 'requires PDO MySQL enabled';
-    }
-
-    if (false === check_mysqli_enabled()) {
-        $errors['errorInstall'] = 'requires MySQLi enabled';
-    }
-
-    if (false === check_uri_determination()) {
-        $errors['errorInstall'] = 'Neither $_SERVER[REQUEST_URI], $_SERVER[PHP_SELF] or $_SERVER[PATH_INFO] is available';
-    }
-
-    if (false === check_log_dir()) {
-        $errors['errorInstall'] = 'requires log directory writeable';
-    }
-
-    if (false === check_cache_dir()) {
-        $errors['errorInstall'] = 'requires cache directory writeable';
-    }
-
-    if (false === check_theme_dir()) {
-        $errors['errorInstall'] = 'requires theme directory writeable';
-    }
-
-    if (false === check_plugin_dir()) {
-        $errors['errorInstall'] = 'requires plugin directory writeable';
-    }
-
-    if (empty($errors['errorInstall']) === true) {
+    if ($csrf_valid && empty($errors)) {
         // Defense in depth: never mint a new administrator while any user
         // account already exists, even if the table check is bypassed.
         $usersTable = preg_replace('/[^A-Za-z0-9_]/', '', $prefix . 'tbl_users');
@@ -208,55 +203,85 @@ if ($setup === 'install') {
         }
     }
 
-    if (empty($errors['errorInstall']) === true) {
+    if ($csrf_valid && empty($errors)) {
         try {
-            $completed = true;
-
-            $_SESSION['install'] = true;
-
             // generate installation key
             $key = installation_key(32);
 
+            $_SESSION['install'] = true;
             $_SESSION['token'] = $key;
 
-            if (check_mysql_version($dbconnect, "5.7")) {
-                // Default site language
-                $site_language = 'en';
-
-                // Generate encryption key before database installation
-                $defuse_key_path = '';
-                try {
-                    $defuse_key_path = generate_defuse_key();
-                } catch (Exception $e) {
-                    error_log("Failed to generate defuse key: " . $e->getMessage());
-                    $defuse_key_path = dirname(__DIR__, 2) . '/lib/utility/.lts/lts.php';
-                }
-
-                install_database_table($dbconnect, $protocol, $server_host, $username, $password, $email, $key, $prefix, $site_language, $defuse_key_path, $set_config['db']['host']);
-
-                # Generate server config file based on web server
-                $server_config = generate_server_config();
-                $_SESSION['server_config'] = $server_config;
-
-                $installPath = rtrim(dirname($_SERVER['PHP_SELF']), '/');
-                if ($installPath === '/') {
-                    $installPath = '';
-                }
-                header("Location:" . $protocol . "://" . $server_host . $installPath . "/finish.php?status=success&token={$key}");
-                exit;
+            if (!check_mysql_version($dbconnect, '5.7')) {
+                throw new RuntimeException('MySQL 5.7 or newer is required.');
             }
+
+            // Default site language
+            $site_language = 'en';
+
+            // Generate encryption key before database installation
+            $defuse_key_path = '';
+            try {
+                $defuse_key_path = generate_defuse_key();
+            } catch (Exception $e) {
+                error_log("Failed to generate defuse key: " . $e->getMessage());
+                $defuse_key_path = dirname(__DIR__) . '/lib/utility/.lts/lts.php';
+            }
+
+            install_database_table(
+                $dbconnect,
+                $protocol,
+                $server_host,
+                $username,
+                $password,
+                $email,
+                $key,
+                $prefix,
+                $site_language,
+                $defuse_key_path,
+                isset($db_config['host']) ? $db_config['host'] : ''
+            );
+
+            $configResult = write_config_file(
+                $protocol,
+                $server_host,
+                isset($db_config['host']) ? $db_config['host'] : '',
+                isset($db_config['pass']) ? $db_config['pass'] : '',
+                isset($db_config['user']) ? $db_config['user'] : '',
+                isset($db_config['name']) ? $db_config['name'] : '',
+                isset($db_config['port']) ? $db_config['port'] : 3306,
+                $email,
+                $key,
+                false,
+                $prefix,
+                $defuse_key_path
+            );
+
+            if (!$configResult) {
+                throw new RuntimeException('Failed to update configuration files. Please check file permissions.');
+            }
+
+            // Generate server config file based on web server
+            $server_config = generate_server_config();
+            $_SESSION['server_config'] = $server_config;
+
+            $completed = true;
+            header('Location: ' . current_url() . 'finish.php?status=success&token=' . rawurlencode($key), true, 302);
+            exit;
         } catch (RuntimeException $e) {
             $errors['errorInstall'] = $e->getMessage();
+        } catch (Throwable $e) {
+            error_log('Installer recovery failed: ' . $e->getMessage());
+            $errors['errorInstall'] = 'Installation failed unexpectedly. Please check the server error log and try again.';
         }
     }
 }
 
+install_header($install_path);
 ?>
 
-  <div class="container my-5">
-
+<main id="main-content" class="container my-5">
     <div class="text-center mb-5">
-      <img class="install-icon" src="assets/img/icon612x612.png" alt="Scriptlog Logo">
+      <img class="install-icon" src="<?= htmlspecialchars($install_path, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>assets/img/icon612x612.png" alt="Scriptlog Logo">
       <h1 class="h3 font-weight-bold">Scriptlog Installation</h1>
       <p class="text-muted">Database setup already exists. Let's finish the installation.</p>
     </div>
@@ -269,14 +294,14 @@ if ($setup === 'install') {
             <?php if (strtolower(check_web_server()['WebServer']) != 'nginx') : ?>
                 <?= check_mod_rewrite(); ?>
             <?php endif; ?>
-            <?= check_dir_file(); ?>
+            <?= check_dir_file($permissionRepair); ?>
         </div>
       </div>
 
       <div class="col-lg-8 order-lg-1">
         <?php if (isset($errors['errorInstall']) && (!$completed)) : ?>
           <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
-            <i class="fa fa-exclamation-triangle mr-2"></i> <?= $errors['errorInstall']; ?>
+            <i class="fa fa-exclamation-triangle mr-2" aria-hidden="true"></i> <?= htmlspecialchars((string) $errors['errorInstall'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>
             <button type="button" class="close" data-dismiss="alert" aria-label="Close">
                 <span aria-hidden="true">&times;</span>
             </button>
@@ -285,54 +310,53 @@ if ($setup === 'install') {
 
         <div class="card shadow-sm border-0 mb-4">
             <div class="card-header bg-white border-bottom-0 pt-4">
-                <h4 class="mb-0 text-primary"><i class="fa fa-user-circle mr-2"></i> Administrator Account</h4>
+                <h2 class="h4 mb-0 text-primary"><i class="fa fa-user-circle mr-2" aria-hidden="true"></i> Administrator Account</h2>
             </div>
             <div class="card-body">
                 <div class="alert alert-success py-2 small shadow-none">
-                    <i class="fa fa-check-circle mr-1"></i> <code>config.php</code> found! Please create your administrator account to complete setup.
+                    <i class="fa fa-check-circle mr-1" aria-hidden="true"></i> <code>config.php</code> found! Please create your administrator account to complete setup.
                 </div>
 
-                <form method="post" action="<?= $install_path . 'setup-db.php'; ?>" class="needs-validation" novalidate>
+                <form method="post" action="<?= htmlspecialchars($install_path . 'setup-db.php', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>" class="needs-validation" novalidate>
 
                   <div class="mb-3">
                     <label for="username" class="font-weight-bold">Username</label>
-                    <input type="text" class="form-control" name="user_login" id="username" placeholder="Admin username" value="<?= (isset($_POST['user_login'])) ? escapeHTML($_POST['user_login']) : ""; ?>" required>
+                    <input type="text" class="form-control" name="user_login" id="username" placeholder="Admin username" autocomplete="username" value="<?= (isset($_POST['user_login'])) ? htmlspecialchars((string) $_POST['user_login'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') : ''; ?>" required>
                     <div class="invalid-feedback">Your username is required.</div>
                   </div>
 
                   <div class="row">
                       <div class="col-md-6 mb-3">
                         <label for="pass1" class="font-weight-bold">Password</label>
-                        <input type="password" class="form-control" name="user_pass1" id="pass1" placeholder="Admin password" required>
+                        <input type="password" class="form-control" name="user_pass1" id="pass1" placeholder="Admin password" autocomplete="new-password" aria-describedby="passwordHelp" required>
                         <div class="invalid-feedback">Please enter your password.</div>
                       </div>
                       <div class="col-md-6 mb-3">
                         <label for="pass2" class="font-weight-bold">Confirm Password</label>
-                        <input type="password" class="form-control" name="user_pass2" id="pass2" placeholder="Confirm password" required>
+                        <input type="password" class="form-control" name="user_pass2" id="pass2" placeholder="Confirm password" autocomplete="new-password" aria-describedby="passwordHelp" required>
                         <div class="invalid-feedback">Please confirm your password.</div>
                       </div>
                   </div>
-                  <p class="small text-muted mb-3">8+ characters, including uppercase, lowercase, numbers, and symbols.</p>
+                  <p class="small text-muted mb-3" id="passwordHelp">8+ characters, including uppercase, lowercase, numbers, and symbols.</p>
 
                   <div class="mb-4">
                     <label for="email" class="font-weight-bold">Email Address</label>
-                    <input type="email" class="form-control" id="email" name="user_email" placeholder="admin@example.com" value="<?= (isset($_POST['user_email'])) ? escapeHTML($_POST['user_email']) : ""; ?>" required>
+                    <input type="email" class="form-control" id="email" name="user_email" placeholder="admin@example.com" autocomplete="email" value="<?= (isset($_POST['user_email'])) ? htmlspecialchars((string) $_POST['user_email'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') : ''; ?>" required>
                     <div class="invalid-feedback">Please enter a valid email address.</div>
                   </div>
 
                   <hr class="my-4">
                   <input type="hidden" name="setup" value="install">
-                  <input type="hidden" name="csrf_token" value="<?= $install_csrf; ?>">
+                  <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($install_csrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?>">
                   <button class="btn btn-success btn-lg btn-block shadow-sm" type="submit">
-                      <i class="fa fa-rocket mr-2"></i> Complete Installation
+                      <i class="fa fa-rocket mr-2" aria-hidden="true"></i> Complete Installation
                   </button>
                 </form>
             </div>
         </div>
       </div>
     </div>
-  </div>
+</main>
 
     <?php
       install_footer($install_path);
-
