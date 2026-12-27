@@ -191,6 +191,10 @@ final class InstallerPermissionsTest extends TestCase
         $base = $this->tempDir . '/app';
         $dir = $base . '/public';
         mkdir($dir, 0777, true);
+        // mkdir applies the process umask (0777 becomes 0755 under umask 022,
+        // which would leave nothing to repair), so set the mode explicitly.
+        chmod($dir, 0777);
+        clearstatcache(true, $dir);
 
         $result = installer_prepare_directories($base, ['public']);
 
