@@ -66,7 +66,11 @@ final class ServiceFactoryKeyRotationTest extends TestCase
         $configPath = $this->dir . '/config.php';
         file_put_contents($configPath, "<?php\nreturn array('app' => array('defuse_key' => 'lib/utility/.lts/key.php'));\n");
 
-        $this->assertSame($this->dir . '/lib/utility/.lts/key.php', $this->resolve($configPath));
+        // Production joins the app root with DIRECTORY_SEPARATOR, which is a
+        // backslash on Windows; normalise both sides for comparison.
+        $expected = str_replace('\\', '/', $this->dir . '/lib/utility/.lts/key.php');
+        $actual = str_replace('\\', '/', $this->resolve($configPath));
+        $this->assertSame($expected, $actual);
     }
 
     public function testEnvironmentOverrideWinsOverConfig(): void

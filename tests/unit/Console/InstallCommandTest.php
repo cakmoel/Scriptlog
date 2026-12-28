@@ -236,14 +236,28 @@ final class InstallCommandTest extends TestCase
 
     private function removeTempRoot(string $root): void
     {
-        if (is_link($root . '/install')) {
-            unlink($root . '/install');
+        $installLink = $root . '/install';
+        if (is_link($installLink)) {
+            // Windows cannot unlink() a directory symlink ("Is a directory");
+            // rmdir() removes the link/junction itself there, while unlink()
+            // removes it on POSIX. Neither follows the link or deletes its
+            // target contents.
+            if (DIRECTORY_SEPARATOR === '\\' && is_dir($installLink)) {
+                @rmdir($installLink);
+            }
+            clearstatcache(true, $installLink);
+            if (is_link($installLink)) {
+                @unlink($installLink);
+            }
+            if (is_link($installLink) && is_dir($installLink)) {
+                @rmdir($installLink);
+            }
         }
         if (is_file($root . '/config.php')) {
-            unlink($root . '/config.php');
+            @unlink($root . '/config.php');
         }
         if (is_dir($root)) {
-            rmdir($root);
+            @rmdir($root);
         }
     }
 }

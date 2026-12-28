@@ -67,10 +67,10 @@ final class ClearCommandTest extends TestCase
 
         $gateway = new FileCacheGateway($root);
         $all = $gateway->dryRun('all');
-        $this->assertNotContains($root . '/public/cache/rate_limit/ip.ratelimit', $all);
+        $this->assertNotContains($root . '/public/cache/rate_limit/ip.ratelimit', $this->normalizePaths($all));
 
         $rate = $gateway->clear('rate-limit');
-        $this->assertSame(array($root . '/public/cache/rate_limit/ip.ratelimit'), $rate);
+        $this->assertSame($this->normalizePaths(array($root . '/public/cache/rate_limit/ip.ratelimit')), $this->normalizePaths($rate));
         $this->assertFileExists($root . '/public/cache/page.html');
         $this->assertFileExists($root . '/public/files/cache/translations/en.json');
 
@@ -105,13 +105,13 @@ final class ClearCommandTest extends TestCase
         file_put_contents($translation, '{}');
 
         $gateway = new FileCacheGateway($root);
-        $dryRun = $gateway->dryRun('all');
+        $dryRun = $this->normalizePaths($gateway->dryRun('all'));
         sort($dryRun);
-        $this->assertSame(array($page, $translation), $dryRun);
+        $this->assertSame($this->normalizePaths(array($page, $translation)), $dryRun);
 
-        $cleared = $gateway->clear('all');
+        $cleared = $this->normalizePaths($gateway->clear('all'));
         sort($cleared);
-        $this->assertSame(array($page, $translation), $cleared);
+        $this->assertSame($this->normalizePaths(array($page, $translation)), $cleared);
         foreach ($protected as $path) {
             $this->assertFileExists($path);
             @unlink($path);
@@ -124,6 +124,22 @@ final class ClearCommandTest extends TestCase
         @rmdir($root . '/public/cache');
         @rmdir($root . '/public');
         @rmdir($root);
+    }
+
+    /**
+     * Normalise directory separators so assertions are platform independent.
+     *
+     * DirectoryIterator returns native separators (backslashes on Windows),
+     * while expected paths in this test are built with forward slashes.
+     *
+     * @param array<int, string> $paths Paths to normalise
+     * @return array<int, string>
+     */
+    private function normalizePaths(array $paths): array
+    {
+        return array_map(static function (string $path): string {
+            return str_replace('\\', '/', $path);
+        }, $paths);
     }
 
     private function gateway(array $cleared): object
