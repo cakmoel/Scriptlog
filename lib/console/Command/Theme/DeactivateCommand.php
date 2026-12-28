@@ -57,10 +57,12 @@ final class DeactivateCommand extends AbstractCommand
 
         if ($deactivated === true) {
             $output->success('Theme deactivated: ' . $title);
-        } else {
-            $output->warning('Theme not found or could not be deactivated: ' . $title);
+
+            return ExitCode::SUCCESS;
         }
 
-        return ExitCode::SUCCESS;
+        $output->error('Theme not found or could not be deactivated: ' . $title);
+
+        return ExitCode::FAILURE;
     }
 }

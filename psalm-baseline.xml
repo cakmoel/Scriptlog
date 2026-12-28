@@ -883,12 +883,6 @@
   <file src="lib/dao/PluginDao.php">
     <PossiblyUnusedMethod>
       <code><![CDATA[checkPluginId]]></code>
-      <code><![CDATA[deletePlugin]]></code>
-      <code><![CDATA[dropDownPluginLevel]]></code>
-      <code><![CDATA[getPlugin]]></code>
-      <code><![CDATA[getPlugins]]></code>
-      <code><![CDATA[insertPlugin]]></code>
-      <code><![CDATA[totalPluginRecords]]></code>
       <code><![CDATA[updatePlugin]]></code>
     </PossiblyUnusedMethod>
   </file>
@@ -1446,7 +1440,6 @@
       <code><![CDATA[removePlugin]]></code>
       <code><![CDATA[setPluginDescription]]></code>
       <code><![CDATA[setPluginDirectory]]></code>
-      <code><![CDATA[setPluginId]]></code>
       <code><![CDATA[setPluginLevel]]></code>
       <code><![CDATA[setPluginLink]]></code>
       <code><![CDATA[setPluginName]]></code>

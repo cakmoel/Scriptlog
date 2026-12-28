@@ -54,8 +54,9 @@ final class BackupCommand extends AbstractCommand
         $outputPath = $input->option('output');
         $usingDefault = $outputPath === null || $outputPath === '';
         if ($usingDefault) {
+            $extension = $gzip ? '.sql.gz' : '.sql';
             $outputPath = rtrim($this->defaultDir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR
-                . 'scriptlog-backup-' . gmdate('Ymd-His') . ($gzip ? '.sql.gz' : '.sql');
+                . 'scriptlog-backup-' . gmdate('Ymd-His') . $extension;
         }
         $outputPath = $this->safePath($outputPath);
         if (strtolower((string) pathinfo($outputPath, PATHINFO_EXTENSION)) === 'gz') {

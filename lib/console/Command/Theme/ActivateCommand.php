@@ -57,10 +57,12 @@ final class ActivateCommand extends AbstractCommand
 
         if (isset($result['success']) && $result['success'] === true) {
             $output->success('Theme activated: ' . $title);
-        } else {
-            $output->warning(isset($result['message']) ? (string) $result['message'] : 'Unable to activate theme: ' . $title);
+
+            return ExitCode::SUCCESS;
         }
 
-        return ExitCode::SUCCESS;
+        $output->error(isset($result['message']) ? (string) $result['message'] : 'Unable to activate theme: ' . $title);
+
+        return ExitCode::FAILURE;
     }
 }

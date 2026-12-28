@@ -261,6 +261,7 @@ final class ThemeService
     /**
      * Activate an installed theme
      *
+     * @psalm-api
      */
     public function activateInstalledTheme()
     {

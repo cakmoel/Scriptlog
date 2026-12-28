@@ -76,12 +76,61 @@ final class ImportExportCommandTest extends TestCase
         $this->assertSame(0, $gw->previewed);
     }
 
-    private function importGateway(): object
+    public function testImportRejectsUnsupportedSourceAsUsage(): void
     {
-        return new class implements ImportGateway {
+        $gw = $this->importGateway();
+        $file = sys_get_temp_dir() . '/sl-import-' . bin2hex(random_bytes(3)) . '.json';
+        file_put_contents($file, '{}');
+        $out = fopen('php://memory', 'w+'); $err = fopen('php://memory', 'w+');
+        $code = (new ImportCommand($gw))->execute(Input::fromArgv(array('scriptlog', 'import', $file, '--source=medium')), new Output($out, $err, false, 1));
+        @unlink($file);
+        $this->assertSame(ExitCode::USAGE, $code);
+        $this->assertSame(0, $gw->previewed);
+    }
+
+    public function testImportPreviewFailureReturnsFailure(): void
+    {
+        $gw = $this->importGateway(false);
+        $file = sys_get_temp_dir() . '/sl-import-' . bin2hex(random_bytes(3)) . '.json';
+        file_put_contents($file, '{}');
+        $out = fopen('php://memory', 'w+'); $err = fopen('php://memory', 'w+');
+        $code = (new ImportCommand($gw))->execute(Input::fromArgv(array('scriptlog', 'import', $file, '--source=scriptlog', '--dry-run')), new Output($out, $err, false, 1));
+        @unlink($file);
+        $this->assertSame(ExitCode::FAILURE, $code);
+        $this->assertSame(1, $gw->previewed);
+        $this->assertSame(0, $gw->imported);
+    }
+
+    public function testImportFailureReturnsFailure(): void
+    {
+        $gw = $this->importGateway(false);
+        $file = sys_get_temp_dir() . '/sl-import-' . bin2hex(random_bytes(3)) . '.json';
+        file_put_contents($file, '{}');
+        $out = fopen('php://memory', 'w+'); $err = fopen('php://memory', 'w+');
+        $code = (new ImportCommand($gw))->execute(Input::fromArgv(array('scriptlog', 'import', $file, '--source=scriptlog', '--force')), new Output($out, $err, false, 1));
+        @unlink($file);
+        $this->assertSame(ExitCode::FAILURE, $code);
+        $this->assertSame(1, $gw->imported);
+    }
+
+    private function importGateway(bool $succeeds = true): object
+    {
+        return new class($succeeds) implements ImportGateway {
+            public $succeeds;
             public $previewed = 0; public $imported = 0;
-            public function preview(string $content, string $source): array { $this->previewed++; return array('source' => $source, 'posts' => 1); }
-            public function import(string $content, string $source): array { $this->imported++; return array('source' => $source, 'imported' => 1); }
+            public function __construct(bool $succeeds) { $this->succeeds = $succeeds; }
+            public function preview(string $content, string $source): array {
+                $this->previewed++;
+                return $this->succeeds
+                    ? array('success' => true, 'source' => $source, 'posts' => 1)
+                    : array('success' => false, 'error' => 'bad preview');
+            }
+            public function import(string $content, string $source): array {
+                $this->imported++;
+                return $this->succeeds
+                    ? array('success' => true, 'source' => $source, 'imported' => 1)
+                    : array('success' => false, 'error' => 'bad import');
+            }
         };
     }
 

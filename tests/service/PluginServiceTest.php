@@ -112,4 +112,85 @@ class PluginServiceTest extends TestCase
         $dropdown = $this->pluginService->pluginLevelDropDown();
         $this->assertIsString($dropdown);
     }
+
+    public function testHeadlessActivationRejectsInvalidManifest(): void
+    {
+        $this->pluginDaoMock->method('getPlugin')->willReturn(array(
+            'ID' => 5,
+            'plugin_name' => 'Tampered',
+            'plugin_directory' => 'missing-plugin-dir',
+            'plugin_manifest' => str_repeat('a', 64),
+        ));
+        $this->pluginDaoMock->expects($this->never())->method('activatePlugin');
+
+        $this->pluginService->setPluginId(5);
+        $result = $this->pluginService->activateInstalledPluginHeadless();
+
+        $this->assertFalse($result['success']);
+        $this->assertSame('plugin_manifest_invalid', $result['error']);
+    }
+
+    public function testHeadlessActivationRejectsMissingPlugin(): void
+    {
+        $this->pluginDaoMock->method('getPlugin')->willReturn(false);
+        $this->pluginDaoMock->expects($this->never())->method('activatePlugin');
+
+        $this->pluginService->setPluginId(99);
+        $result = $this->pluginService->activateInstalledPluginHeadless();
+
+        $this->assertFalse($result['success']);
+        $this->assertSame('plugin_not_found', $result['error']);
+    }
+
+    public function testHeadlessActivationRunsManifestSchemaAndBoot(): void
+    {
+        $directory = 'sltest' . bin2hex(random_bytes(4));
+        $path = __DIR__ . '/../../admin/plugins/' . $directory;
+        mkdir($path, 0777, true);
+        file_put_contents($path . '/plugin.ini', "[INFO]\nplugin_name = \"Test\"\nplugin_loader = \"TestPlugin\"\n");
+        file_put_contents($path . '/TestPlugin.php', "<?php\nclass TestPlugin_" . $directory . " {}\n");
+        file_put_contents($path . '/schema.sql', "CREATE TABLE IF NOT EXISTS tbl_{$directory}_items (ID INT);\n");
+        require_once __DIR__ . '/../../lib/utility/plugin-manifest.php';
+        $hash = plugin_manifest_hash($path);
+
+        $this->pluginDaoMock->method('getPlugin')->willReturn(array(
+            'ID' => 8,
+            'plugin_name' => 'Test',
+            'plugin_directory' => $directory,
+            'plugin_manifest' => $hash,
+        ));
+        $this->pluginDaoMock->expects($this->once())
+            ->method('executeValidatedSchemaStatement')
+            ->with($this->stringContains('CREATE TABLE'))
+            ->willReturn(true);
+        $this->pluginDaoMock->expects($this->once())
+            ->method('activatePlugin')
+            ->with(8, $this->sanitizeMock);
+
+        try {
+            $this->pluginService->setPluginId(8);
+            $result = $this->pluginService->activateInstalledPluginHeadless();
+            $this->assertTrue($result['success']);
+        } finally {
+            @unlink($path . '/plugin.ini');
+            @unlink($path . '/TestPlugin.php');
+            @unlink($path . '/schema.sql');
+            @rmdir($path);
+        }
+    }
+
+    public function testHeadlessDeactivationUpdatesStatus(): void
+    {
+        $this->pluginDaoMock->method('getPlugin')->willReturn(array(
+            'ID' => 6,
+            'plugin_name' => 'Plugin',
+            'plugin_directory' => 'plugin',
+        ));
+        $this->pluginDaoMock->expects($this->once())
+            ->method('deactivatePlugin')
+            ->with(6, $this->sanitizeMock);
+
+        $this->pluginService->setPluginId(6);
+        $this->assertTrue($this->pluginService->deactivateInstalledPluginHeadless());
+    }
 }

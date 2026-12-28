@@ -7,11 +7,10 @@ defined('SCRIPTLOG') || die('Direct access not permitted');
 /**
  * CLI-owned port for plugin management.
  *
- * The adapter translates the legacy PluginService/PluginDao API into this
- * stable contract. Plugin activation through the service layer performs
- * HTTP redirects (`direct_page()`), so activation/deactivation here acts on
- * the recorded `plugin_status` flag directly through the DAO; full plugin
- * boot (manifest verification, file loading) remains an admin-panel concern.
+ * The adapter translates the PluginService API into this stable contract.
+ * Activation uses PluginService's headless activation path so manifest
+ * verification, schema validation, plugin boot and audit logging run exactly
+ * as in the admin panel without HTTP redirects.
  *
  * @psalm-api
  * @category Console

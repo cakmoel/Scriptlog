@@ -9,10 +9,10 @@ defined('SCRIPTLOG') || die('Direct access not permitted');
 /**
  * Filesystem cache gateway.
  *
- * Clears page, translation and scheduled cache files under confined, allow-listed
- * directories. `public/log/` is never touched. Every target path is canonicalised
- * with `realpath()` and verified to live inside its allow-listed base directory
- * before any file is removed.
+ * Clears page, translation, scheduled and rate-limit cache files under
+ * confined, allow-listed directories. `public/log/` is never touched. Every
+ * target path is canonicalised with `realpath()` and verified to live inside
+ * its allow-listed base directory before any file is removed.
  *
  * @psalm-api
  */
@@ -30,6 +30,7 @@ final class FileCacheGateway implements CacheGateway
             'page' => rtrim($appRoot, '\\/') . '/public/cache/',
             'translation' => rtrim($appRoot, '\\/') . '/public/files/cache/translations/',
             'scheduled' => rtrim($appRoot, '\\/') . '/public/files/cache/scheduled/',
+            'rate-limit' => rtrim($appRoot, '\\/') . '/public/cache/rate_limit/',
         );
     }
 
@@ -47,7 +48,7 @@ final class FileCacheGateway implements CacheGateway
             }
             $iterator = new \DirectoryIterator($base);
             foreach ($iterator as $file) {
-                if (!$file->isFile() || $file->isDot()) {
+                if (!$file->isFile() || $file->isDot() || $this->isProtected($file->getFilename())) {
                     continue;
                 }
                 $path = $file->getPathname();
@@ -74,7 +75,7 @@ final class FileCacheGateway implements CacheGateway
             }
             $iterator = new \DirectoryIterator($base);
             foreach ($iterator as $file) {
-                if (!$file->isFile() || $file->isDot()) {
+                if (!$file->isFile() || $file->isDot() || $this->isProtected($file->getFilename())) {
                     continue;
                 }
                 $path = $file->getPathname();
@@ -99,7 +100,9 @@ final class FileCacheGateway implements CacheGateway
         $lower = strtolower($cache);
 
         if ($lower === 'all') {
-            return $this->families;
+            $all = $this->families;
+            unset($all['rate-limit']);
+            return $all;
         }
 
         if (isset($this->families[$lower])) {
@@ -107,6 +110,24 @@ final class FileCacheGateway implements CacheGateway
         }
 
         throw new \InvalidArgumentException('Unknown cache family: ' . $cache);
+    }
+
+    /**
+     * Whether a cache-directory entry must never be deleted or listed.
+     *
+     * Dotfiles include security guards such as `.htaccess`; directory index
+     * and placeholder files are deployment assets rather than cache entries.
+     *
+     * @param string $filename Entry basename
+     * @return bool
+     */
+    private function isProtected(string $filename): bool
+    {
+        if ($filename === '' || $filename[0] === '.') {
+            return true;
+        }
+
+        return in_array(strtolower($filename), array('index.php', 'index.html'), true);
     }
 
     /**

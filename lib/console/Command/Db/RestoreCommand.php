@@ -40,12 +40,12 @@ final class RestoreCommand extends AbstractCommand
 
     public function description(): string
     {
-        return 'Restore the database from a SQL file';
+        return 'Restore the database from a SQL or gzipped SQL file';
     }
 
     public function usage(): string
     {
-        return 'db:restore <file> [--dry-run] [--force] [--json]';
+        return 'db:restore <file.sql|file.gz> [--dry-run] [--force] [--json]';
     }
 
     protected function handle(Input $input, Output $output): int

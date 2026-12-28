@@ -10,10 +10,12 @@ defined('SCRIPTLOG') || die('Direct access not permitted');
 /**
  * Adapts ThemeService to the CLI theme port.
  *
- * `ThemeService::activateInstalledTheme()` and `deactivateInstalledTheme()`
- * are safe on the CLI (they return booleans and perform no HTTP redirects).
- * Premium-theme license activation is intentionally not exposed through the
- * CLI; it remains an admin-panel operation.
+ * Activation goes through `ThemeService::activateInstalledThemeWithLicense()`
+ * so premium themes fail closed without a license instead of bypassing the
+ * license gate. The CLI has no `--license=` option yet, so only free themes
+ * can be activated from the command line; premium activation stays an
+ * admin-panel operation. Deactivation is safe on the CLI (it returns a
+ * boolean and performs no HTTP redirects).
  *
  * @psalm-api
  */
@@ -64,11 +66,14 @@ final class ServiceThemeGateway implements ThemeGateway
             throw new \InvalidArgumentException('Theme not found: ' . $title);
         }
         $this->service->setThemeId($id);
-        $activated = (bool) $this->service->activateInstalledTheme();
+        $result = $this->service->activateInstalledThemeWithLicense();
+        $activated = isset($result['success']) && $result['success'] === true;
 
         return array(
             'success' => $activated,
-            'message' => $activated ? 'Theme activated: ' . $title : 'Unable to activate theme: ' . $title,
+            'message' => isset($result['message']) && is_string($result['message']) && $result['message'] !== ''
+                ? $result['message']
+                : ($activated ? 'Theme activated: ' . $title : 'Unable to activate theme: ' . $title),
         );
     }
 

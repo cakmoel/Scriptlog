@@ -42,14 +42,14 @@ class InstallService
      */
     public function install(array $options, bool $dryRun = false): array
     {
-        $this->requireSetupFiles();
-        $normalized = $this->normalizeOptions($options);
-        $this->validate($normalized, $dryRun);
-
         $configPath = $this->appRoot . DIRECTORY_SEPARATOR . 'config.php';
         if (is_file($configPath)) {
             throw new \Scriptlog\Console\Exception\ConsoleException('config.php already exists. Remove or rename it before installing.', \Scriptlog\Console\ExitCode::FAILURE);
         }
+
+        $this->requireSetupFiles();
+        $normalized = $this->normalizeOptions($options);
+        $this->validate($normalized, $dryRun);
 
         $planned = array(
             'db_host' => $normalized['db_host'],
@@ -155,7 +155,7 @@ class InstallService
                 $p = $parts['scheme'] ?? null;
                 $h = $parts['host'] ?? null;
                 if (is_string($p) && $p !== '') {
-                    $protocol = $p;
+                    $protocol = strtolower($p);
                 }
                 if (is_string($h) && $h !== '') {
                     $serverHost = $h;
@@ -211,6 +211,24 @@ class InstallService
         if (!filter_var($options['admin_email'], FILTER_VALIDATE_EMAIL)) {
             throw new UsageException('Invalid admin email address.');
         }
+
+        $urlParts = parse_url($options['app_url']);
+        $scheme = is_array($urlParts) && isset($urlParts['scheme']) ? strtolower($urlParts['scheme']) : '';
+        $host = is_array($urlParts) && isset($urlParts['host']) ? $urlParts['host'] : '';
+        if (filter_var($options['app_url'], FILTER_VALIDATE_URL) === false
+            || !in_array($scheme, array('http', 'https'), true)
+            || $host === '') {
+            throw new UsageException('Invalid app URL. Use an absolute http or https URL with a host.');
+        }
+
+        $port = (string) ($options['db_port'] ?? '');
+        $portValid = function_exists('installer_validate_database_port')
+            ? installer_validate_database_port($port)
+            : (preg_match('/^[0-9]+$/', $port) === 1 && (int) $port >= 1 && (int) $port <= 65535);
+        if (!$portValid) {
+            throw new UsageException('Invalid database port. Use a number between 1 and 65535.');
+        }
+
         if (!preg_match('/^[a-zA-Z0-9]+_$/', $options['prefix'])) {
             throw new UsageException('Invalid prefix. Use alphanumeric characters ending with underscore.');
         }

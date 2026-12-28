@@ -88,7 +88,7 @@ final class PluginService
     /**
      * pluginDao
      *
-     * @var object
+     * @var PluginDao
      *
      */
     private $pluginDao;
@@ -230,7 +230,48 @@ final class PluginService
 
     public function activateInstalledPlugin()
     {
+        $result = $this->performPluginActivation();
 
+        if ($result['success'] === true) {
+            return true;
+        }
+
+        if ($result['error'] === 'plugin_not_found') {
+            direct_page('index.php?load=plugins&error=pluginNotFound', 404);
+        }
+
+        if ($result['error'] === 'plugin_manifest_invalid') {
+            $_SESSION['error'] = 'pluginManifestInvalid';
+            direct_page('index.php?load=plugins&error=pluginManifestInvalid', 404);
+        }
+
+        direct_page('index.php?load=plugins&error=tableNotFound', 404);
+    }
+
+    /**
+     * Activate a plugin without HTTP redirects.
+     *
+     * Runs the same fail-closed checks as activateInstalledPlugin(): manifest
+     * verification before any plugin code is loaded, schema validation and
+     * execution, audit logging, enable_plugin() boot and final DAO status
+     * update. Returns a structured result so CLI callers never reach an
+     * exit-producing direct_page() redirect.
+     *
+     * @return array{success:bool,error:string,message:string}
+     */
+    public function activateInstalledPluginHeadless()
+    {
+        return $this->performPluginActivation();
+    }
+
+    /**
+     * Shared activation pipeline used by the admin redirect path and the
+     * headless CLI path.
+     *
+     * @return array{success:bool,error:string,message:string}
+     */
+    private function performPluginActivation()
+    {
         $this->validator->sanitize($this->plugin_id, 'int');
 
         if (!function_exists('plugin_manifest_hash') && file_exists(__DIR__ . '/../utility/plugin-manifest.php')) {
@@ -247,7 +288,7 @@ final class PluginService
 
         $data_plugin = $this->pluginDao->getPlugin($this->plugin_id, $this->sanitize);
         if (!$data_plugin) {
-            direct_page('index.php?load=plugins&error=pluginNotFound', 404);
+            return array('success' => false, 'error' => 'plugin_not_found', 'message' => 'Plugin not found.');
         }
 
         /**
@@ -267,24 +308,24 @@ final class PluginService
                     'outcome' => 'activation_refused'
                 ));
             }
-            $_SESSION['error'] = 'pluginManifestInvalid';
-            direct_page('index.php?load=plugins&error=pluginManifestInvalid', 404);
+
+            return array('success' => false, 'error' => 'plugin_manifest_invalid', 'message' => 'Plugin failed the integrity check.');
         }
 
-        $plugin_path = __DIR__ . '/../../' . APP_PLUGIN . basename($data_plugin['plugin_directory']);
+        $pluginDirectory = isset($data_plugin['plugin_directory']) ? basename((string) $data_plugin['plugin_directory']) : '';
+        $plugin_path = __DIR__ . '/../../' . APP_PLUGIN . $pluginDirectory;
         $sql_path = $plugin_path . '/schema.sql';
 
         if (file_exists($sql_path)) {
             $sql_contents = file_get_contents($sql_path);
             if ($sql_contents === false) {
-                direct_page('index.php?load=plugins&error=tableNotFound', 404);
+                return array('success' => false, 'error' => 'plugin_schema_failed', 'message' => 'Unable to read plugin schema.');
             }
 
             // Split by semicolon but be careful about strings - simple split is used
             // with strict validation per statement
             $statements = explode(';', $sql_contents);
-            $pluginSlug = basename($data_plugin['plugin_directory']);
-            $pluginSlug = preg_replace('/[^a-zA-Z0-9_-]/', '', $pluginSlug);
+            $pluginSlug = preg_replace('/[^a-zA-Z0-9_-]/', '', $pluginDirectory);
 
             foreach ($statements as $sql) {
                 $sql = trim($sql);
@@ -305,36 +346,27 @@ final class PluginService
                             plugin_audit_log('plugin_schema_rejected', array(
                                 'plugin_id' => $this->plugin_id,
                                 'plugin_name' => isset($data_plugin['plugin_name']) ? $data_plugin['plugin_name'] : '',
-                                'plugin_directory' => $data_plugin['plugin_directory'],
+                                'plugin_directory' => isset($data_plugin['plugin_directory']) ? $data_plugin['plugin_directory'] : '',
                                 'statement' => substr($sql, 0, 200)
                             ));
                         }
-                        direct_page('index.php?load=plugins&error=tableNotFound', 404);
+
+                        return array('success' => false, 'error' => 'plugin_schema_rejected', 'message' => 'Plugin schema was rejected.');
                     }
                 }
 
-                $result = false;
-                if (method_exists($this->pluginDao, 'executeValidatedSchemaStatement')) {
-                    $result = $this->pluginDao->executeValidatedSchemaStatement($sql);
-                } else {
-                    // Fallback - but still require validation passed
-                    $this->pluginDao->setSQL($sql);
-                    // Use execute if available
-                    if (method_exists($this->pluginDao, 'execute')) {
-                        $this->pluginDao->execute([]);
-                        $result = true;
-                    }
-                }
+                $executed = $this->pluginDao->executeValidatedSchemaStatement($sql);
 
-                if (!$result) {
+                if (!$executed) {
                     if (function_exists('plugin_audit_log')) {
                         plugin_audit_log('plugin_schema_failed', array(
                             'plugin_id' => $this->plugin_id,
                             'plugin_name' => isset($data_plugin['plugin_name']) ? $data_plugin['plugin_name'] : '',
-                            'plugin_directory' => $data_plugin['plugin_directory']
+                            'plugin_directory' => isset($data_plugin['plugin_directory']) ? $data_plugin['plugin_directory'] : ''
                         ));
                     }
-                    direct_page('index.php?load=plugins&error=tableNotFound', 404);
+
+                    return array('success' => false, 'error' => 'plugin_schema_failed', 'message' => 'Plugin schema failed to execute.');
                 }
             }
         }
@@ -343,18 +375,29 @@ final class PluginService
             plugin_audit_log('plugin_enable_before_load', array(
                 'plugin_id' => $this->plugin_id,
                 'plugin_name' => isset($data_plugin['plugin_name']) ? $data_plugin['plugin_name'] : '',
-                'plugin_directory' => $data_plugin['plugin_directory'],
+                'plugin_directory' => isset($data_plugin['plugin_directory']) ? $data_plugin['plugin_directory'] : '',
                 'plugin_manifest' => isset($data_plugin['plugin_manifest']) ? $data_plugin['plugin_manifest'] : null
             ));
         }
 
-        enable_plugin($plugin_path);
+        $enabled = function_exists('enable_plugin') ? enable_plugin($plugin_path) : false;
+        if ($enabled !== true) {
+            if (function_exists('plugin_audit_log')) {
+                plugin_audit_log('plugin_enable_failed', array(
+                    'plugin_id' => $this->plugin_id,
+                    'plugin_name' => isset($data_plugin['plugin_name']) ? $data_plugin['plugin_name'] : '',
+                    'plugin_directory' => isset($data_plugin['plugin_directory']) ? $data_plugin['plugin_directory'] : ''
+                ));
+            }
+
+            return array('success' => false, 'error' => 'plugin_enable_failed', 'message' => 'Plugin could not be loaded.');
+        }
 
         if (function_exists('plugin_audit_log')) {
             plugin_audit_log('plugin_activated', array(
                 'plugin_id' => $this->plugin_id,
                 'plugin_name' => isset($data_plugin['plugin_name']) ? $data_plugin['plugin_name'] : '',
-                'plugin_directory' => $data_plugin['plugin_directory'],
+                'plugin_directory' => isset($data_plugin['plugin_directory']) ? $data_plugin['plugin_directory'] : '',
                 'plugin_manifest' => isset($data_plugin['plugin_manifest']) ? $data_plugin['plugin_manifest'] : null,
                 'outcome' => 'activated'
             ));
@@ -362,7 +405,7 @@ final class PluginService
 
         $this->pluginDao->activatePlugin($this->plugin_id, $this->sanitize);
 
-        return true;
+        return array('success' => true, 'error' => '', 'message' => 'Plugin activated.');
     }
 
     /**
@@ -411,6 +454,34 @@ final class PluginService
             direct_page('index.php?load=plugins&error=pluginNotFound', 404);
         }
 
+        return $this->deactivatePluginRow($data_plugin);
+    }
+
+    /**
+     * Deactivate a plugin without HTTP redirects.
+     *
+     * @return bool True when deactivated, false when the plugin no longer exists
+     */
+    public function deactivateInstalledPluginHeadless()
+    {
+        $this->validator->sanitize($this->plugin_id, 'int');
+
+        $data_plugin = $this->pluginDao->getPlugin($this->plugin_id, $this->sanitize);
+        if (!$data_plugin) {
+            return false;
+        }
+
+        return $this->deactivatePluginRow($data_plugin);
+    }
+
+    /**
+     * Audit and persist deactivation for a loaded plugin row.
+     *
+     * @param array $data_plugin Plugin row
+     * @return bool
+     */
+    private function deactivatePluginRow($data_plugin)
+    {
         if (!function_exists('plugin_audit_log') && file_exists(__DIR__ . '/../utility/plugin-audit-log.php')) {
             require_once __DIR__ . '/../utility/plugin-audit-log.php';
         }
@@ -422,7 +493,9 @@ final class PluginService
             ));
         }
 
-        return $this->pluginDao->deactivatePlugin($this->plugin_id, $this->sanitize);
+        $this->pluginDao->deactivatePlugin($this->plugin_id, $this->sanitize);
+
+        return true;
     }
 
     public function removePlugin()

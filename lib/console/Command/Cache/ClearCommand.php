@@ -40,7 +40,7 @@ final class ClearCommand extends AbstractCommand
 
     public function usage(): string
     {
-        return 'cache:clear [--cache=all] [--dry-run] [--json]';
+        return 'cache:clear [--cache=all|page|translation|scheduled|rate-limit] [--dry-run] [--json]';
     }
 
     /**
@@ -54,7 +54,7 @@ final class ClearCommand extends AbstractCommand
         }
         $family = strtolower($family);
 
-        $allowed = array('all', 'page', 'translation', 'scheduled');
+        $allowed = array('all', 'page', 'translation', 'scheduled', 'rate-limit');
         if (!in_array($family, $allowed, true)) {
             throw new UsageException('Unknown cache family: ' . $family . '. Use: ' . implode(', ', $allowed));
         }

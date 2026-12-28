@@ -523,7 +523,7 @@ The unique key on (`lang_id`, `translation_key`) prevents the same key being def
 
 ### tbl_cli_audit_log
 
-Records CLI command executions for commands that use `ServiceFactory::auditLog()` through `AuditGuard` and the lazy `DatabaseAuditLog` sink. The four commands wired directly to `NullAuditLog` (`about`, `doctor`, `cache:clear`, `install`) write no row. Arguments are stored as JSON after sensitive values are redacted. Audit write failures are caught so they do not mask the command result.
+Records CLI command executions for commands that use `ServiceFactory::auditLog()` through `AuditGuard` and the lazy `DatabaseAuditLog` sink. The six commands wired directly to `NullAuditLog` (`about`, `doctor`, `cache:clear`, `install`, `make:command`, `make:migration`) write no row. Arguments are stored as JSON after sensitive values are redacted. Audit write failures are caught so they do not mask the command result.
 
 | Column | Attributes | Description |
 |--------|------------|-------------|

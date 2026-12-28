@@ -6,6 +6,7 @@ defined('SCRIPTLOG') || die('Direct access not permitted');
 
 use Scriptlog\Console\AbstractCommand;
 use Scriptlog\Console\Contract\ImportGateway;
+use Scriptlog\Console\Exception\ConsoleException;
 use Scriptlog\Console\Exception\UsageException;
 use Scriptlog\Console\ExitCode;
 use Scriptlog\Console\Input;
@@ -44,8 +45,9 @@ final class ImportCommand extends AbstractCommand
         if ($file === null || $file === '' || $source === '') {
             throw new UsageException('A file path and --source are required.');
         }
-        if (!in_array($source, array('wordpress', 'ghost', 'blogspot', 'scriptlog'), true)) {
-            throw new UsageException('Unsupported import source: ' . $source);
+        $allowedSources = array('wordpress', 'ghost', 'blogspot', 'scriptlog');
+        if (!in_array($source, $allowedSources, true)) {
+            throw new UsageException('Unsupported import source: ' . $source . '. Use: ' . implode(', ', $allowedSources));
         }
         $real = $this->validateFile($file);
         $content = file_get_contents($real);
@@ -56,6 +58,9 @@ final class ImportCommand extends AbstractCommand
 
         if ($dryRun) {
             $preview = $this->gateway->preview($content, $source);
+            if (!isset($preview['success']) || $preview['success'] !== true) {
+                throw new ConsoleException('Import preview failed: ' . (isset($preview['error']) ? (string) $preview['error'] : 'unknown error'));
+            }
             if ($input->wantsJson()) {
                 $output->json(array('schema' => 'scriptlog-cli/1', 'command' => 'import', 'data' => array('dry_run' => true, 'file' => $real, 'source' => $source, 'preview' => $preview), 'errors' => array()));
                 return ExitCode::SUCCESS;
@@ -67,6 +72,9 @@ final class ImportCommand extends AbstractCommand
         }
 
         $result = $this->gateway->import($content, $source);
+        if (!isset($result['success']) || $result['success'] !== true) {
+            throw new ConsoleException('Import failed: ' . (isset($result['error']) ? (string) $result['error'] : 'unknown error'));
+        }
         if ($input->wantsJson()) {
             $output->json(array('schema' => 'scriptlog-cli/1', 'command' => 'import', 'data' => array('dry_run' => false, 'file' => $real, 'source' => $source, 'result' => $result), 'errors' => array()));
             return ExitCode::SUCCESS;

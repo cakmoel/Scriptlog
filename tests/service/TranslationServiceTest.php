@@ -533,6 +533,30 @@ class TranslationServiceTest extends TestCase
     }
 
     /**
+     * Importing a malformed translation map is rejected.
+     *
+     * @return void
+     */
+    public function testImportFromArrayRejectsNonStringValue(): void
+    {
+        $this->expectException(ServiceException::class);
+
+        $this->service->importFromArray('ar', array('good.key' => array('nested')));
+    }
+
+    /**
+     * Importing an invalid key is rejected.
+     *
+     * @return void
+     */
+    public function testImportFromArrayRejectsInvalidKey(): void
+    {
+        $this->expectException(ServiceException::class);
+
+        $this->service->importFromArray('ar', array('bad key!' => 'value'));
+    }
+
+    /**
      * Exporting an unknown language is rejected.
      *
      * @return void

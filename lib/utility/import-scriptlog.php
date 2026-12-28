@@ -43,6 +43,10 @@ class ScriptlogImporter
             throw new ImportException('Failed to parse JSON: ' . json_last_error_msg());
         }
 
+        if (!is_array($this->data)) {
+            throw new ImportException('Invalid Scriptlog export file: expected a JSON object');
+        }
+
         if (!isset($this->data['_meta'])) {
             throw new ImportException('Invalid Scriptlog export file: missing metadata');
         }

@@ -612,6 +612,26 @@ final class MigrationService
                       'categories' => array_slice($categories, 0, 10)
                     ];
 
+                case self::SOURCE_SCRIPTLOG:
+                    $importer = new ScriptlogImporter();
+                    $importer->parse($content);
+                    $posts = $importer->getPosts();
+                    $pages = $importer->getPages();
+                    $categories = $importer->getTopics();
+                    $comments = $importer->getComments();
+
+                    return [
+                      'success' => true,
+                      'posts_count' => count($posts),
+                      'pages_count' => count($pages),
+                      'categories_count' => count($categories),
+                      'comments_count' => count($comments),
+                      'site_info' => $importer->getSiteInfo(),
+                      'posts' => array_slice($posts, 0, 10),
+                      'pages' => array_slice($pages, 0, 10),
+                      'categories' => array_slice($categories, 0, 10)
+                    ];
+
                 default:
                     throw new ImportException('Unknown source: ' . $source);
             }

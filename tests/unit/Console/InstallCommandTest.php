@@ -104,6 +104,81 @@ final class InstallCommandTest extends TestCase
         $this->assertSame(array('Database password: ', 'Admin password: '), $source->prompts);
     }
 
+    public function testServiceDryRunValidatesWithoutWriting(): void
+    {
+        $root = $this->makeTempRoot();
+        try {
+            $service = new InstallService($root);
+            $result = $service->install(array(
+                'db_host' => 'localhost',
+                'db_name' => 'blogware',
+                'db_user' => 'root',
+                'db_port' => '3307',
+                'admin_user' => 'administrator',
+                'admin_email' => 'admin@example.com',
+                'app_url' => 'https://example.com:8443/blog',
+                'prefix' => 'test_',
+            ), true);
+
+            $this->assertTrue($result['dry_run']);
+            $this->assertSame('https://example.com:8443/blog', $result['planned']['app_url']);
+            $this->assertSame('3307', $result['planned']['db_port']);
+            $this->assertFileDoesNotExist($root . '/config.php');
+        } finally {
+            $this->removeTempRoot($root);
+        }
+    }
+
+    /**
+     * @dataProvider invalidInstallOptionsProvider
+     */
+    public function testServiceRejectsInvalidAppUrlAndPort(array $overrides): void
+    {
+        $root = $this->makeTempRoot();
+        $service = new InstallService($root);
+        try {
+            $this->expectException(UsageException::class);
+            $service->install(array_merge(array(
+                'db_host' => 'localhost',
+                'db_name' => 'blogware',
+                'db_user' => 'root',
+                'db_port' => '3306',
+                'admin_user' => 'administrator',
+                'admin_email' => 'admin@example.com',
+                'app_url' => 'http://localhost',
+                'prefix' => 'test_',
+            ), $overrides), true);
+        } finally {
+            $this->removeTempRoot($root);
+        }
+    }
+
+    public function invalidInstallOptionsProvider(): array
+    {
+        return array(
+            'ftp scheme' => array(array('app_url' => 'ftp://example.com')),
+            'missing host' => array(array('app_url' => 'http:///no-host')),
+            'not a url' => array(array('app_url' => 'not a url')),
+            'port zero' => array(array('db_port' => '0')),
+            'port too high' => array(array('db_port' => '65536')),
+            'port non numeric' => array(array('db_port' => 'abc')),
+        );
+    }
+
+    public function testServiceRefusesWhenConfigAlreadyExists(): void
+    {
+        $root = $this->makeTempRoot();
+        file_put_contents($root . '/config.php', "<?php\n");
+        $service = new InstallService($root);
+        try {
+            $this->expectException(\Scriptlog\Console\Exception\ConsoleException::class);
+            $this->expectExceptionMessage('config.php already exists');
+            $service->install(array(), true);
+        } finally {
+            $this->removeTempRoot($root);
+        }
+    }
+
     public function testDryRunDoesNotPromptForPasswords(): void
     {
         $source = new class implements PasswordSource {
@@ -149,5 +224,26 @@ final class InstallCommandTest extends TestCase
 
         $this->assertSame(ExitCode::SUCCESS, $code);
         $this->assertSame(0, $source->calls);
+    }
+
+    private function makeTempRoot(): string
+    {
+        $root = sys_get_temp_dir() . '/sl-install-test-' . bin2hex(random_bytes(5));
+        mkdir($root, 0777, true);
+        symlink(realpath(__DIR__ . '/../../../install'), $root . '/install');
+        return $root;
+    }
+
+    private function removeTempRoot(string $root): void
+    {
+        if (is_link($root . '/install')) {
+            unlink($root . '/install');
+        }
+        if (is_file($root . '/config.php')) {
+            unlink($root . '/config.php');
+        }
+        if (is_dir($root)) {
+            rmdir($root);
+        }
     }
 }

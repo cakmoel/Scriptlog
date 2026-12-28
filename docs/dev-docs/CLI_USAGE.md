@@ -60,15 +60,15 @@ unless `PHP_SAPI === 'cli'`.
 | `theme:list` | List themes |
 | `theme:activate` | Activate a theme |
 | `theme:deactivate` | Deactivate a theme |
-| `cache:clear` | Clear cache files (`--cache=all|page|translation|scheduled`, `--dry-run`) |
+| `cache:clear` | Clear cache files (`--cache=all|page|translation|scheduled|rate-limit`, `--dry-run`; `all` excludes rate-limit state) |
 | `mail:test` | Send a test email (`--to=` required) |
 | `lang:list` | List languages |
 | `translations:export` | Export translations for a language code |
 | `translations:import` | Import translations from a JSON file |
 | `translations:cache` | Regenerate translation cache for a language code |
 | `key:rotate` | Rotate Defuse key and re-encrypt protected posts (dry-run by default; `--force` to apply) |
-| `db:backup` | Backup database to SQL via pure PDO driver (dry-run by default; `--force` to write) |
-| `db:restore` | Restore database from a `.sql` file (dry-run by default; `--force` to apply) |
+| `db:backup` | Backup database to SQL or `.sql.gz` via pure PDO driver (`--gzip`, dry-run by default; `--force` to write) |
+| `db:restore` | Restore database from a `.sql` or `.gz` file (dry-run by default; `--force` to apply) |
 | `db:migrate` | Run pending install/migrate-*.php scripts (`--dry-run`, `--step=N`) |
 | `db:migrate:rollback` | Roll back migrations from the latest batch (`--dry-run`, `--step=N`) |
 | `db:migrate:status` | Show discovered/applied migration status |
@@ -177,9 +177,18 @@ php bin/scriptlog theme:activate theme-name
 
 php bin/scriptlog cache:clear --dry-run
 php bin/scriptlog cache:clear --cache=page --force
+php bin/scriptlog cache:clear --cache=rate-limit --force
 ```
 
 `config:get`/`config:list` redact secret-like keys by default.
+
+`plugin:activate` runs the same manifest-integrity, schema-validation, boot and
+audit checks as the admin panel, and exits non-zero when any check fails.
+`theme:activate` uses the license-aware activation path: free themes activate
+normally, while premium themes fail closed because the CLI has no `--license=`
+option yet. Use the admin panel to activate a premium theme.
+`cache:clear` never deletes dotfiles (such as `.htaccess`) or `index.php` /
+`index.html` placeholders in cache directories.
 
 ### Mail, languages, translations
 
@@ -190,6 +199,12 @@ php bin/scriptlog translations:export en --output=/tmp/en.json
 php bin/scriptlog translations:import en /tmp/en.json
 php bin/scriptlog translations:cache en
 ```
+
+`translations:export --output=PATH` writes a JSON key/value map that can be fed
+straight back to `translations:import`. Imported maps must use valid dot-notation
+keys and non-empty string values; malformed files are rejected with a usage
+error before any writes. `--dry-run` validates the file and reports the count
+without importing.
 
 ### Key rotation (Phase 4)
 
@@ -204,12 +219,13 @@ php bin/scriptlog key:rotate --force
 
 ```bash
 php bin/scriptlog db:backup --dry-run
-php bin/scriptlog db:backup --output=/tmp/scriptlog.sql --force
-php bin/scriptlog db:restore /tmp/scriptlog.sql --dry-run
-php bin/scriptlog db:restore /tmp/scriptlog.sql --force
+php bin/scriptlog db:backup --output=public/files/scriptlog.sql --force
+php bin/scriptlog db:backup --gzip --force
+php bin/scriptlog db:restore public/files/scriptlog.sql --dry-run
+php bin/scriptlog db:restore public/files/scriptlog.sql --force
 ```
 
-`db:backup` uses a pure-PDO driver by default and is dry-run unless `--force` is passed. `db:restore` accepts `.sql` or `.gz` paths, validates/canonicalizes the path, and is dry-run unless `--force` is passed.
+`db:backup` uses a pure-PDO driver by default and is dry-run unless `--force` is passed; `--gzip` writes gzip output (the default filename uses `.sql.gz`). `db:restore` accepts `.sql` or `.gz` paths, requires the file to live inside the allowed `public/files/` directory, validates/canonicalizes the path, and is dry-run unless `--force` is passed.
 
 ### Import/export (Phase 4)
 
@@ -219,7 +235,22 @@ php bin/scriptlog import /path/export.xml --source=wordpress --force
 php bin/scriptlog export --format=scriptlog --output=/tmp/export.json
 ```
 
-`import` previews with `MigrationService::previewImport()` during dry-run and imports via the verified `MigrationService` source-specific methods on `--force`. `export` uses the verified `ExportService` methods and writes to the selected output path.
+`import` previews with `MigrationService::previewImport()` during dry-run and imports via the verified `MigrationService` source-specific methods on `--force`. All four sources, including `scriptlog`, support previews. A failed preview or import exits with code `1`; an unsupported source or unreadable/invalid file is a usage error (exit `2`). `export` uses the verified `ExportService` methods and writes to the selected output path.
+
+### Headless installation
+
+```bash
+php bin/scriptlog install --db-host=localhost --db-name=blogware --db-user=root \
+  --db-pass-file=/path/db.pass --admin-user=administrator \
+  --admin-email=admin@example.com --admin-pass-file=/path/admin.pass \
+  --app-url=https://example.com --dry-run
+```
+
+`--dry-run` validates the options without connecting, writing files or creating
+tables. `--app-url` must be an absolute `http` or `https` URL with a host, and
+`--db-port` must be between `1` and `65535`. Installation refuses to run when
+`config.php` already exists. Without `--dry-run`, passwords come from the
+secret files or hidden prompts.
 
 ## Exit codes
 
@@ -258,8 +289,9 @@ same information stays on STDOUT inside the `errors` array instead.
 - All commands run the SAPI guard. Commands that obtain their audit sink from
   `ServiceFactory::auditLog()` record an audit row in `tbl_cli_audit_log`
   (arguments are redacted for secret-like option names) through the lazy
-  `DatabaseAuditLog` adapter. Four commands are wired directly to `NullAuditLog`
-  (`about`, `doctor`, `cache:clear`, `install`) and do not write a row. Audit
+  `DatabaseAuditLog` adapter. Six commands are wired directly to `NullAuditLog`
+  (`about`, `doctor`, `cache:clear`, `install`, `make:command`,
+  `make:migration`) and do not write a row. Audit
   writes are best-effort: a missing table or database write failure does not
   change the command exit code.
 - Mutating commands also run the environment, permission, and dry-run guards.

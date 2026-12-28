@@ -3,8 +3,7 @@
 namespace Scriptlog\Console\Adapter;
 
 use Scriptlog\Console\Contract\PluginGateway;
-use Scriptlog\Dao\PluginDao;
-use Scriptlog\Core\Sanitize;
+use Scriptlog\Console\Exception\ConsoleException;
 use Scriptlog\Service\PluginService;
 
 defined('SCRIPTLOG') || die('Direct access not permitted');
@@ -12,10 +11,9 @@ defined('SCRIPTLOG') || die('Direct access not permitted');
 /**
  * Adapts PluginService/PluginDao to the CLI plugin port.
  *
- * `list()` and `exists()` use PluginService. `activate()`/`deactivate()` act
- * on the recorded `plugin_status` flag directly through PluginDao because
- * `PluginService::activateInstalledPlugin()` performs HTTP redirects
- * (`direct_page()`) that are unsafe on the CLI SAPI.
+ * Activation and deactivation use the headless methods on PluginService so
+ * the CLI runs the same fail-closed manifest verification, schema validation
+ * and audit logging as the admin panel without triggering HTTP redirects.
  *
  * @psalm-api
  */
@@ -24,22 +22,12 @@ final class ServicePluginGateway implements PluginGateway
     /** @var PluginService */
     private $service;
 
-    /** @var PluginDao */
-    private $dao;
-
-    /** @var Sanitize */
-    private $sanitizer;
-
     /**
      * @param PluginService $service Plugin service
-     * @param PluginDao $dao Plugin data access
-     * @param Sanitize $sanitizer ID sanitizer
      */
-    public function __construct(PluginService $service, PluginDao $dao, Sanitize $sanitizer)
+    public function __construct(PluginService $service)
     {
         $this->service = $service;
-        $this->dao = $dao;
-        $this->sanitizer = $sanitizer;
     }
 
     /**
@@ -75,7 +63,15 @@ final class ServicePluginGateway implements PluginGateway
         if ($id === null) {
             throw new \InvalidArgumentException('Plugin not found: ' . $name);
         }
-        $this->dao->activatePlugin($id, $this->sanitizer);
+
+        $this->service->setPluginId($id);
+        $result = $this->service->activateInstalledPluginHeadless();
+        if (!isset($result['success']) || $result['success'] !== true) {
+            $message = isset($result['message']) && is_string($result['message']) && $result['message'] !== ''
+                ? $result['message']
+                : 'Unable to activate plugin: ' . $name;
+            throw new ConsoleException($message);
+        }
     }
 
     public function deactivate(string $name): void
@@ -84,7 +80,11 @@ final class ServicePluginGateway implements PluginGateway
         if ($id === null) {
             throw new \InvalidArgumentException('Plugin not found: ' . $name);
         }
-        $this->dao->deactivatePlugin($id, $this->sanitizer);
+
+        $this->service->setPluginId($id);
+        if ($this->service->deactivateInstalledPluginHeadless() !== true) {
+            throw new ConsoleException('Unable to deactivate plugin: ' . $name);
+        }
     }
 
     public function exists(string $name): bool

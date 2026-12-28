@@ -149,6 +149,8 @@ final class TranslationService
 
     public function importFromArray(string $langCode, array $translations): int
     {
+        $this->validateTranslationMap($translations);
+
         $language = $this->languageDao->findLanguageByCode($langCode);
         if (!$language) {
             throw new ServiceException("Language not found: {$langCode}");
@@ -211,6 +213,26 @@ final class TranslationService
         }
 
         return $this->translationDao->countByLanguage($language['ID']);
+    }
+
+    /**
+     * Validate a key/value map before bulk import.
+     *
+     * @param array<mixed,mixed> $translations Candidate translation map
+     * @return void
+     * @throws ServiceException When a key or value is malformed
+     */
+    private function validateTranslationMap(array $translations): void
+    {
+        foreach ($translations as $key => $value) {
+            if (!is_string($key) || preg_match('/^[a-zA-Z0-9._-]+$/', $key) !== 1) {
+                throw new ServiceException('Invalid translation key format');
+            }
+
+            if (!is_string($value) || trim($value) === '') {
+                throw new ServiceException('Translation value is required');
+            }
+        }
     }
 
     private function validateTranslationData(array $data): void

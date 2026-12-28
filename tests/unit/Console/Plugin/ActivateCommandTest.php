@@ -30,6 +30,29 @@ final class PluginActivateCommandTest extends TestCase
         $this->assertSame(ExitCode::USAGE, $code);
     }
 
+    public function testGatewayActivationFailsClosedOnInvalidManifest(): void
+    {
+        $pluginDao = $this->createMock(\Scriptlog\Dao\PluginDao::class);
+        $pluginDao->method('getPlugins')->willReturn(array(
+            array('ID' => 4, 'plugin_name' => 'Tampered', 'plugin_directory' => 'tampered', 'plugin_status' => 'N', 'plugin_level' => 'administrator', 'plugin_manifest' => str_repeat('b', 64)),
+        ));
+        $pluginDao->method('getPlugin')->willReturn(array(
+            'ID' => 4, 'plugin_name' => 'Tampered', 'plugin_directory' => 'tampered', 'plugin_manifest' => str_repeat('b', 64),
+        ));
+        $pluginDao->expects($this->never())->method('activatePlugin');
+        $sanitizer = $this->createMock(\Scriptlog\Core\Sanitize::class);
+        $service = new \Scriptlog\Service\PluginService(
+            $pluginDao,
+            $this->createMock(\Scriptlog\Core\FormValidator::class),
+            $sanitizer
+        );
+        $gateway = new \Scriptlog\Console\Adapter\ServicePluginGateway($service);
+        $out = fopen('php://memory', 'w+');
+        $err = fopen('php://memory', 'w+');
+        $code = (new ActivateCommand($gateway))->execute(Input::fromArgv(array('scriptlog', 'plugin:activate', 'Tampered')), new Output($out, $err, false, 1));
+        $this->assertSame(ExitCode::FAILURE, $code);
+    }
+
     private function gateway(): object
     {
         return new class implements PluginGateway {

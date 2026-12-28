@@ -18,9 +18,10 @@ interface DatabaseDumpDriver
     /**
      * @param array<int,string> $tables Table names
      * @param string $output Output path
+     * @param bool $gzip Whether to compress output with gzip
      * @return void
      */
-    public function dump(array $tables, string $output): void;
+    public function dump(array $tables, string $output, bool $gzip = false): void;
 
     /**
      * @param string $file SQL file path

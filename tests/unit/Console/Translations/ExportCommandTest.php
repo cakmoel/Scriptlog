@@ -31,6 +31,34 @@ final class ExportCommandTest extends TestCase
         $this->assertSame(ExitCode::USAGE, $code);
     }
 
+    public function testExportWritesOutputFile(): void
+    {
+        $gw = $this->gateway();
+        $file = sys_get_temp_dir() . '/sl-trans-export-' . bin2hex(random_bytes(4)) . '.json';
+        $out = fopen('php://memory', 'w+');
+        $err = fopen('php://memory', 'w+');
+        $code = (new ExportCommand($gw))->execute(
+            Input::fromArgv(array('scriptlog', 'translations:export', 'en', '--output=' . $file)),
+            new Output($out, $err, false, 1)
+        );
+        $this->assertSame(ExitCode::SUCCESS, $code);
+        $this->assertFileExists($file);
+        $this->assertSame(array('key' => 'value'), json_decode((string) file_get_contents($file), true));
+        @unlink($file);
+    }
+
+    public function testExportRejectsMissingOutputDirectory(): void
+    {
+        $gw = $this->gateway();
+        $out = fopen('php://memory', 'w+');
+        $err = fopen('php://memory', 'w+');
+        $code = (new ExportCommand($gw))->execute(
+            Input::fromArgv(array('scriptlog', 'translations:export', 'en', '--output=/nonexistent-dir-' . bin2hex(random_bytes(4)) . '/out.json')),
+            new Output($out, $err, false, 1)
+        );
+        $this->assertSame(ExitCode::USAGE, $code);
+    }
+
     private function gateway(): object
     {
         return new class implements TranslationGateway {

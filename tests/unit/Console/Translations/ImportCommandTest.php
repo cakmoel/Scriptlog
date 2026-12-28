@@ -42,6 +42,39 @@ final class ImportCommandTest extends TestCase
         $this->assertSame(ExitCode::USAGE, $code);
     }
 
+    public function testImportRejectsListShape(): void
+    {
+        $this->assertImportJsonIsUsage(array('Just a string'));
+    }
+
+    public function testImportRejectsNonStringValue(): void
+    {
+        $this->assertImportJsonIsUsage(array('greeting' => array('nested')));
+    }
+
+    public function testImportRejectsEmptyValue(): void
+    {
+        $this->assertImportJsonIsUsage(array('greeting' => '   '));
+    }
+
+    public function testImportRejectsInvalidKey(): void
+    {
+        $this->assertImportJsonIsUsage(array('bad key!' => 'Hello'));
+    }
+
+    private function assertImportJsonIsUsage(array $payload): void
+    {
+        $gw = $this->gateway();
+        $file = tempnam(sys_get_temp_dir(), 'trans');
+        file_put_contents($file, json_encode($payload));
+        $out = fopen('php://memory', 'w+');
+        $err = fopen('php://memory', 'w+');
+        $code = (new ImportCommand($gw))->execute(Input::fromArgv(array('scriptlog', 'translations:import', 'en', $file)), new Output($out, $err, false, 1));
+        @unlink($file);
+        $this->assertSame(ExitCode::USAGE, $code);
+        $this->assertNull($gw->imported);
+    }
+
     private function gateway(): object
     {
         return new class implements TranslationGateway {

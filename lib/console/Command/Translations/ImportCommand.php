@@ -54,8 +54,11 @@ final class ImportCommand extends AbstractCommand
             throw new UsageException('A language code and a JSON file are required.');
         }
 
-        if (!is_file($file)) {
-            throw new UsageException('Translation file not found: ' . $file);
+        if (strpos($file, "\0") !== false) {
+            throw new UsageException('Invalid translation file path.');
+        }
+        if (!is_file($file) || !is_readable($file)) {
+            throw new UsageException('Translation file not found or not readable: ' . $file);
         }
 
         $content = file_get_contents($file);
@@ -66,6 +69,15 @@ final class ImportCommand extends AbstractCommand
         $translations = json_decode($content, true);
         if (!is_array($translations)) {
             throw new UsageException('Invalid JSON in translation file: ' . $file);
+        }
+
+        foreach ($translations as $key => $value) {
+            if (!is_string($key) || preg_match('/^[a-zA-Z0-9._-]+$/', $key) !== 1) {
+                throw new UsageException('Invalid translation key in file: ' . (string) $key);
+            }
+            if (!is_string($value) || trim($value) === '') {
+                throw new UsageException('Translation value must be a non-empty string for key: ' . $key);
+            }
         }
 
         $dryRun = $input->hasOption('dry-run');
