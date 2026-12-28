@@ -2976,16 +2976,16 @@
         },
         {
             "name": "voku/anti-xss",
-            "version": "4.2.0",
+            "version": "4.2.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/voku/anti-xss.git",
-                "reference": "d3465cf137b782bddc0bf07ad826fc9a4ad850a6"
+                "reference": "0ea74d7c5f78bbde88da495b6d32cba498eed28b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/voku/anti-xss/zipball/d3465cf137b782bddc0bf07ad826fc9a4ad850a6",
-                "reference": "d3465cf137b782bddc0bf07ad826fc9a4ad850a6",
+                "url": "https://api.github.com/repos/voku/anti-xss/zipball/0ea74d7c5f78bbde88da495b6d32cba498eed28b",
+                "reference": "0ea74d7c5f78bbde88da495b6d32cba498eed28b",
                 "shasum": ""
             },
             "require": {
@@ -3032,7 +3032,7 @@
             ],
             "support": {
                 "issues": "https://github.com/voku/anti-xss/issues",
-                "source": "https://github.com/voku/anti-xss/tree/4.2.0"
+                "source": "https://github.com/voku/anti-xss/tree/4.2.3"
             },
             "funding": [
                 {
@@ -3056,20 +3056,20 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-17T11:52:55+00:00"
+            "time": "2026-12-24T16:04:16+00:00"
         },
         {
             "name": "voku/portable-ascii",
-            "version": "3.1.0",
+            "version": "3.1.6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/voku/portable-ascii.git",
-                "reference": "d12bf67457b38a420b0af7e9b206c1e49d78095f"
+                "reference": "4a9461d70717925e7b374f7a50dd0398afdac64a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/voku/portable-ascii/zipball/d12bf67457b38a420b0af7e9b206c1e49d78095f",
-                "reference": "d12bf67457b38a420b0af7e9b206c1e49d78095f",
+                "url": "https://api.github.com/repos/voku/portable-ascii/zipball/4a9461d70717925e7b374f7a50dd0398afdac64a",
+                "reference": "4a9461d70717925e7b374f7a50dd0398afdac64a",
                 "shasum": ""
             },
             "require": {
@@ -3107,7 +3107,7 @@
             ],
             "support": {
                 "issues": "https://github.com/voku/portable-ascii/issues",
-                "source": "https://github.com/voku/portable-ascii/tree/3.1.0"
+                "source": "https://github.com/voku/portable-ascii/tree/3.1.6"
             },
             "funding": [
                 {
@@ -3131,20 +3131,20 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-22T11:09:13+00:00"
+            "time": "2026-12-27T12:03:19+00:00"
         },
         {
             "name": "voku/portable-ascii-mapping-data",
-            "version": "1.0.2",
+            "version": "1.0.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/voku/portable-ascii-mapping-data.git",
-                "reference": "571f7d032199231736ce97bc101990833b64371d"
+                "reference": "8ad385f78df1d590611a0c5e58d29e0b4fb96f3c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/voku/portable-ascii-mapping-data/zipball/571f7d032199231736ce97bc101990833b64371d",
-                "reference": "571f7d032199231736ce97bc101990833b64371d",
+                "url": "https://api.github.com/repos/voku/portable-ascii-mapping-data/zipball/8ad385f78df1d590611a0c5e58d29e0b4fb96f3c",
+                "reference": "8ad385f78df1d590611a0c5e58d29e0b4fb96f3c",
                 "shasum": ""
             },
             "require": {
@@ -3177,20 +3177,20 @@
                 "issues": "https://github.com/voku/portable-ascii-mapping-data/issues",
                 "source": "https://github.com/voku/portable-ascii-mapping-data"
             },
-            "time": "2026-12-21T21:52:01+00:00"
+            "time": "2026-12-24T12:18:30+00:00"
         },
         {
             "name": "voku/portable-utf8",
-            "version": "7.1.5",
+            "version": "7.2.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/voku/portable-utf8.git",
-                "reference": "5e21d4d48b70604c41f06da9652edf9c0e5dae5a"
+                "reference": "bff1484676f1ddf8045da6468a6892d894e996af"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/voku/portable-utf8/zipball/5e21d4d48b70604c41f06da9652edf9c0e5dae5a",
-                "reference": "5e21d4d48b70604c41f06da9652edf9c0e5dae5a",
+                "url": "https://api.github.com/repos/voku/portable-utf8/zipball/bff1484676f1ddf8045da6468a6892d894e996af",
+                "reference": "bff1484676f1ddf8045da6468a6892d894e996af",
                 "shasum": ""
             },
             "require": {
@@ -3200,7 +3200,7 @@
                 "symfony/polyfill-intl-normalizer": "~1.0",
                 "symfony/polyfill-mbstring": "~1.0",
                 "symfony/polyfill-php72": "~1.0",
-                "voku/portable-ascii": "^3.0",
+                "voku/portable-ascii": "^2.1.2 || ^3.0",
                 "voku/portable-utf8-emoji-data": "^1.1"
             },
             "require-dev": {
@@ -3253,7 +3253,7 @@
             ],
             "support": {
                 "issues": "https://github.com/voku/portable-utf8/issues",
-                "source": "https://github.com/voku/portable-utf8/tree/7.1.5"
+                "source": "https://github.com/voku/portable-utf8/tree/7.2.5"
             },
             "funding": [
                 {
@@ -3277,7 +3277,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-22T07:18:54+00:00"
+            "time": "2026-12-27T15:47:50+00:00"
         },
         {
             "name": "voku/portable-utf8-emoji-data",
