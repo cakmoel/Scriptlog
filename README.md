@@ -50,9 +50,64 @@ This option does not require Git or Composer. You need a web hosting account or 
 
 2. **Upload and extract the ZIP on your server**
    - Upload the ZIP file itself to your web server document root (for example, `public_html`, `htdocs`, or the folder your domain points to) using your hosting File Manager or an FTP/SFTP client.
-   - Extract the ZIP **on the server** with File Manager (or your control panel's archive extractor). Do not extract it on your desktop and upload the extracted files over FTP, because that can discard the directory modes stored in the ZIP.
+   - Extract the ZIP **on the server** with File Manager (or your control panel's archive extractor). Extracting on the server preserves the directory modes stored in the ZIP.
+   - Uploading the ZIP file itself and extracting it on the server is preferred. If you must extract on your desktop and upload the extracted files over FTP, directory modes and file ownership may be lost. Use FTP only as a last resort, then repair the permissions on the server (see "Fix directory permissions after an FTP upload" below).
    - Make sure `index.php`, the `admin/` folder, the `lib/` folder, and the other project files end up directly in that document root.
    - The ZIP ships canonical writable directories with mode `775` and every other directory with `755` (never `777`).
+
+### Fix directory permissions after an FTP upload
+
+If you extracted the ZIP on your desktop and uploaded the files over FTP, the web server user may not own the files, and directory modes may have been lost. The web server user must be able to write to the runtime directories so Scriptlog can create `config.php`, `.env`, cache files, and uploads.
+
+Run these commands from your project path. Replace `/path/to/your-project` with your actual path.
+
+**Debian / Ubuntu** (web server user: `www-data`)
+```bash
+cd /path/to/your-project
+sudo chown -R www-data:www-data .
+find . -type d -exec chmod 755 {} +
+find . -type f -exec chmod 644 {} +
+```
+
+**RHEL / CentOS / AlmaLinux / Rocky Linux / Fedora** (web server user: `apache`)
+```bash
+cd /path/to/your-project
+sudo chown -R apache:apache .
+find . -type d -exec chmod 755 {} +
+find . -type f -exec chmod 644 {} +
+```
+
+**Arch Linux** (web server user: `http`)
+```bash
+cd /path/to/your-project
+sudo chown -R http:http .
+find . -type d -exec chmod 755 {} +
+find . -type f -exec chmod 644 {} +
+```
+
+**openSUSE** (web server user: `wwwrun`)
+```bash
+cd /path/to/your-project
+sudo chown -R wwwrun:www .
+find . -type d -exec chmod 755 {} +
+find . -type f -exec chmod 644 {} +
+```
+
+**Is this the complete solution?**
+These commands make the web server user the owner of all files, set every directory to `755`, and set every file to `644`. That lets the web server read and write the files it owns.
+
+Additional steps match Scriptlog's permission contract:
+
+1. Make the canonical writable directories group-writable (`775`), not `755`, so the web server can write to them:
+```bash
+find . -type d \( -path './public/cache*' -o -path './public/log*' -o -path './public/files*' -o -path './public/themes*' -o -path './admin/plugins*' \) -exec chmod 775 {} +
+```
+
+After installation, restrict the generated configuration files (`chmod 640 config.php .env`, see step 6 "Secure the installation").
+
+Never use `777` on any directory or file.
+
+The installer also attempts automatic repair when you open `/install/`, but it cannot change ownership if the PHP process does not own the files. If the installer reports that repair failed, ask your host to set ownership to the web server user and directory mode `775` (never `777`).
 
 3. **Create a database**
    - In your hosting control panel (for example, cPanel, Plesk, or phpMyAdmin), create a new empty MySQL or MariaDB database.
@@ -129,10 +184,7 @@ This option is for developers who want to work with the source code, run tests, 
 6. **Cleanup (important)**
    For security purposes, delete the `install/` directory immediately after installation is complete.
 
-   If your server allows it, restrict access to the generated configuration files:
-   ```bash
-   chmod 640 config.php .env
-   ```
+   If your server allows it, restrict access to the generated configuration files (`chmod 640 config.php .env`).
 
 ### Configuration Files
 
