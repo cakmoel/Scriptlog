@@ -97,6 +97,85 @@ if (file_exists(APP_ROOT . APP_LIBRARY . DIRECTORY_SEPARATOR . 'Autoloader.php')
     require __DIR__ . DIRECTORY_SEPARATOR . 'Autoloader.php';
 }
 
+// Pre-bootstrap PHP extension check.
+    //
+    // Composer's lib/vendor/composer/platform_check.php throws an uncaught
+    // RuntimeException when vendor/autoload.php is loaded and required PHP
+    // extensions are missing. Check first so we can render a friendly,
+    // actionable error page instead of a fatal error. The list mirrors the
+    // "ext-*" requirements in composer.json.
+    $scriptlogRequiredExtensions = [
+        'curl',
+        'fileinfo',
+        'gd',
+        'iconv',
+        'json',
+        'mbstring',
+        'openssl',
+        'pdo',
+        'pdo_mysql',
+    ];
+
+    $scriptlogMissingExtensions = [];
+    foreach ($scriptlogRequiredExtensions as $scriptlogExt) {
+        if (!extension_loaded($scriptlogExt)) {
+            $scriptlogMissingExtensions[] = $scriptlogExt;
+        }
+    }
+
+    if (!empty($scriptlogMissingExtensions)) {
+        http_response_code(503);
+        header('Content-Type: text/html; charset=utf-8');
+        ?>
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Scriptlog - Missing PHP Extensions</title>
+    <style>
+        body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #f5f5f5; color: #333; padding: 2rem; }
+        .card { max-width: 640px; margin: 0 auto; background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 2rem; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        h1 { color: #d32f2f; margin-top: 0; }
+        code { background: #f4f4f4; padding: 2px 6px; border-radius: 4px; font-family: monospace; }
+        ul { text-align: left; margin: 1rem 0; }
+        li { margin: 0.5rem 0; }
+        .ext { color: #d32f2f; font-weight: bold; }
+        .hint { background: #fff3cd; border: 1px solid #ffc107; border-radius: 4px; padding: 1rem; margin-top: 1.5rem; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>Scriptlog cannot start: missing PHP extensions</h1>
+    <p>Your PHP installation is missing the following extensions required by Scriptlog:</p>
+    <ul>
+        <?php foreach ($scriptlogMissingExtensions as $scriptlogExt): ?>
+        <li><span class="ext"><?= htmlspecialchars($scriptlogExt, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></span> is not loaded.</li>
+        <?php endforeach; ?>
+    </ul>
+    <div class="hint">
+        <strong>How to fix (Windows Server + IIS):</strong>
+        <ol>
+            <li>Open your <code>php.ini</code> (usually in your PHP directory, e.g. <code>C:\php\php.ini</code>).</li>
+            <li>Find each extension below and <strong>uncomment</strong> its line (remove the leading semicolon):</li>
+            <ul>
+                <?php foreach ($scriptlogMissingExtensions as $scriptlogExt): ?>
+                <li><code>extension=<?= htmlspecialchars($scriptlogExt, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></code></li>
+                <?php endforeach; ?>
+            </ul>
+            <li>Save <code>php.ini</code>.</li>
+            <li>Restart IIS: open IIS Manager, select your server, and click Restart (or run <code>iisreset</code> in an elevated command prompt).</li>
+            <li>Refresh this page. If all extensions are loaded, the installation wizard will start automatically.</li>
+        </ol>
+        <p>You can verify which extensions are loaded by running <code>php -m</code> from the command line.</p>
+    </div>
+</div>
+</body>
+</html>
+        <?php
+        exit;
+    }
+
 if (is_readable(APP_ROOT . APP_LIBRARY . DIRECTORY_SEPARATOR . 'vendor/autoload.php')) {
     require __DIR__ . DIRECTORY_SEPARATOR . 'vendor/autoload.php';
 

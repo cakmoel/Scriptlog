@@ -90,6 +90,38 @@
 
 **Files**: `install/include/check-engine.php`, `install/include/setup.php`, `tests/unit/InstallationTest.php`
 
+### 60. Fatal Error: Missing PHP Extensions on Windows Server + IIS
+
+**Problem**: Opening the site (or the installation wizard at `/install/`) produces a fatal error:
+
+```
+PHP Fatal error:  Uncaught RuntimeException: Composer detected issues in your platform:
+Your Composer dependencies require the following PHP extensions to be installed: curl, fileinfo, gd, openssl, pdo_mysql.
+```
+
+**Root Cause**: On Windows Server with IIS, PHP extensions are **not enabled by default**. The lines `extension=curl`, `extension=fileinfo`, `extension=gd`, `extension=openssl`, and `extension=pdo_mysql` in `php.ini` are commented out. When `lib/vendor/composer/platform_check.php` runs (triggered by `require vendor/autoload.php` in `lib/main.php`), it detects the missing extensions and throws a `RuntimeException` before the installer's friendly requirements page can render.
+
+`composer.json` already sets `"platform-check": false`, but that only suppresses the check during `composer install`/`update`; the generated `platform_check.php` runtime file still executes on every request.
+
+**Solution**: Enable the missing extensions in `php.ini`, then restart IIS.
+
+1. Open `php.ini` (typically `C:\php\php.ini` or the path shown by `php --ini`).
+2. Find each missing extension and **uncomment** its line (remove the leading semicolon `;`):
+   ```ini
+   extension=curl
+   extension=fileinfo
+   extension=gd
+   extension=openssl
+   extension=pdo_mysql
+   ```
+3. Save `php.ini`.
+4. Restart IIS: open IIS Manager, select the server, and click **Restart** (or run `iisreset` from an elevated command prompt).
+5. Refresh the page. The installation wizard's Step 1 will show each extension as "Enabled", and you can proceed.
+
+**Verification**: Run `php -m` from the command line and confirm `curl`, `fileinfo`, `gd`, `openssl`, and `pdo_mysql` appear in the list. Then open `http://<your-server>/install/` and confirm the PHP Extensions table on Step 1 shows all items as Enabled.
+
+**Files**: `lib/main.php`, `install/include/check-engine.php`, `install/install-layout.php`, `composer.json`
+
 ---
 
 ## Database Issues
