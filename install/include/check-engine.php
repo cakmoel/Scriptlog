@@ -381,10 +381,20 @@ function check_mbstring_enabled()
  *
  * @return bool
  */
+function check_curl_enabled()
+{
+    return (extension_loaded('curl')) ? true : false;
+}
+
 function check_fileinfo_enabled()
 {
 
     return (extension_loaded('fileinfo')) ? true : false;
+}
+
+function check_openssl_enabled()
+{
+    return (extension_loaded('openssl')) ? true : false;
 }
 
 /**

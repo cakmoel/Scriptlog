@@ -194,7 +194,9 @@ function required_settings()
                     'Iconv'      => ['condition' => check_iconv_enabled()],
                     'Mbstring'   => ['condition' => check_mbstring_enabled()],
                     'Fileinfo'   => ['condition' => check_fileinfo_enabled()],
+                    'Curl'       => ['condition' => check_curl_enabled()],
                     'GD'         => ['condition' => check_gd_enabled()],
+                    'OpenSSL'    => ['condition' => check_openssl_enabled()],
                     'PDO MySQL'  => ['condition' => check_pdo_mysql()],
                     'MySQLi'     => ['condition' => check_mysqli_enabled()]
                 ];
@@ -337,7 +339,9 @@ function are_all_requirements_met()
         check_iconv_enabled(),
         check_mbstring_enabled(),
         check_fileinfo_enabled(),
+        check_curl_enabled(),
         check_gd_enabled(),
+        check_openssl_enabled(),
         check_pdo_mysql(),
         check_mysqli_enabled(),
         check_uri_determination()
