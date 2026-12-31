@@ -49,12 +49,12 @@
 
 ### Prerequisites
 
-| Requirement | Version | Purpose |
-|-------------|---------|---------|
-| **PHP** | 8.3+ | Server-side runtime |
-| **MySQL/MariaDB** | MySQL 5.7+ / MariaDB 10.3+ | Database server |
-| **Apache/Nginx** | Latest | Web server |
-| **Composer** | Latest | Dependency management |
+| Requirement       | Version                    | Purpose               |
+| ----------------- | -------------------------- | --------------------- |
+| **PHP**           | 8.3+                       | Server-side runtime   |
+| **MySQL/MariaDB** | MySQL 5.7+ / MariaDB 10.3+ | Database server       |
+| **Apache/Nginx**  | Latest                     | Web server            |
+| **Composer**      | Latest                     | Dependency management |
 
 > **NOTE:** PHP extensions required: `pdo`, `pdo_mysql`, `json`, `mbstring`, `iconv`, `curl`, `gd`, `fileinfo`, `openssl`
 
@@ -134,11 +134,11 @@ Then access the application at: **http://localhost:8080**
 
 ### Post-Installation
 
-| Environment | URL |
-|-------------|-----|
-| **Public Site** | `http://localhost:8080/` |
-| **Admin Panel** | `http://localhost:8080/admin/` |
-| **API Endpoint** | `http://localhost:8080/api/v1/` |
+| Environment             | URL                              |
+| ----------------------- | -------------------------------- |
+| **Public Site**         | `http://localhost:8080/`         |
+| **Admin Panel**         | `http://localhost:8080/admin/`   |
+| **API Endpoint**        | `http://localhost:8080/api/v1/`  |
 | **Installation Wizard** | `http://localhost:8080/install/` |
 
 > **NOTE:** If `config.php` is missing, the application redirects to `/install/`. Once `config.php` exists, the installer refuses to run again until you rename or delete it.
@@ -241,6 +241,7 @@ CORS_ALLOWED_ORIGINS=
 ### Automatic Defuse Key Generation
 
 During first-time installation, the system automatically:
+
 - Generates a Defuse encryption key using `Defuse\Crypto\Key::createNewRandomKey()`
 - **Saves the key outside the document root** for maximum security
 - Generates a random filename (16 alphanumeric characters) for the key file
@@ -333,10 +334,10 @@ sudo chown -R www-data:www-data storage
 sudo chmod -R 755 storage
 ```
 
-| Scenario | Storage Directory Created? | Key Location |
-|----------|---------------------------|--------------|
-| **Yes** (you created storage/keys/) | `/var/www/myblog/storage/keys/` | Outside web root - RECOMMENDED |
-| **No** (skipped step above) | Not available | Falls back to `lib/utility/.lts/` (less secure) |
+| Scenario                            | Storage Directory Created?      | Key Location                                    |
+| ----------------------------------- | ------------------------------- | ----------------------------------------------- |
+| **Yes** (you created storage/keys/) | `/var/www/myblog/storage/keys/` | Outside web root - RECOMMENDED                  |
+| **No** (skipped step above)         | Not available                   | Falls back to `lib/utility/.lts/` (less secure) |
 
 #### Security Note
 
@@ -347,11 +348,11 @@ If the key ends up in the fallback location, you can manually move it to `storag
 
 ### Key Files
 
-| File | Location | Purpose |
-|------|----------|---------|
-| `config.php` | Root | Main configuration with `$_ENV` fallbacks |
-| `.env` | Root | Environment variables (auto-generated) |
-| `defuse_key` | `/var/www/your-project/storage/keys/[random_filename].php` | Encryption key for authentication |
+| File         | Location                                                   | Purpose                                   |
+| ------------ | ---------------------------------------------------------- | ----------------------------------------- |
+| `config.php` | Root                                                       | Main configuration with `$_ENV` fallbacks |
+| `.env`       | Root                                                       | Environment variables (auto-generated)    |
+| `defuse_key` | `/var/www/your-project/storage/keys/[random_filename].php` | Encryption key for authentication         |
 
 > **Installation troubleshooting**: See `dev-docs/TROUBLESHOOTING.md` - [Installation Issues](TROUBLESHOOTING.md#installation-issues) and [Database Issues](TROUBLESHOOTING.md#database-issues).
 
@@ -395,7 +396,7 @@ ScriptLog uses a **multi-layer architecture** designed for maintainability and s
 |              |                                                |
 |              v                                                |
 |   +---------------------+                                     |
-|   | DAO                 |  (lib/dao/*)                        | 
+|   | DAO                 |  (lib/dao/*)                        |
 |   +----------+----------+                                     |
 |              |                                                |
 |              v                                                |
@@ -408,34 +409,35 @@ ScriptLog uses a **multi-layer architecture** designed for maintainability and s
 
 ### Request Flow Breakdown
 
-| Step | Component | File | Description |
-|------|-----------|------|-------------|
-| 1 | **Front Controller** | `index.php` (and `admin/index.php`, `api/index.php`) | Entry point for requests; hands `/api/*` off to `api/index.php` |
-| 2 | **Bootstrap** | `lib/main.php` -> `lib/core/Bootstrap.php` | Loads configuration and initializes app and services |
-| 3 | **Dispatcher** | `lib/core/Dispatcher.php` | Routes request to controller |
-| 4 | **Controller** | `lib/controller/*` | Handles HTTP logic |
-| 5 | **Service** | `lib/service/*` | Business logic layer |
-| 6 | **DAO** | `lib/dao/*` | Data access layer |
-| 7 | **View** | `lib/core/View.php` | Renders output |
+| Step | Component            | File                                                 | Description                                                     |
+| ---- | -------------------- | ---------------------------------------------------- | --------------------------------------------------------------- |
+| 1    | **Front Controller** | `index.php` (and `admin/index.php`, `api/index.php`) | Entry point for requests; hands `/api/*` off to `api/index.php` |
+| 2    | **Bootstrap**        | `lib/main.php` -> `lib/core/Bootstrap.php`           | Loads configuration and initializes app and services            |
+| 3    | **Dispatcher**       | `lib/core/Dispatcher.php`                            | Routes request to controller                                    |
+| 4    | **Controller**       | `lib/controller/*`                                   | Handles HTTP logic                                              |
+| 5    | **Service**          | `lib/service/*`                                      | Business logic layer                                            |
+| 6    | **DAO**              | `lib/dao/*`                                          | Data access layer                                               |
+| 7    | **View**             | `lib/core/View.php`                                  | Renders output                                                  |
 
 ### PSR-4 Autoloading & Namespace Convention
 
 Classes in the architectural layers below use `Scriptlog\*` namespaces with backward-compatible `class_alias()` aliases. Utility files in `lib/utility/` are mostly plain functions and global classes loaded through `lib/utility-loader.php`:
 
-| Directory | Namespace | Example |
-|-----------|-----------|---------|
-| `lib/core/` | `Scriptlog\Core` | `Scriptlog\Core\Bootstrap` |
-| `lib/dao/` | `Scriptlog\Dao` | `Scriptlog\Dao\PostDao` |
-| `lib/service/` | `Scriptlog\Service` | `Scriptlog\Service\PostService` |
-| `lib/controller/` | `Scriptlog\Controller` | `Scriptlog\Controller\PostController` |
+| Directory             | Namespace                  | Example                                       |
+| --------------------- | -------------------------- | --------------------------------------------- |
+| `lib/core/`           | `Scriptlog\Core`           | `Scriptlog\Core\Bootstrap`                    |
+| `lib/dao/`            | `Scriptlog\Dao`            | `Scriptlog\Dao\PostDao`                       |
+| `lib/service/`        | `Scriptlog\Service`        | `Scriptlog\Service\PostService`               |
+| `lib/controller/`     | `Scriptlog\Controller`     | `Scriptlog\Controller\PostController`         |
 | `lib/controller/api/` | `Scriptlog\Controller\Api` | `Scriptlog\Controller\Api\PostsApiController` |
-| `lib/model/` | `Scriptlog\Model` | `Scriptlog\Model\PostModel` |
-| `lib/handler/` | `Scriptlog\Handler` | `Scriptlog\Handler\PostHandler` |
-| `lib/validator/` | `Scriptlog\Validator` | `Scriptlog\Validator\PostValidator` |
-| `lib/dto/` | `Scriptlog\Dto` | `Scriptlog\Dto\PostRequestDto` |
-| `lib/dto/api/` | `Scriptlog\Dto\Api` | `Scriptlog\Dto\Api\PostApiDto` |
+| `lib/model/`          | `Scriptlog\Model`          | `Scriptlog\Model\PostModel`                   |
+| `lib/handler/`        | `Scriptlog\Handler`        | `Scriptlog\Handler\PostHandler`               |
+| `lib/validator/`      | `Scriptlog\Validator`      | `Scriptlog\Validator\PostValidator`           |
+| `lib/dto/`            | `Scriptlog\Dto`            | `Scriptlog\Dto\PostRequestDto`                |
+| `lib/dto/api/`        | `Scriptlog\Dto\Api`        | `Scriptlog\Dto\Api\PostApiDto`                |
 
 **Backward Compatibility:**
+
 - `lib/autoload-aliases.php` - 234 `class_alias()` entries mapping old global names to new namespaced classes (kept as reference)
 - `lib/autoload-aliases-map.php` - Static array map (234 entries) used by the lazy autoloader (fast, no class loading)
 - `lib/main.php` and `tests/bootstrap.php` register a lazy `spl_autoload_register()` that creates aliases on demand - **only when old class names are actually used at runtime**
@@ -456,11 +458,11 @@ This script performed the **one-time migration** to add `namespace Scriptlog\*` 
 
 #### How It Works (3-Step Algorithm)
 
-| Step | What It Does | Files Affected |
-|------|-------------|----------------|
-| **1: Build class map** | Scans all `lib/` subdirectories, finds every class/interface/trait, maps each short name to its target namespace | None (read-only) |
+| Step                     | What It Does                                                                                                                                                                                                        | Files Affected                                                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| **1: Build class map**   | Scans all `lib/` subdirectories, finds every class/interface/trait, maps each short name to its target namespace                                                                                                    | None (read-only)                                                                                                |
 | **2: Process each file** | For every PHP file: tokenizes it, preserves existing `use` statements, detects cross-namespace references (extends, implements, new, instanceof, catch, ::), injects `namespace` declaration + new `use` statements | All 179 class files in `lib/core/`, `lib/dao/`, `lib/service/`, `lib/controller/`, `lib/model/`, `lib/handler/` |
-| **3: Generate aliases** | Writes `lib/autoload-aliases.php` with `class_alias()` entries mapping old global names (e.g., `Bootstrap`) to new namespaced names (e.g., `Scriptlog\Core\Bootstrap`) | `lib/autoload-aliases.php` (created; now 234 entries) |
+| **3: Generate aliases**  | Writes `lib/autoload-aliases.php` with `class_alias()` entries mapping old global names (e.g., `Bootstrap`) to new namespaced names (e.g., `Scriptlog\Core\Bootstrap`)                                              | `lib/autoload-aliases.php` (created; now 234 entries)                                                           |
 
 #### What It Did NOT Do
 
@@ -496,11 +498,11 @@ if ($prevKind === T_EXTENDS || $prevKind === T_IMPLEMENTS || ...) {
 
 Since the migration script was **deleted** after use, adding new classes today is a **manual process**:
 
-| When you create a new class... | You must update |
-|------------------------------|----------------|
-| New file in `lib/core/`, `lib/dao/`, etc. | Add the class to its appropriate namespace - no alias needed (new code uses namespaces) |
-| New **public API** class referencing old global names | Add `class_alias()` entry to `lib/autoload-aliases.php` |
-| New **public API** class referencing old global names | Add array entry to `lib/autoload-aliases-map.php` |
+| When you create a new class...                        | You must update                                                                         |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| New file in `lib/core/`, `lib/dao/`, etc.             | Add the class to its appropriate namespace - no alias needed (new code uses namespaces) |
+| New **public API** class referencing old global names | Add `class_alias()` entry to `lib/autoload-aliases.php`                                 |
+| New **public API** class referencing old global names | Add array entry to `lib/autoload-aliases-map.php`                                       |
 
 **Example - adding a new class manually:**
 
@@ -804,6 +806,7 @@ echo "Done.\n";
 ```
 
 **Writing new code:**
+
 ```php
 <?php
 namespace Scriptlog\Controller\Api;
@@ -913,31 +916,35 @@ This prevents SEO issues from duplicate content when users access pages with inc
 
 Tags are stored as comma-separated values in `tbl_posts.post_tags` column (e.g., "cicero,lorem ipsum,MariaDB"). The tag system works as follows:
 
-| Aspect | Details |
-|--------|---------|
-| **Route Pattern** | `/tag/(?'tag'[\w\- ]+)` - supports spaces and hyphens |
-| **URL Encoding** | Spaces encoded as `%20` (e.g., `/tag/lorem%20ipsum`) |
-| **URL Decoding** | `RequestPath` class decodes automatically for SEO-friendly; `HandleRequest::isQueryStringRequested()` decodes for query string |
-| **Validation** | Dispatcher uses `FrontService::searchTag()` (via `front_service()`) to verify posts exist |
-| **Search** | Uses LIKE query (`%tag%`) to match tags in comma-separated list |
+| Aspect            | Details                                                                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **Route Pattern** | `/tag/(?'tag'[\w\- ]+)` - supports spaces and hyphens                                                                          |
+| **URL Encoding**  | Spaces encoded as `%20` (e.g., `/tag/lorem%20ipsum`)                                                                           |
+| **URL Decoding**  | `RequestPath` class decodes automatically for SEO-friendly; `HandleRequest::isQueryStringRequested()` decodes for query string |
+| **Validation**    | Dispatcher uses `FrontService::searchTag()` (via `front_service()`) to verify posts exist                                      |
+| **Search**        | Uses LIKE query (`%tag%`) to match tags in comma-separated list                                                                |
 
 **SEO-Friendly URL (Enabled)**:
+
 - Pattern: `/tag/your-tag` (supports spaces via URL encoding)
 - Parameters extracted via `request_path()` object (tag property)
 - Use `is_permalink_enabled()` to check if SEO-friendly URLs are enabled
 
 **Query String URL (Disabled)**:
+
 - Pattern: `?tag=your-tag` (spaces encoded as %20)
 - Parameters extracted via `HandleRequest::isQueryStringRequested()`['value']
 - Use `urldecode()` in HandleRequest to handle URL-encoded values
 
 **Examples:**
+
 - `/tag/cicero` - shows posts with tag "cicero" (SEO-friendly)
 - `/tag/lorem%20ipsum` - shows posts with tag "lorem ipsum" (SEO-friendly)
 - `?tag=lorem` - shows posts with tag "lorem" (query string)
 - `?tag=lorem%20ipsum` - shows posts with tag "lorem ipsum" (query string)
 
 **Key Files:**
+
 - `lib/core/Bootstrap.php` - Route pattern definition
 - `lib/core/Dispatcher.php` - Tag validation in `validateContentExists()`
 - `lib/core/RequestPath.php` - URL decoding for `%20` spaces
@@ -951,29 +958,33 @@ Tags are stored as comma-separated values in `tbl_posts.post_tags` column (e.g.,
 
 Archive functionality allows users to browse posts by month/year:
 
-| Aspect | Details |
-|--------|---------|
+| Aspect             | Details                                                                  |
+| ------------------ | ------------------------------------------------------------------------ |
 | **Route Patterns** | `/archive/[0-9]{2}/[0-9]{4}` for monthly archives, `/archives` for index |
-| **Archive Index** | Groups archives by year, shows month name and post count |
-| **Pagination** | Uses `post_per_archive` setting |
-| **Validation** | Dispatcher checks if posts exist in archive before rendering |
+| **Archive Index**  | Groups archives by year, shows month name and post count                 |
+| **Pagination**     | Uses `post_per_archive` setting                                          |
+| **Validation**     | Dispatcher checks if posts exist in archive before rendering             |
 
 **SEO-Friendly URL (Enabled)**:
+
 - Pattern: `/archive/03/2025` (month/year format)
 - Parameters extracted via `request_path()` object (param1 = month, param2 = year)
 - Use `is_permalink_enabled()` to check if SEO-friendly URLs are enabled
 
 **Query String URL (Disabled)**:
+
 - Pattern: `?a=032025` (6-digit format: year + month)
 - Parameters extracted via `HandleRequest::isQueryStringRequested()`['value']
 - Use `preg_split("//", ...)` to split the string and extract year (indices 0-3) and month (indices 4-5)
 
 **Examples:**
+
 - `/archives` - Shows all archive dates grouped by year
 - `/archive/03/2025` - Shows posts from March 2025 (SEO-friendly)
 - `?a=032025` - Shows posts from March 2025 (query string)
 
 **Key Files:**
+
 - `lib/core/Bootstrap.php` - Route patterns for `archive` and `archives`
 - `lib/core/Dispatcher.php` - Archive validation in `validateContentExists()`
 - `lib/model/ArchivesModel.php` - `getPostsByArchive()`, `getArchiveIndex()`
@@ -1274,21 +1285,21 @@ $rules = [
 ];
 ```
 
-| Route Key | Pattern | Description |
-|-----------|---------|-------------|
-| `home` | `/` | Homepage |
-| `category` | `/category/{slug}` | Category archive pages |
-| `archive` | `/archive/{mm}/{yyyy}` | Monthly archive pages |
-| `archives` | `/archives` | Archive index |
-| `blog` | `/blog*` | Blog listing |
-| `page` | `/page/{slug}` | Static pages |
-| `single` | `/post/{id}/{slug}` | Single post view |
-| `search` | `/search` (permalinks ON) or `?q=` on app root (permalinks OFF) | Search results |
-| `tag` | `/tag/{tag}` | Tag archive pages (supports spaces) |
-| `privacy` | `/privacy` | Privacy policy page |
-| `locale` | `/locale` | Locale/language switching |
-| `download` | `/download/{identifier}` | Secure download (UUID) |
-| `download_file` | `/download/{identifier}/file` | File download endpoint |
+| Route Key       | Pattern                                                         | Description                         |
+| --------------- | --------------------------------------------------------------- | ----------------------------------- |
+| `home`          | `/`                                                             | Homepage                            |
+| `category`      | `/category/{slug}`                                              | Category archive pages              |
+| `archive`       | `/archive/{mm}/{yyyy}`                                          | Monthly archive pages               |
+| `archives`      | `/archives`                                                     | Archive index                       |
+| `blog`          | `/blog*`                                                        | Blog listing                        |
+| `page`          | `/page/{slug}`                                                  | Static pages                        |
+| `single`        | `/post/{id}/{slug}`                                             | Single post view                    |
+| `search`        | `/search` (permalinks ON) or `?q=` on app root (permalinks OFF) | Search results                      |
+| `tag`           | `/tag/{tag}`                                                    | Tag archive pages (supports spaces) |
+| `privacy`       | `/privacy`                                                      | Privacy policy page                 |
+| `locale`        | `/locale`                                                       | Locale/language switching           |
+| `download`      | `/download/{identifier}`                                        | Secure download (UUID)              |
+| `download_file` | `/download/{identifier}/file`                                   | File download endpoint              |
 
 #### Content Validation
 
@@ -1325,6 +1336,7 @@ Handles user authentication, login, logout, and session management.
 #### Session Data
 
 When a user logs in, these session variables are set:
+
 - `scriptlog_session_id` - User ID
 - `scriptlog_session_email` - User email
 - `scriptlog_session_level` - User level (administrator, manager, editor, author, contributor, subscriber)
@@ -1337,14 +1349,14 @@ When a user logs in, these session variables are set:
 
 #### User Levels and Access Control
 
-| Level | Permissions |
-|-------|-------------|
+| Level             | Permissions                                                                                                                                                          |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **administrator** | Full access - PRIVACY, USERS, IMPORT, WRITING, PLUGIN_MANAGE, PLUGINS, THEMES, CONFIGURATION, PAGES, NAVIGATION, TOPICS, COMMENTS, MEDIALIB, REPLY, POSTS, DASHBOARD |
-| **manager** | PLUGINS (listing only), THEMES, CONFIGURATION, PAGES, NAVIGATION, TOPICS, COMMENTS, MEDIALIB, REPLY, POSTS, DASHBOARD |
-| **editor** | TOPICS, POSTS, DASHBOARD |
-| **author** | COMMENTS, MEDIALIB, REPLY, POSTS, DASHBOARD |
-| **contributor** | POSTS, DASHBOARD |
-| **subscriber** | DASHBOARD only |
+| **manager**       | PLUGINS (listing only), THEMES, CONFIGURATION, PAGES, NAVIGATION, TOPICS, COMMENTS, MEDIALIB, REPLY, POSTS, DASHBOARD                                                |
+| **editor**        | TOPICS, POSTS, DASHBOARD                                                                                                                                             |
+| **author**        | COMMENTS, MEDIALIB, REPLY, POSTS, DASHBOARD                                                                                                                          |
+| **contributor**   | POSTS, DASHBOARD                                                                                                                                                     |
+| **subscriber**    | DASHBOARD only                                                                                                                                                       |
 
 The matrix is implemented in `Authentication::checkAccessByLevel()`. Admin pages pass an `ActionConst` value to `userAccessControl()` before doing any work. Note that plugin mutations additionally require `ActionConst::PLUGIN_MANAGE`, which is administrator-only, while listing plugins is open to managers.
 
@@ -1381,64 +1393,64 @@ For the full column-by-column reference (data types, defaults, indexes, descript
 
 ### Users and authentication
 
-| Table | Purpose | Key columns |
-|-------|---------|-------------|
-| `tbl_users` | User accounts and login data | `ID`, `user_login` (unique), `user_email` (unique), `user_pass` (bcrypt), `user_level`, `user_reset_key`, `user_banned`, `login_time` |
-| `tbl_user_token` | Persistent login tokens (remember me) | `ID`, `user_login`, `selector_hash`, `pwd_hash`, `is_expired`, `expired_date` |
-| `tbl_login_attempt` | Failed login tracking by IP for rate limiting and lockout | `ip_address`, `login_date` |
-| `tbl_api_keys` | REST API keys (only table with a real foreign key) | `id`, `user_id` (FK), `key_hash`, `expires_at`, `is_revoked` |
-| `tbl_api_idempotency` | Replay state for `Idempotency-Key` requests | `id`, `user_id`, `idempotency_key`, `request_fingerprint`, `response_code`, `response_body`, `expires_at` |
+| Table                 | Purpose                                                   | Key columns                                                                                                                           |
+| --------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `tbl_users`           | User accounts and login data                              | `ID`, `user_login` (unique), `user_email` (unique), `user_pass` (bcrypt), `user_level`, `user_reset_key`, `user_banned`, `login_time` |
+| `tbl_user_token`      | Persistent login tokens (remember me)                     | `ID`, `user_login`, `selector_hash`, `pwd_hash`, `is_expired`, `expired_date`                                                         |
+| `tbl_login_attempt`   | Failed login tracking by IP for rate limiting and lockout | `ip_address`, `login_date`                                                                                                            |
+| `tbl_api_keys`        | REST API keys (only table with a real foreign key)        | `id`, `user_id` (FK), `key_hash`, `expires_at`, `is_revoked`                                                                          |
+| `tbl_api_idempotency` | Replay state for `Idempotency-Key` requests               | `id`, `user_id`, `idempotency_key`, `request_fingerprint`, `response_code`, `response_body`, `expires_at`                             |
 
 ### Content
 
-| Table | Purpose | Key columns |
-|-------|---------|-------------|
-| `tbl_posts` | Blog posts and static pages | `ID`, `post_author`, `post_title`, `post_slug`, `post_content`, `post_status`, `post_type` (`blog`/`page`), `post_locale`, `comment_status`, `passphrase` |
-| `tbl_topics` | Categories | `ID`, `topic_title`, `topic_slug`, `topic_status` (`Y`/`N`), `topic_locale` |
-| `tbl_post_topic` | Many-to-many link between posts and topics | `post_id`, `topic_id` (composite PK) |
-| `tbl_comments` | Comments with nested replies | `ID`, `comment_post_id`, `comment_parent_id`, `comment_status`, `comment_date` |
+| Table            | Purpose                                    | Key columns                                                                                                                                               |
+| ---------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tbl_posts`      | Blog posts and static pages                | `ID`, `post_author`, `post_title`, `post_slug`, `post_content`, `post_status`, `post_type` (`blog`/`page`), `post_locale`, `comment_status`, `passphrase` |
+| `tbl_topics`     | Categories                                 | `ID`, `topic_title`, `topic_slug`, `topic_status` (`Y`/`N`), `topic_locale`                                                                               |
+| `tbl_post_topic` | Many-to-many link between posts and topics | `post_id`, `topic_id` (composite PK)                                                                                                                      |
+| `tbl_comments`   | Comments with nested replies               | `ID`, `comment_post_id`, `comment_parent_id`, `comment_status`, `comment_date`                                                                            |
 
 ### Media and downloads
 
-| Table | Purpose | Key columns |
-|-------|---------|-------------|
-| `tbl_media` | Media library entries | `ID`, `media_filename`, `media_type`, `media_target`, `media_access`, `media_status` |
-| `tbl_mediameta` | Key-value metadata for media items | `ID`, `media_id`, `meta_key`, `meta_value` |
-| `tbl_media_download` | Secure download grants (UUID identifier, expiry, IP) | `ID`, `media_id`, `media_identifier` (unique UUID), `before_expired`, `ip_address` |
-| `tbl_download_log` | Audit log of media downloads | `ID`, `media_id`, `media_identifier`, `ip_address`, `user_agent`, `status` |
+| Table                | Purpose                                              | Key columns                                                                          |
+| -------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `tbl_media`          | Media library entries                                | `ID`, `media_filename`, `media_type`, `media_target`, `media_access`, `media_status` |
+| `tbl_mediameta`      | Key-value metadata for media items                   | `ID`, `media_id`, `meta_key`, `meta_value`                                           |
+| `tbl_media_download` | Secure download grants (UUID identifier, expiry, IP) | `ID`, `media_id`, `media_identifier` (unique UUID), `before_expired`, `ip_address`   |
+| `tbl_download_log`   | Audit log of media downloads                         | `ID`, `media_id`, `media_identifier`, `ip_address`, `user_agent`, `status`           |
 
 ### Navigation and configuration
 
-| Table | Purpose | Key columns |
-|-------|---------|-------------|
-| `tbl_menu` | Navigation menu items | `ID`, `menu_label`, `menu_link`, `menu_status`, `parent_id`, `menu_sort`, `menu_locale` |
-| `tbl_settings` | Key-value configuration store | `ID`, `setting_name`, `setting_value` |
-| `tbl_plugin` | Registered plugins | `ID`, `plugin_name`, `plugin_directory`, `plugin_status` |
-| `tbl_themes` | Registered themes | `ID`, `theme_title`, `theme_designer`, `theme_directory`, `theme_status` |
+| Table                | Purpose                           | Key columns                                                                               |
+| -------------------- | --------------------------------- | ----------------------------------------------------------------------------------------- |
+| `tbl_menu`           | Navigation menu items             | `ID`, `menu_label`, `menu_link`, `menu_status`, `parent_id`, `menu_sort`, `menu_locale`   |
+| `tbl_settings`       | Key-value configuration store     | `ID`, `setting_name`, `setting_value`                                                     |
+| `tbl_plugin`         | Registered plugins                | `ID`, `plugin_name`, `plugin_directory`, `plugin_status`                                  |
+| `tbl_themes`         | Registered themes                 | `ID`, `theme_title`, `theme_designer`, `theme_directory`, `theme_status`                  |
 | `tbl_theme_licenses` | Premium theme license activations | `ID`, `theme_id`, `license_key`, `license_status`, `domain`, `activated_at`, `expires_at` |
 
 ### GDPR and privacy
 
-| Table | Purpose | Key columns |
-|-------|---------|-------------|
-| `tbl_consents` | Cookie and consent records | `ID`, `consent_type`, `consent_status`, `consent_ip`, `consent_date` |
-| `tbl_data_requests` | GDPR access and erasure requests | `ID`, `request_type`, `request_email`, `request_status`, `request_date` |
-| `tbl_privacy_logs` | Audit log of privacy actions | `ID`, `log_action`, `log_type`, `log_ip`, `log_date` |
-| `tbl_privacy_policies` | Localized privacy policy content | `ID`, `locale` (unique), `policy_title`, `policy_content` |
+| Table                  | Purpose                          | Key columns                                                             |
+| ---------------------- | -------------------------------- | ----------------------------------------------------------------------- |
+| `tbl_consents`         | Cookie and consent records       | `ID`, `consent_type`, `consent_status`, `consent_ip`, `consent_date`    |
+| `tbl_data_requests`    | GDPR access and erasure requests | `ID`, `request_type`, `request_email`, `request_status`, `request_date` |
+| `tbl_privacy_logs`     | Audit log of privacy actions     | `ID`, `log_action`, `log_type`, `log_ip`, `log_date`                    |
+| `tbl_privacy_policies` | Localized privacy policy content | `ID`, `locale` (unique), `policy_title`, `policy_content`               |
 
 ### Internationalization
 
-| Table | Purpose | Key columns |
-|-------|---------|-------------|
-| `tbl_languages` | Supported languages (`en`, `ar`, `zh`, `fr`, `ru`, `es`, `id`) | `ID`, `lang_code` (unique), `lang_name`, `lang_direction`, `lang_is_default` |
-| `tbl_translations` | UI translation strings per language | `ID`, `lang_id`, `translation_key`, `translation_value` (unique `lang_id` + `translation_key`) |
+| Table              | Purpose                                                        | Key columns                                                                                    |
+| ------------------ | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `tbl_languages`    | Supported languages (`en`, `ar`, `zh`, `fr`, `ru`, `es`, `id`) | `ID`, `lang_code` (unique), `lang_name`, `lang_direction`, `lang_is_default`                   |
+| `tbl_translations` | UI translation strings per language                            | `ID`, `lang_id`, `translation_key`, `translation_value` (unique `lang_id` + `translation_key`) |
 
 ### CLI and schema maintenance
 
-| Table | Purpose | Key columns |
-|-------|---------|-------------|
-| `tbl_cli_audit_log` | CLI command audit trail | `id`, `command`, `arguments` (redacted JSON), `os_user`, `cwd`, `exit_code`, `created_at` |
-| `tbl_migrations` | Applied schema migration tracking | `id`, `migration` (unique), `batch`, `executed_at` |
+| Table               | Purpose                           | Key columns                                                                               |
+| ------------------- | --------------------------------- | ----------------------------------------------------------------------------------------- |
+| `tbl_cli_audit_log` | CLI command audit trail           | `id`, `command`, `arguments` (redacted JSON), `os_user`, `cwd`, `exit_code`, `created_at` |
+| `tbl_migrations`    | Applied schema migration tracking | `id`, `migration` (unique), `batch`, `executed_at`                                        |
 
 ---
 
@@ -1446,15 +1458,15 @@ For the full column-by-column reference (data types, defaults, indexes, descript
 
 ### Adding a New Database Table
 
-| Step | Action | Location |
-|------|--------|----------|
-| 1 | Add table definition | `install/include/dbtable.php` |
-| 2 | Add a migration script for existing installations | `install/migrate-*.php` |
-| 3 | Create DAO class | `lib/dao/` |
-| 4 | Create service class | `lib/service/` |
-| 5 | Create controller | `lib/controller/` |
-| 6 | Add routes | `lib/core/Bootstrap.php` |
-| 7 | Add a `class_alias()` entry if old global names must keep working | `lib/autoload-aliases.php` and `lib/autoload-aliases-map.php` |
+| Step | Action                                                            | Location                                                      |
+| ---- | ----------------------------------------------------------------- | ------------------------------------------------------------- |
+| 1    | Add table definition                                              | `install/include/dbtable.php`                                 |
+| 2    | Add a migration script for existing installations                 | `install/migrate-*.php`                                       |
+| 3    | Create DAO class                                                  | `lib/dao/`                                                    |
+| 4    | Create service class                                              | `lib/service/`                                                |
+| 5    | Create controller                                                 | `lib/controller/`                                             |
+| 6    | Add routes                                                        | `lib/core/Bootstrap.php`                                      |
+| 7    | Add a `class_alias()` entry if old global names must keep working | `lib/autoload-aliases.php` and `lib/autoload-aliases-map.php` |
 
 Note that `Db` only knows the built-in table names listed in `Db::$knownTables` (the 26 base tables) for automatic prefixing. For a new table, build the name with `$this->table('tbl_your_table')` (or pass an already-prefixed name) instead of relying on the automatic prefix.
 
@@ -1633,13 +1645,13 @@ class NewsletterController
 
 ### DAO Pattern Guidelines
 
-| Guideline | Description |
-|-----------|-------------|
-| **Extends Dao** | DAOs extend the base `Scriptlog\Core\Dao` class for database connectivity |
-| **Single Responsibility** | Each DAO handles one database table (an aggregate such as `PostDao` may also manage its relationship table, e.g. `tbl_post_topic`) |
-| **CRUD Operations** | DAOs handle Create, Read, Update, Delete operations |
-| **No Business Logic** | Keep validation in Services, not DAOs |
-| **No SQL strings from user input** | `ORDER BY` values are resolved against an allow-list; all values are bound parameters |
+| Guideline                          | Description                                                                                                                        |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| **Extends Dao**                    | DAOs extend the base `Scriptlog\Core\Dao` class for database connectivity                                                          |
+| **Single Responsibility**          | Each DAO handles one database table (an aggregate such as `PostDao` may also manage its relationship table, e.g. `tbl_post_topic`) |
+| **CRUD Operations**                | DAOs handle Create, Read, Update, Delete operations                                                                                |
+| **No Business Logic**              | Keep validation in Services, not DAOs                                                                                              |
+| **No SQL strings from user input** | `ORDER BY` values are resolved against an allow-list; all values are bound parameters                                              |
 
 ### Dao Base Class
 
@@ -2057,36 +2069,36 @@ WHERE ID = ? AND post_type = 'blog'";
 
 ### Key Methods in PostDao
 
-| Method | Purpose | Signature highlights |
-|--------|---------|---------------------|
-| `findPosts()` | Get all blog posts with filters | `(string $orderBy = 'ID', ?int $author = null, bool $onlyPublished = true): array` |
-| `findPublishedPostsPaginated()` | Paginated published posts (API) | `(int $limit, int $offset, string $sortBy = 'ID', string $sortOrder = 'DESC', ?int $author = null): array` |
-| `countPublishedPosts()` | Count published posts (API) | `(?int $author = null): int` |
-| `findPublishedPostById()` | Single published post by ID (API) | `(int $postId): ?array` |
-| `getPostById()` | Post by ID, any status (API) | `(int $postId): ?array` |
-| `findAdjacentPost()` | Previous/next published post for navigation | `(int $postId, string $direction = 'previous'): ?array` |
-| `findPost()` | Single post by ID with filters | `(int $ID, Sanitize $sanitize, ?int $author = null, bool $onlyPublished = true): ?array` |
-| `createPost()` | Insert post + topic relationships | `(array $bind, $topicId): int` |
-| `updatePost()` | Update post + topic relationships (transactional) | `(Sanitize $sanitize, array $bind, int $ID, $topicId): void` |
-| `publishDueScheduledPosts()` | Publish scheduled posts whose time has passed | `(string $now): int` |
-| `nextScheduledPostDate()` | Earliest future scheduled post date | `(): ?string` |
-| `deletePost()` | Delete post | `(int $ID, Sanitize $sanitize): void` |
-| `anonymizePostAuthor()` | GDPR: reassign posts to a fallback author (ID 1 by default) | `(int $authorId, int $fallbackAuthorId = 1): bool` |
-| `checkPostId()` | Verify blog post exists | `(int $ID, Sanitize $sanitize): bool` |
-| `totalPostRecords()` | Count blog posts (optionally per author) | `(?int $author = null): int` |
-| `findArchiveIndex()` | Year/month archive index with counts | `(): array` |
-| `findPostsByYear()` | Paginated posts for a year (API) | `(int $year, int $limit, int $offset, string $sortBy = 'ID', string $sortOrder = 'DESC'): array` |
-| `countPostsByYear()` | Count posts in a year (API) | `(int $year): int` |
-| `findPostsByYearMonth()` | Paginated posts for year+month (API) | `(int $year, int $month, int $limit, int $offset, string $sortBy = 'ID', string $sortOrder = 'DESC'): array` |
-| `countPostsByYearMonth()` | Count posts in year+month (API) | `(int $year, int $month): int` |
-| `searchPostsApi()` | LIKE search of posts/pages (API) | `(string $keyword, string $type = 'all', int $limit = 50): array` |
-| `findTopicsByPostId()` | Topics attached to a post | `(int $postId): array` |
-| `findActiveTopicsByPostId()` | Active topics attached to a post | `(int $postId): array` |
-| `deletePostTopics()` | Delete all topic relationships | `(int $postId): void` |
-| `setPostTopics()` | Replace all topic relationships (API) | `(int $postId, array $topicIds): void` |
-| `deletePostComments()` | Delete all comments for a post | `(int $postId): void` |
-| `insertPostApi()` | Insert post from raw data (API) | `(array $data): int` |
-| `updatePostApi()` | Update specific post fields (API) | `(int $postId, array $data): void` |
+| Method                          | Purpose                                                     | Signature highlights                                                                                         |
+| ------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `findPosts()`                   | Get all blog posts with filters                             | `(string $orderBy = 'ID', ?int $author = null, bool $onlyPublished = true): array`                           |
+| `findPublishedPostsPaginated()` | Paginated published posts (API)                             | `(int $limit, int $offset, string $sortBy = 'ID', string $sortOrder = 'DESC', ?int $author = null): array`   |
+| `countPublishedPosts()`         | Count published posts (API)                                 | `(?int $author = null): int`                                                                                 |
+| `findPublishedPostById()`       | Single published post by ID (API)                           | `(int $postId): ?array`                                                                                      |
+| `getPostById()`                 | Post by ID, any status (API)                                | `(int $postId): ?array`                                                                                      |
+| `findAdjacentPost()`            | Previous/next published post for navigation                 | `(int $postId, string $direction = 'previous'): ?array`                                                      |
+| `findPost()`                    | Single post by ID with filters                              | `(int $ID, Sanitize $sanitize, ?int $author = null, bool $onlyPublished = true): ?array`                     |
+| `createPost()`                  | Insert post + topic relationships                           | `(array $bind, $topicId): int`                                                                               |
+| `updatePost()`                  | Update post + topic relationships (transactional)           | `(Sanitize $sanitize, array $bind, int $ID, $topicId): void`                                                 |
+| `publishDueScheduledPosts()`    | Publish scheduled posts whose time has passed               | `(string $now): int`                                                                                         |
+| `nextScheduledPostDate()`       | Earliest future scheduled post date                         | `(): ?string`                                                                                                |
+| `deletePost()`                  | Delete post                                                 | `(int $ID, Sanitize $sanitize): void`                                                                        |
+| `anonymizePostAuthor()`         | GDPR: reassign posts to a fallback author (ID 1 by default) | `(int $authorId, int $fallbackAuthorId = 1): bool`                                                           |
+| `checkPostId()`                 | Verify blog post exists                                     | `(int $ID, Sanitize $sanitize): bool`                                                                        |
+| `totalPostRecords()`            | Count blog posts (optionally per author)                    | `(?int $author = null): int`                                                                                 |
+| `findArchiveIndex()`            | Year/month archive index with counts                        | `(): array`                                                                                                  |
+| `findPostsByYear()`             | Paginated posts for a year (API)                            | `(int $year, int $limit, int $offset, string $sortBy = 'ID', string $sortOrder = 'DESC'): array`             |
+| `countPostsByYear()`            | Count posts in a year (API)                                 | `(int $year): int`                                                                                           |
+| `findPostsByYearMonth()`        | Paginated posts for year+month (API)                        | `(int $year, int $month, int $limit, int $offset, string $sortBy = 'ID', string $sortOrder = 'DESC'): array` |
+| `countPostsByYearMonth()`       | Count posts in year+month (API)                             | `(int $year, int $month): int`                                                                               |
+| `searchPostsApi()`              | LIKE search of posts/pages (API)                            | `(string $keyword, string $type = 'all', int $limit = 50): array`                                            |
+| `findTopicsByPostId()`          | Topics attached to a post                                   | `(int $postId): array`                                                                                       |
+| `findActiveTopicsByPostId()`    | Active topics attached to a post                            | `(int $postId): array`                                                                                       |
+| `deletePostTopics()`            | Delete all topic relationships                              | `(int $postId): void`                                                                                        |
+| `setPostTopics()`               | Replace all topic relationships (API)                       | `(int $postId, array $topicIds): void`                                                                       |
+| `deletePostComments()`          | Delete all comments for a post                              | `(int $postId): void`                                                                                        |
+| `insertPostApi()`               | Insert post from raw data (API)                             | `(array $data): int`                                                                                         |
+| `updatePostApi()`               | Update specific post fields (API)                           | `(int $postId, array $data): void`                                                                           |
 
 Private helpers: `resolveSortColumn(string $sortBy): string` whitelists the requested column against `ALLOWED_SORT_COLUMNS`, and `resolveSortDirection(string $sortOrder): string` normalizes the direction to `ASC` or `DESC`. Together they prevent SQL injection through `ORDER BY`.
 
@@ -2094,53 +2106,53 @@ Private helpers: `resolveSortColumn(string $sortBy): string` whitelists the requ
 
 Source of truth: `install/include/dbtable.php` (engine `InnoDB`, charset `utf8mb4`).
 
-| Column | Type | Description |
-|--------|------|-------------|
-| `ID` | BIGINT(20) unsigned | Primary key (auto-increment) |
-| `media_id` | BIGINT(20) unsigned | Featured image (`0` when none) |
-| `post_author` | BIGINT(20) unsigned | Author (FK to `tbl_users.ID`) |
-| `post_date` | DATETIME | Creation date |
-| `post_modified` | DATETIME | Last modified (nullable) |
-| `post_title` | TINYTEXT | Post title |
-| `post_slug` | VARCHAR(255) | URL slug (indexed, `idx_post_slug`) |
-| `post_content` | LONGTEXT | Full content |
-| `post_summary` | MEDIUMTEXT | Short summary (meta description) |
-| `post_keyword` | TEXT | SEO meta keywords (nullable) |
-| `post_status` | VARCHAR(20) | `publish` / `draft` |
-| `post_visibility` | VARCHAR(20) | `public` / `private` / `protected` |
-| `post_password` | VARCHAR(255) | Bcrypt password hash (protected posts) |
-| `post_tags` | TEXT | Comma-separated tags |
-| `post_headlines` | INT(5) | Headline/slideshow flag (`0`/`1`) |
-| `post_sticky` | INT(5) | Sticky post flag (`0`/`1`) |
-| `post_type` | VARCHAR(120) | `blog` (default) or `page` |
-| `post_locale` | VARCHAR(10) | Language code, default `en` (indexed, `idx_post_locale`) |
-| `comment_status` | VARCHAR(20) | `open` / `closed` |
-| `passphrase` | VARCHAR(255) | SHA-256 passphrase `hash('sha256', app_key() . password)` used for AES content encryption |
+| Column            | Type                | Description                                                                               |
+| ----------------- | ------------------- | ----------------------------------------------------------------------------------------- |
+| `ID`              | BIGINT(20) unsigned | Primary key (auto-increment)                                                              |
+| `media_id`        | BIGINT(20) unsigned | Featured image (`0` when none)                                                            |
+| `post_author`     | BIGINT(20) unsigned | Author (FK to `tbl_users.ID`)                                                             |
+| `post_date`       | DATETIME            | Creation date                                                                             |
+| `post_modified`   | DATETIME            | Last modified (nullable)                                                                  |
+| `post_title`      | TINYTEXT            | Post title                                                                                |
+| `post_slug`       | VARCHAR(255)        | URL slug (indexed, `idx_post_slug`)                                                       |
+| `post_content`    | LONGTEXT            | Full content                                                                              |
+| `post_summary`    | MEDIUMTEXT          | Short summary (meta description)                                                          |
+| `post_keyword`    | TEXT                | SEO meta keywords (nullable)                                                              |
+| `post_status`     | VARCHAR(20)         | `publish` / `draft`                                                                       |
+| `post_visibility` | VARCHAR(20)         | `public` / `private` / `protected`                                                        |
+| `post_password`   | VARCHAR(255)        | Bcrypt password hash (protected posts)                                                    |
+| `post_tags`       | TEXT                | Comma-separated tags                                                                      |
+| `post_headlines`  | INT(5)              | Headline/slideshow flag (`0`/`1`)                                                         |
+| `post_sticky`     | INT(5)              | Sticky post flag (`0`/`1`)                                                                |
+| `post_type`       | VARCHAR(120)        | `blog` (default) or `page`                                                                |
+| `post_locale`     | VARCHAR(10)         | Language code, default `en` (indexed, `idx_post_locale`)                                  |
+| `comment_status`  | VARCHAR(20)         | `open` / `closed`                                                                         |
+| `passphrase`      | VARCHAR(255)        | SHA-256 passphrase `hash('sha256', app_key() . password)` used for AES content encryption |
 
 Indexes: `PRIMARY KEY (ID)`, `KEY author_id (post_author)`, `KEY post_media (media_id)`, `KEY idx_post_slug (post_slug)`, `KEY idx_post_locale (post_locale)`, `KEY idx_post_status_date (post_status, post_date)`, `KEY idx_post_date (post_date)`, `KEY idx_post_type_status (post_type, post_status, post_date)`, `FULLTEXT KEY (post_tags, post_title, post_content)`.
 
 ### Other DAOs
 
-| DAO | File | Purpose |
-|-----|------|---------|
-| `UserDao` | `lib/dao/UserDao.php` | User CRUD |
-| `CommentDao` | `lib/dao/CommentDao.php` | Comment CRUD |
-| `ReplyDao` | `lib/dao/ReplyDao.php` | Nested comment replies |
-| `TopicDao` | `lib/dao/TopicDao.php` | Category CRUD |
-| `PostTopicDao` | `lib/dao/PostTopicDao.php` | Post-topic relationships |
-| `MediaDao` | `lib/dao/MediaDao.php` | Media CRUD |
-| `PageDao` | `lib/dao/PageDao.php` | Page CRUD |
-| `MenuDao` | `lib/dao/MenuDao.php` | Menu CRUD |
-| `PluginDao` | `lib/dao/PluginDao.php` | Plugin CRUD |
-| `ThemeDao` | `lib/dao/ThemeDao.php` | Theme CRUD |
-| `ConfigurationDao` | `lib/dao/ConfigurationDao.php` | System settings CRUD |
-| `ConsentDao` | `lib/dao/ConsentDao.php` | GDPR consent records |
-| `DataRequestDao` | `lib/dao/DataRequestDao.php` | GDPR data requests |
-| `PrivacyLogDao` | `lib/dao/PrivacyLogDao.php` | Privacy audit logs |
-| `PrivacyPolicyDao` | `lib/dao/PrivacyPolicyDao.php` | Privacy policy versions |
-| `LanguageDao` | `lib/dao/LanguageDao.php` | Language definitions |
-| `TranslationDao` | `lib/dao/TranslationDao.php` | Translation key/value pairs |
-| `UserTokenDao` | `lib/dao/UserTokenDao.php` | Persistent auth tokens / password reset |
+| DAO                 | File                            | Purpose                                       |
+| ------------------- | ------------------------------- | --------------------------------------------- |
+| `UserDao`           | `lib/dao/UserDao.php`           | User CRUD                                     |
+| `CommentDao`        | `lib/dao/CommentDao.php`        | Comment CRUD                                  |
+| `ReplyDao`          | `lib/dao/ReplyDao.php`          | Nested comment replies                        |
+| `TopicDao`          | `lib/dao/TopicDao.php`          | Category CRUD                                 |
+| `PostTopicDao`      | `lib/dao/PostTopicDao.php`      | Post-topic relationships                      |
+| `MediaDao`          | `lib/dao/MediaDao.php`          | Media CRUD                                    |
+| `PageDao`           | `lib/dao/PageDao.php`           | Page CRUD                                     |
+| `MenuDao`           | `lib/dao/MenuDao.php`           | Menu CRUD                                     |
+| `PluginDao`         | `lib/dao/PluginDao.php`         | Plugin CRUD                                   |
+| `ThemeDao`          | `lib/dao/ThemeDao.php`          | Theme CRUD                                    |
+| `ConfigurationDao`  | `lib/dao/ConfigurationDao.php`  | System settings CRUD                          |
+| `ConsentDao`        | `lib/dao/ConsentDao.php`        | GDPR consent records                          |
+| `DataRequestDao`    | `lib/dao/DataRequestDao.php`    | GDPR data requests                            |
+| `PrivacyLogDao`     | `lib/dao/PrivacyLogDao.php`     | Privacy audit logs                            |
+| `PrivacyPolicyDao`  | `lib/dao/PrivacyPolicyDao.php`  | Privacy policy versions                       |
+| `LanguageDao`       | `lib/dao/LanguageDao.php`       | Language definitions                          |
+| `TranslationDao`    | `lib/dao/TranslationDao.php`    | Translation key/value pairs                   |
+| `UserTokenDao`      | `lib/dao/UserTokenDao.php`      | Persistent auth tokens / password reset       |
 | `ApiIdempotencyDao` | `lib/dao/ApiIdempotencyDao.php` | `Idempotency-Key` replay state for API writes |
 
 That is **20 DAO classes** in total. There is **no** dedicated DAO for `tbl_login_attempt`, `tbl_api_keys`, `tbl_mediameta`, `tbl_media_download`, or `tbl_download_log` - those tables are accessed via core classes, services, and utility functions (e.g. login throttling in `Authentication`, API keys in `lib/core/` middleware, media metadata/downloads via `MediaService`).
@@ -2151,13 +2163,13 @@ That is **20 DAO classes** in total. There is **no** dedicated DAO for `tbl_logi
 
 ### Service Layer Guidelines
 
-| Principle | Description |
-|-----------|-------------|
-| **Business Logic** | Services contain business logic and input handling |
+| Principle          | Description                                                |
+| ------------------ | ---------------------------------------------------------- |
+| **Business Logic** | Services contain business logic and input handling         |
 | **Setter Methods** | Services use setters to prepare data before passing to DAO |
-| **Data Access** | Services call DAOs for database operations |
-| **Sanitization** | Services sanitize and purify input |
-| **Validation** | Services validate using FormValidator |
+| **Data Access**    | Services call DAOs for database operations                 |
+| **Sanitization**   | Services sanitize and purify input                         |
+| **Validation**     | Services validate using FormValidator                      |
 
 ### PostService Implementation
 
@@ -2221,53 +2233,53 @@ class PostService
     }
 
     // Setter methods for post properties
-    
+
     public function setPostId($postId) { $this->postId = $postId; }
-    
+
     public function setPostImage($post_image) { $this->post_image = $post_image; }
-    
+
     public function setPostAuthor($author) { $this->author = $author; }
-    
+
     public function setPostDate($date_created) { $this->post_date = $date_created; }
-    
+
     public function setPostModified($date_modified) { $this->post_modified = $date_modified; }
-    
-    public function setPostTitle($title) { 
-        $this->title = prevent_injection($title); 
+
+    public function setPostTitle($title) {
+        $this->title = prevent_injection($title);
     }
-    
-    public function setPostSlug($slug) { 
-        $this->slug = make_slug($slug); 
+
+    public function setPostSlug($slug) {
+        $this->slug = make_slug($slug);
     }
-    
-    public function setPostContent($content, $skipPurify = false) { 
-        $this->content = $skipPurify ? $content : purify_dirty_html($content); 
+
+    public function setPostContent($content, $skipPurify = false) {
+        $this->content = $skipPurify ? $content : purify_dirty_html($content);
     }
-    
-    public function setMetaDesc($meta_desc) { 
-        $this->meta_desc = prevent_injection($meta_desc); 
+
+    public function setMetaDesc($meta_desc) {
+        $this->meta_desc = prevent_injection($meta_desc);
     }
-    
+
     public function setPublish($post_status) { $this->post_status = $post_status; }
-    
+
     public function setVisibility($post_visibility) { $this->post_visibility = $post_visibility; }
-    
+
     public function setProtected($post_password) { $this->post_password = $post_password; }
-    
+
     public function setHeadlines($post_headlines) { $this->post_headlines = $post_headlines; }
-    
+
     public function setComment($comment_status) { $this->comment_status = $comment_status; }
-    
-    public function setPassPhrase($passphrase) { 
-        $this->passphrase = hash('sha256', app_key() . $passphrase); 
+
+    public function setPassPhrase($passphrase) {
+        $this->passphrase = hash('sha256', app_key() . $passphrase);
     }
-    
+
     public function setTopics($topics) { $this->topics = $topics; }
-    
+
     public function setPostTags($tags) { $this->tags = $tags; }
-    
-    public function setPostLocale($post_locale) { 
-        $this->post_locale = sanitize_locale($post_locale); 
+
+    public function setPostLocale($post_locale) {
+        $this->post_locale = sanitize_locale($post_locale);
     }
 
     /**
@@ -2455,22 +2467,22 @@ class PostService
 
 ### Key Methods in PostService
 
-| Category | Method | Purpose |
-|----------|--------|---------|
-| **Setters** | `setPostTitle()`, `setPostSlug()`, `setPostContent()` (2nd arg `$skipPurify`), etc. | Prepare post properties |
-| **Retrieval** | `grabPosts()` | Get all posts |
-| **Retrieval** | `grabPost()` | Get single post by ID |
-| **CRUD** | `addPost()` | Create new post |
-| **CRUD** | `modifyPost()` | Update existing post |
-| **CRUD** | `removePost()` | Delete post and media |
-| **User** | `postAuthorId()` | Get current author ID |
-| **User** | `postAuthorLevel()` | Get current author level |
-| **Count** | `totalPosts()` | Count total posts |
-| **API** | `getPublishedPostsApi()` / `countPublishedPostsApi()` / `getPublishedPostApi()` | Paginated published posts |
-| **API** | `getArchiveIndexApi()`, `getPostsByYearApi()`, `countPostsByYearApi()`, `getPostsByYearMonthApi()`, `countPostsByYearMonthApi()` | Archive data |
-| **API** | `searchPostsApi()`, `getPostTopicsApi()`, `setPostTopicsApi()` | Search + topic mapping |
-| **API** | `createPostApi()`, `updatePostApi()`, `removePostApi()`, `getPostByIdApi()` | Post CRUD via API |
-| **Media** | `processPostImage()` (private `processDefaultImage()` / `processUploadedImage()`) | Featured image processing |
+| Category      | Method                                                                                                                           | Purpose                   |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| **Setters**   | `setPostTitle()`, `setPostSlug()`, `setPostContent()` (2nd arg `$skipPurify`), etc.                                              | Prepare post properties   |
+| **Retrieval** | `grabPosts()`                                                                                                                    | Get all posts             |
+| **Retrieval** | `grabPost()`                                                                                                                     | Get single post by ID     |
+| **CRUD**      | `addPost()`                                                                                                                      | Create new post           |
+| **CRUD**      | `modifyPost()`                                                                                                                   | Update existing post      |
+| **CRUD**      | `removePost()`                                                                                                                   | Delete post and media     |
+| **User**      | `postAuthorId()`                                                                                                                 | Get current author ID     |
+| **User**      | `postAuthorLevel()`                                                                                                              | Get current author level  |
+| **Count**     | `totalPosts()`                                                                                                                   | Count total posts         |
+| **API**       | `getPublishedPostsApi()` / `countPublishedPostsApi()` / `getPublishedPostApi()`                                                  | Paginated published posts |
+| **API**       | `getArchiveIndexApi()`, `getPostsByYearApi()`, `countPostsByYearApi()`, `getPostsByYearMonthApi()`, `countPostsByYearMonthApi()` | Archive data              |
+| **API**       | `searchPostsApi()`, `getPostTopicsApi()`, `setPostTopicsApi()`                                                                   | Search + topic mapping    |
+| **API**       | `createPostApi()`, `updatePostApi()`, `removePostApi()`, `getPostByIdApi()`                                                      | Post CRUD via API         |
+| **Media**     | `processPostImage()` (private `processDefaultImage()` / `processUploadedImage()`)                                                | Featured image processing |
 
 The legacy `postStatusDropDown()`, `commentStatusDropDown()`, `visibilityDropDown()`, and `localeDropDown()` methods were removed from `PostService` (along with the DAO dropdown methods) - the admin form now calls `post_status_dropdown()`, `comment_status_dropdown()`, `post_visibility_dropdown()`, and `post_locale_dropdown()` utilities directly from the controller.
 
@@ -2478,50 +2490,51 @@ The legacy `postStatusDropDown()`, `commentStatusDropDown()`, `visibilityDropDow
 
 The service uses various utility functions for sanitization:
 
-| Function | Purpose |
-|----------|---------|
-| `prevent_injection()` | Prevent SQL injection |
-| `make_slug()` | Generate URL-friendly slug |
+| Function              | Purpose                       |
+| --------------------- | ----------------------------- |
+| `prevent_injection()` | Prevent SQL injection         |
+| `make_slug()`         | Generate URL-friendly slug    |
 | `purify_dirty_html()` | Clean HTML content (htmLawed) |
-| `sanitize_locale()` | Validate locale code |
+| `sanitize_locale()`   | Validate locale code          |
 
 ### Service Dependencies
 
 PostService depends on:
+
 - `PostDao` - Database operations
-- `FormValidator` - Input validation  
+- `FormValidator` - Input validation
 - `Sanitize` - ID sanitization
 - `TopicDao` - Auto-create categories
 - `MediaDao` - Media cleanup on delete
 
 ### Other Services
 
-| Service | File | Purpose |
-|---------|------|---------|
-| `UserService` | `lib/service/UserService.php` | User business logic |
-| `CommentService` | `lib/service/CommentService.php` | Comment handling |
-| `TopicService` | `lib/service/TopicService.php` | Category logic |
-| `MediaService` | `lib/service/MediaService.php` | Media handling |
-| `PageService` | `lib/service/PageService.php` | Page logic |
-| `MenuService` | `lib/service/MenuService.php` | Menu logic |
-| `PluginService` | `lib/service/PluginService.php` | Plugin logic |
-| `ThemeService` | `lib/service/ThemeService.php` | Theme logic |
-| `ThemeLicenseService` | `lib/service/ThemeLicenseService.php` | Premium theme license activation |
-| `ConfigurationService` | `lib/service/ConfigurationService.php` | Settings |
-| `ReplyService` | `lib/service/ReplyService.php` | Reply logic |
-| `ScheduledPostService` | `lib/service/ScheduledPostService.php` | Promotes due scheduled posts at bootstrap |
+| Service                  | File                                     | Purpose                                                              |
+| ------------------------ | ---------------------------------------- | -------------------------------------------------------------------- |
+| `UserService`            | `lib/service/UserService.php`            | User business logic                                                  |
+| `CommentService`         | `lib/service/CommentService.php`         | Comment handling                                                     |
+| `TopicService`           | `lib/service/TopicService.php`           | Category logic                                                       |
+| `MediaService`           | `lib/service/MediaService.php`           | Media handling                                                       |
+| `PageService`            | `lib/service/PageService.php`            | Page logic                                                           |
+| `MenuService`            | `lib/service/MenuService.php`            | Menu logic                                                           |
+| `PluginService`          | `lib/service/PluginService.php`          | Plugin logic                                                         |
+| `ThemeService`           | `lib/service/ThemeService.php`           | Theme logic                                                          |
+| `ThemeLicenseService`    | `lib/service/ThemeLicenseService.php`    | Premium theme license activation                                     |
+| `ConfigurationService`   | `lib/service/ConfigurationService.php`   | Settings                                                             |
+| `ReplyService`           | `lib/service/ReplyService.php`           | Reply logic                                                          |
+| `ScheduledPostService`   | `lib/service/ScheduledPostService.php`   | Promotes due scheduled posts at bootstrap                            |
 | `PostApplicationService` | `lib/service/PostApplicationService.php` | Post orchestration (create/update with media, encryption, headlines) |
-| `ProtectedPostService` | `lib/service/ProtectedPostService.php` | Password-protected post resolution and content sanitization |
-| `FrontService` | `lib/service/FrontService.php` | Frontend post/page/archive queries |
-| `ConsentService` | `lib/service/ConsentService.php` | GDPR consent management |
-| `DataRequestService` | `lib/service/DataRequestService.php` | GDPR data request handling |
-| `DownloadService` | `lib/service/DownloadService.php` | Secure file downloads |
-| `ExportService` | `lib/service/ExportService.php` | Content export (WordPress, Ghost, etc.) |
-| `MigrationService` | `lib/service/MigrationService.php` | Content import logic |
-| `LanguageService` | `lib/service/LanguageService.php` | Language management |
-| `TranslationService` | `lib/service/TranslationService.php` | Translation management |
-| `NotificationService` | `lib/service/NotificationService.php` | Email notifications |
-| `CacheVersionService` | `lib/service/CacheVersionService.php` | Cache versioning (implements `CacheVersionInterface`) |
+| `ProtectedPostService`   | `lib/service/ProtectedPostService.php`   | Password-protected post resolution and content sanitization          |
+| `FrontService`           | `lib/service/FrontService.php`           | Frontend post/page/archive queries                                   |
+| `ConsentService`         | `lib/service/ConsentService.php`         | GDPR consent management                                              |
+| `DataRequestService`     | `lib/service/DataRequestService.php`     | GDPR data request handling                                           |
+| `DownloadService`        | `lib/service/DownloadService.php`        | Secure file downloads                                                |
+| `ExportService`          | `lib/service/ExportService.php`          | Content export (WordPress, Ghost, etc.)                              |
+| `MigrationService`       | `lib/service/MigrationService.php`       | Content import logic                                                 |
+| `LanguageService`        | `lib/service/LanguageService.php`        | Language management                                                  |
+| `TranslationService`     | `lib/service/TranslationService.php`     | Translation management                                               |
+| `NotificationService`    | `lib/service/NotificationService.php`    | Email notifications                                                  |
+| `CacheVersionService`    | `lib/service/CacheVersionService.php`    | Cache versioning (implements `CacheVersionInterface`)                |
 
 That is **26 PHP files** in `lib/service/` (25 service classes plus the `CacheVersionInterface`). Privacy audit logging is handled by the `PrivacyLogDao` (used by `DataRequestService`), not by a dedicated `PrivacyLogService`.
 
@@ -2531,13 +2544,13 @@ That is **26 PHP files** in `lib/service/` (25 service classes plus the `CacheVe
 
 ### Controller Guidelines
 
-| Guideline | Description |
-|-----------|-------------|
-| **Extends BaseApp** | Admin CRUD controllers usually extend `BaseApp` for view/page-title handling. Frontend and API controllers (`SearchController`, `LocaleController`, `ApiController`, `ConfigurationController`, `LanguageController`, `TranslationController`) are plain classes |
-| **HTTP Handling** | Controllers handle HTTP requests (POST, GET) |
-| **Service Calls** | Controllers call Services for business logic |
-| **View Rendering** | Controllers render views using View class |
-| **Session Messages** | Controllers set session status/error messages |
+| Guideline            | Description                                                                                                                                                                                                                                                      |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Extends BaseApp**  | Admin CRUD controllers usually extend `BaseApp` for view/page-title handling. Frontend and API controllers (`SearchController`, `LocaleController`, `ApiController`, `ConfigurationController`, `LanguageController`, `TranslationController`) are plain classes |
+| **HTTP Handling**    | Controllers handle HTTP requests (POST, GET)                                                                                                                                                                                                                     |
+| **Service Calls**    | Controllers call Services for business logic                                                                                                                                                                                                                     |
+| **View Rendering**   | Controllers render views using View class                                                                                                                                                                                                                        |
+| **Session Messages** | Controllers set session status/error messages                                                                                                                                                                                                                    |
 
 ### PostController Implementation (Thinned - Phase 3)
 
@@ -2796,17 +2809,17 @@ final class PostController extends BaseApp
 
 ### Key Methods in PostController
 
-| Method | Purpose |
-|-------|---------|
-| `listItems()` | Display all posts list |
-| `insert()` | Display form / create new post (delegates to `$this->appService->createPost()`) |
-| `update($id)` | Display form / update existing post (delegates to `$this->appService->updatePost()`) |
-| `remove($id)` | Delete post |
-| `checkPostCsrf()` | Validate CSRF token |
-| `checkPostPayload()` / `checkPostUpdatePayload()` | Whitelist POST keys |
-| `validatePostSubmission()` / `validatePostUpdate()` | DTO + Validator-based validation |
-| `renderNewPostForm()` / `renderEditPostForm()` | View rendering helpers |
-| `setView($name)` | Set view to render |
+| Method                                              | Purpose                                                                              |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `listItems()`                                       | Display all posts list                                                               |
+| `insert()`                                          | Display form / create new post (delegates to `$this->appService->createPost()`)      |
+| `update($id)`                                       | Display form / update existing post (delegates to `$this->appService->updatePost()`) |
+| `remove($id)`                                       | Delete post                                                                          |
+| `checkPostCsrf()`                                   | Validate CSRF token                                                                  |
+| `checkPostPayload()` / `checkPostUpdatePayload()`   | Whitelist POST keys                                                                  |
+| `validatePostSubmission()` / `validatePostUpdate()` | DTO + Validator-based validation                                                     |
+| `renderNewPostForm()` / `renderEditPostForm()`      | View rendering helpers                                                               |
+| `setView($name)`                                    | Set view to render                                                                   |
 
 ### Controller Flow (Post Refactoring)
 
@@ -2861,38 +2874,38 @@ abstract class BaseApp implements AppInterface
 
 ### Security in Controllers
 
-| Feature | Implementation |
-|---------|----------------|
-| **CSRF Protection** | `csrf_check_token()` validates token |
-| **Form Validation** | `check_form_request()` validates required fields |
-| **File Upload** | `check_file_name()`, `check_mime_type()`, `check_file_extension()` |
-| **Password Strength** | `check_common_password()`, `check_pwd_strength()` |
-| **Input Sanitization** | `Sanitize::strictSanitizer()`, `Sanitize::mildSanitizer()` |
-| **Dropdown Validation** | `sanitize_selection_box()` |
+| Feature                 | Implementation                                                     |
+| ----------------------- | ------------------------------------------------------------------ |
+| **CSRF Protection**     | `csrf_check_token()` validates token                               |
+| **Form Validation**     | `check_form_request()` validates required fields                   |
+| **File Upload**         | `check_file_name()`, `check_mime_type()`, `check_file_extension()` |
+| **Password Strength**   | `check_common_password()`, `check_pwd_strength()`                  |
+| **Input Sanitization**  | `Sanitize::strictSanitizer()`, `Sanitize::mildSanitizer()`         |
+| **Dropdown Validation** | `sanitize_selection_box()`                                         |
 
 ### Other Controllers
 
-| Controller | File | Purpose |
-|------------|------|---------|
-| `ReplyController` | `lib/controller/ReplyController.php` | Nested comment replies |
-| `DownloadController` | `lib/controller/DownloadController.php` | Frontend download display |
-| `DownloadAdminController` | `lib/controller/DownloadAdminController.php` | Admin download management |
-| `ExportController` | `lib/controller/ExportController.php` | Content export (WordPress, Ghost, etc.) |
-| `ImportController` | `lib/controller/ImportController.php` | Content import |
-| `LanguageController` | `lib/controller/LanguageController.php` | Language management |
-| `TranslationController` | `lib/controller/TranslationController.php` | Translation management |
-| `UserController` | `lib/controller/UserController.php` | User management |
-| `CommentController` | `lib/controller/CommentController.php` | Comment handling |
-| `TopicController` | `lib/controller/TopicController.php` | Category management |
-| `MediaController` | `lib/controller/MediaController.php` | Media library |
-| `PageController` | `lib/controller/PageController.php` | Static pages |
-| `MenuController` | `lib/controller/MenuController.php` | Navigation |
-| `PluginController` | `lib/controller/PluginController.php` | Plugin management |
-| `ThemeController` | `lib/controller/ThemeController.php` | Theme management |
-| `ConfigurationController` | `lib/controller/ConfigurationController.php` | Settings |
-| `LocaleController` | `lib/controller/LocaleController.php` | Locale switching (`/locale`) |
-| `SearchController` | `lib/controller/SearchController.php` | Frontend search page and HTMX fragment |
-| `ApiController` | `lib/controller/ApiController.php` | Base API controller and `/api/v1` info payload |
+| Controller                | File                                         | Purpose                                        |
+| ------------------------- | -------------------------------------------- | ---------------------------------------------- |
+| `ReplyController`         | `lib/controller/ReplyController.php`         | Nested comment replies                         |
+| `DownloadController`      | `lib/controller/DownloadController.php`      | Frontend download display                      |
+| `DownloadAdminController` | `lib/controller/DownloadAdminController.php` | Admin download management                      |
+| `ExportController`        | `lib/controller/ExportController.php`        | Content export (WordPress, Ghost, etc.)        |
+| `ImportController`        | `lib/controller/ImportController.php`        | Content import                                 |
+| `LanguageController`      | `lib/controller/LanguageController.php`      | Language management                            |
+| `TranslationController`   | `lib/controller/TranslationController.php`   | Translation management                         |
+| `UserController`          | `lib/controller/UserController.php`          | User management                                |
+| `CommentController`       | `lib/controller/CommentController.php`       | Comment handling                               |
+| `TopicController`         | `lib/controller/TopicController.php`         | Category management                            |
+| `MediaController`         | `lib/controller/MediaController.php`         | Media library                                  |
+| `PageController`          | `lib/controller/PageController.php`          | Static pages                                   |
+| `MenuController`          | `lib/controller/MenuController.php`          | Navigation                                     |
+| `PluginController`        | `lib/controller/PluginController.php`        | Plugin management                              |
+| `ThemeController`         | `lib/controller/ThemeController.php`         | Theme management                               |
+| `ConfigurationController` | `lib/controller/ConfigurationController.php` | Settings                                       |
+| `LocaleController`        | `lib/controller/LocaleController.php`        | Locale switching (`/locale`)                   |
+| `SearchController`        | `lib/controller/SearchController.php`        | Frontend search page and HTMX fragment         |
+| `ApiController`           | `lib/controller/ApiController.php`           | Base API controller and `/api/v1` info payload |
 
 ---
 
@@ -2900,12 +2913,12 @@ abstract class BaseApp implements AppInterface
 
 ### Model Guidelines
 
-| Principle | Description |
-|-----------|-------------|
-| **Extends BaseModel** | Models extend `BaseModel` for database connectivity |
-| **Data Retrieval** | Models contain SQL queries for fetching data |
-| **View Preparation** | Models prepare data for views (transformations, joins, aggregations) |
-| **No Business Logic** | Keep business logic in Services, not Models |
+| Principle             | Description                                                          |
+| --------------------- | -------------------------------------------------------------------- |
+| **Extends BaseModel** | Models extend `BaseModel` for database connectivity                  |
+| **Data Retrieval**    | Models contain SQL queries for fetching data                         |
+| **View Preparation**  | Models prepare data for views (transformations, joins, aggregations) |
+| **No Business Logic** | Keep business logic in Services, not Models                          |
 
 ### BaseModel Class
 
@@ -2958,7 +2971,7 @@ class PostModel extends BaseModel
         $sql = "SELECT p.ID, p.media_id, p.post_author,
                   p.post_date, p.post_modified, p.post_title,
                   p.post_slug, p.post_content, p.post_type,
-                  p.post_status, p.post_tags, 
+                  p.post_status, p.post_tags,
                   p.post_sticky, u.user_fullname, u.user_login
             FROM tbl_posts AS p
             INNER JOIN tbl_users AS u ON p.post_author = u.ID
@@ -2985,11 +2998,11 @@ class PostModel extends BaseModel
             p.post_type, p.comment_status,
             m.media_filename, m.media_caption, m.media_access,
             u.user_fullname, u.user_login,
-            (SELECT COUNT(c.ID) FROM " . $this->table('tbl_comments') . " c 
+            (SELECT COUNT(c.ID) FROM " . $this->table('tbl_comments') . " c
              WHERE c.comment_post_id = p.ID AND c.comment_status = 'approved') AS total_comments,
-            (SELECT GROUP_CONCAT(CONCAT(t.ID, ':', t.topic_title, ':', t.topic_slug) SEPARATOR '|') 
-             FROM " . $this->table('tbl_post_topic') . " pt 
-             JOIN " . $this->table('tbl_topics') . " t ON pt.topic_id = t.ID 
+            (SELECT GROUP_CONCAT(CONCAT(t.ID, ':', t.topic_title, ':', t.topic_slug) SEPARATOR '|')
+             FROM " . $this->table('tbl_post_topic') . " pt
+             JOIN " . $this->table('tbl_topics') . " t ON pt.topic_id = t.ID
              WHERE pt.post_id = p.ID AND t.topic_status = 'Y') AS topics_data
             FROM " . $this->table('tbl_posts') . " AS p
             LEFT JOIN " . $this->table('tbl_media') . " AS m ON p.media_id = m.ID
@@ -3018,7 +3031,7 @@ class PostModel extends BaseModel
         $entries = [];
 
         $this->linkPosts = $perPage;
-        
+
         // Set total records for pagination
         $stmt = $this->dbc->dbQuery("SELECT ID FROM tbl_posts WHERE post_type = 'blog'");
         $this->linkPosts->set_total($stmt->rowCount());
@@ -3029,11 +3042,11 @@ class PostModel extends BaseModel
             p.post_keyword, p.post_type, p.post_status, p.post_sticky,
             u.user_login, u.user_fullname,
             m.media_filename, m.media_caption,
-            (SELECT COUNT(c.ID) FROM " . $this->table('tbl_comments') . " c 
+            (SELECT COUNT(c.ID) FROM " . $this->table('tbl_comments') . " c
              WHERE c.comment_post_id = p.ID AND c.comment_status = 'approved') AS total_comments,
-            (SELECT GROUP_CONCAT(CONCAT(t.ID, ':', t.topic_title, ':', t.topic_slug) SEPARATOR '|') 
-             FROM " . $this->table('tbl_post_topic') . " pt 
-             JOIN " . $this->table('tbl_topics') . " t ON pt.topic_id = t.ID 
+            (SELECT GROUP_CONCAT(CONCAT(t.ID, ':', t.topic_title, ':', t.topic_slug) SEPARATOR '|')
+             FROM " . $this->table('tbl_post_topic') . " pt
+             JOIN " . $this->table('tbl_topics') . " t ON pt.topic_id = t.ID
              WHERE pt.post_id = p.ID AND t.topic_status = 'Y') AS topics_data
             FROM " . $this->table('tbl_posts') . " AS p
             INNER JOIN " . $this->table('tbl_users') . " AS u ON p.post_author = u.ID
@@ -3044,7 +3057,7 @@ class PostModel extends BaseModel
             AND p.post_status = 'publish'
             AND u.user_banned = '0'
             ORDER BY p.ID DESC " . $this->linkPosts->get_limit($sanitize);
-        
+
         $this->setSQL($sql);
         $entries = $this->findAll([]);
         $this->pagination = $this->linkPosts->page_links($sanitize);
@@ -3059,15 +3072,15 @@ class PostModel extends BaseModel
      */
     public function getPostById($id)
     {
-        $sql = "SELECT p.ID, p.media_id, p.post_author, p.post_date, p.post_modified, 
-          p.post_title, p.post_slug, p.post_content, p.post_summary, p.post_keyword, 
-          p.post_status, p.post_sticky, p.post_type, p.post_visibility, p.post_password, 
-          p.comment_status AS comment_permit, m.media_filename, m.media_caption, m.media_target, 
+        $sql = "SELECT p.ID, p.media_id, p.post_author, p.post_date, p.post_modified,
+          p.post_title, p.post_slug, p.post_content, p.post_summary, p.post_keyword,
+          p.post_status, p.post_sticky, p.post_type, p.post_visibility, p.post_password,
+          p.comment_status AS comment_permit, m.media_filename, m.media_caption, m.media_target,
           m.media_access, m.media_status, u.user_login, u.user_fullname
           FROM tbl_posts p
           LEFT JOIN tbl_media m ON p.media_id = m.ID AND m.media_target = 'blog' AND m.media_access = 'public' AND m.media_status = '1'
           LEFT JOIN tbl_users u ON p.post_author = u.ID
-          WHERE p.ID = :ID 
+          WHERE p.ID = :ID
           AND p.post_status = 'publish'
           AND p.post_visibility IN ('public', 'protected')
           AND p.post_type = 'blog'";
@@ -3088,8 +3101,8 @@ class PostModel extends BaseModel
         $sql = "SELECT p.ID, p.media_id, p.post_author,
                  p.post_date, p.post_modified, p.post_title,
                  p.post_slug, p.post_content, p.post_summary,
-                 p.post_keyword, p.post_status, p.post_sticky, 
-                 p.post_type, p.comment_status, 
+                 p.post_keyword, p.post_status, p.post_sticky,
+                 p.post_type, p.comment_status,
                  m.media_filename, m.media_caption, m.media_target, m.media_access,
                  u.user_login, u.user_fullname
           FROM tbl_posts AS p
@@ -3098,7 +3111,7 @@ class PostModel extends BaseModel
               AND m.media_target = 'blog'
               AND m.media_access = 'public'
               AND m.media_status = '1'
-          WHERE p.post_slug = :slug 
+          WHERE p.post_slug = :slug
           AND p.post_status = 'publish'
           AND p.post_type = 'blog'";
 
@@ -3117,16 +3130,16 @@ class PostModel extends BaseModel
         $sql = "SELECT p.ID, p.media_id, p.post_author,
              p.post_date, p.post_modified, p.post_title,
              p.post_slug, p.post_content, p.post_summary,
-             p.post_keyword, p.post_sticky, p.post_type, p.post_status, 
+             p.post_keyword, p.post_sticky, p.post_type, p.post_status,
              p.post_tags, u.user_login, u.user_fullname,
              m.media_filename, m.media_caption, m.media_type, m.media_target, m.media_access
              FROM tbl_posts AS p
-             INNER JOIN (SELECT ID FROM tbl_posts ORDER BY RAND() LIMIT 5) AS p2 ON p.ID = p2.ID 
+             INNER JOIN (SELECT ID FROM tbl_posts ORDER BY RAND() LIMIT 5) AS p2 ON p.ID = p2.ID
              INNER JOIN tbl_users AS u ON p.post_author = u.ID
              LEFT JOIN tbl_media AS m ON p.media_id = m.ID
-                 AND m.media_target = 'blog' 
+                 AND m.media_target = 'blog'
              WHERE p.post_type = 'blog'
-             AND p.post_status = 'publish' 
+             AND p.post_status = 'publish'
              AND p.post_headlines = '1'";
 
         $this->setSQL($sql);
@@ -3165,9 +3178,9 @@ class PostModel extends BaseModel
                    p.post_title, p.post_slug, p.post_content,
                    m.media_filename, m.media_caption, u.user_login, u.user_fullname,
                    (SELECT COUNT(c.ID) FROM " . $this->table('tbl_comments') . " c WHERE c.comment_post_id = p.ID AND c.comment_status = 'approved') AS total_comments,
-                   (SELECT GROUP_CONCAT(CONCAT(t.ID, ':', t.topic_title, ':', t.topic_slug) SEPARATOR '|') 
-                    FROM " . $this->table('tbl_post_topic') . " pt 
-                    JOIN " . $this->table('tbl_topics') . " t ON pt.topic_id = t.ID 
+                   (SELECT GROUP_CONCAT(CONCAT(t.ID, ':', t.topic_title, ':', t.topic_slug) SEPARATOR '|')
+                    FROM " . $this->table('tbl_post_topic') . " pt
+                    JOIN " . $this->table('tbl_topics') . " t ON pt.topic_id = t.ID
                     WHERE pt.post_id = p.ID AND t.topic_status = 'Y') AS topics_data
           FROM " . $this->table('tbl_posts') . " AS p
           INNER JOIN (SELECT ID FROM " . $this->table('tbl_posts') . " ORDER BY RAND() LIMIT 3) AS p2 ON p.ID = p2.ID
@@ -3196,11 +3209,11 @@ class PostModel extends BaseModel
     {
         $sql = "SELECT p.ID, p.media_id, p.post_author, p.post_date, p.post_modified, p.post_title,
                p.post_slug, p.post_content, p.post_summary,
-               p.post_keyword, p.post_sticky, p.post_type, p.post_status, 
+               p.post_keyword, p.post_sticky, p.post_type, p.post_status,
                u.user_login, u.user_fullname
             FROM tbl_posts AS p
             INNER JOIN tbl_users AS u ON p.post_author = u.ID
-            WHERE p.post_type = 'blog' 
+            WHERE p.post_type = 'blog'
             AND p.post_status = 'publish'
             ORDER BY p.post_date DESC LIMIT :limit";
 
@@ -3213,57 +3226,57 @@ class PostModel extends BaseModel
 
 ### Key Methods in PostModel
 
-| Method | Purpose | Returns |
-|--------|---------|---------|
-| `getPostFeeds($limit)` | Retrieve posts for social sharing | Array of published posts |
-| `getLatestPosts($limit)` | Get latest posts for homepage | Array with media, author, comments, topics |
-| `getAllBlogPosts($sanitize, $perPage)` | Paginated blog posts | Array with posts and pagination |
-| `getPostById($id)` | Get single post by ID | Post array or null |
-| `getPostBySlug($slug)` | Get single post by slug | Post array or false |
-| `getPostByAuthor($author)` | Get posts by author | Post array or null |
-| `getRandomHeadlines()` | Get random headline posts | Array of headlines |
-| `getRelatedPosts($title)` | Get related posts (full-text) | Array of related posts |
-| `getRandomPosts($start, $end)` | Get random posts | Array of random posts |
-| `getPostsOnSidebar($limit)` | Get posts for sidebar | Array with sidebarPosts key |
+| Method                                 | Purpose                           | Returns                                    |
+| -------------------------------------- | --------------------------------- | ------------------------------------------ |
+| `getPostFeeds($limit)`                 | Retrieve posts for social sharing | Array of published posts                   |
+| `getLatestPosts($limit)`               | Get latest posts for homepage     | Array with media, author, comments, topics |
+| `getAllBlogPosts($sanitize, $perPage)` | Paginated blog posts              | Array with posts and pagination            |
+| `getPostById($id)`                     | Get single post by ID             | Post array or null                         |
+| `getPostBySlug($slug)`                 | Get single post by slug           | Post array or false                        |
+| `getPostByAuthor($author)`             | Get posts by author               | Post array or null                         |
+| `getRandomHeadlines()`                 | Get random headline posts         | Array of headlines                         |
+| `getRelatedPosts($title)`              | Get related posts (full-text)     | Array of related posts                     |
+| `getRandomPosts($start, $end)`         | Get random posts                  | Array of random posts                      |
+| `getPostsOnSidebar($limit)`            | Get posts for sidebar             | Array with sidebarPosts key                |
 
 ### Database Columns Used
 
 The `PostModel` references these `tbl_posts` columns:
 
-| Column | Usage |
-|--------|-------|
-| `ID` | Post primary key |
-| `media_id` | Featured image |
-| `post_author` | User foreign key |
-| `post_date` | Creation timestamp |
-| `post_modified` | Last modification |
-| `post_title` | Post title |
-| `post_slug` | URL slug |
-| `post_content` | Full content |
-| `post_summary` | Short summary |
-| `post_keyword` | SEO keywords |
-| `post_status` | publish/draft |
-| `post_visibility` | public/private/protected |
-| `post_password` | Password hash (when protected) |
-| `post_tags` | Comma-separated tags |
-| `post_type` | blog/page |
-| `post_sticky` | Sticky post flag |
-| `comment_status` | open/closed |
-| `post_headlines` | Headline/slideshow flag |
-| `post_locale` | Language code |
+| Column            | Usage                          |
+| ----------------- | ------------------------------ |
+| `ID`              | Post primary key               |
+| `media_id`        | Featured image                 |
+| `post_author`     | User foreign key               |
+| `post_date`       | Creation timestamp             |
+| `post_modified`   | Last modification              |
+| `post_title`      | Post title                     |
+| `post_slug`       | URL slug                       |
+| `post_content`    | Full content                   |
+| `post_summary`    | Short summary                  |
+| `post_keyword`    | SEO keywords                   |
+| `post_status`     | publish/draft                  |
+| `post_visibility` | public/private/protected       |
+| `post_password`   | Password hash (when protected) |
+| `post_tags`       | Comma-separated tags           |
+| `post_type`       | blog/page                      |
+| `post_sticky`     | Sticky post flag               |
+| `comment_status`  | open/closed                    |
+| `post_headlines`  | Headline/slideshow flag        |
+| `post_locale`     | Language code                  |
 
 ### Other Models
 
-| Model | File | Purpose |
-|-------|------|---------|
+| Model               | File                              | Purpose                   |
+| ------------------- | --------------------------------- | ------------------------- |
 | `FrontContentModel` | `lib/model/FrontContentModel.php` | Frontend-specific queries |
-| `TopicModel` | `lib/model/TopicModel.php` | Category/topic queries |
-| `TagModel` | `lib/model/TagModel.php` | Tag-based queries |
-| `PageModel` | `lib/model/PageModel.php` | Static pages |
-| `CommentModel` | `lib/model/CommentModel.php` | Comments |
-| `GalleryModel` | `lib/model/GalleryModel.php` | Media galleries |
-| `ArchivesModel` | `lib/model/ArchivesModel.php` | Archive queries |
-| `DownloadModel` | `lib/model/DownloadModel.php` | Download tracking |
+| `TopicModel`        | `lib/model/TopicModel.php`        | Category/topic queries    |
+| `TagModel`          | `lib/model/TagModel.php`          | Tag-based queries         |
+| `PageModel`         | `lib/model/PageModel.php`         | Static pages              |
+| `CommentModel`      | `lib/model/CommentModel.php`      | Comments                  |
+| `GalleryModel`      | `lib/model/GalleryModel.php`      | Media galleries           |
+| `ArchivesModel`     | `lib/model/ArchivesModel.php`     | Archive queries           |
+| `DownloadModel`     | `lib/model/DownloadModel.php`     | Download tracking         |
 
 ---
 
@@ -3273,14 +3286,14 @@ The `PostModel` references these `tbl_posts` columns:
 
 Utility functions are loaded via `lib/utility-loader.php` and include:
 
-| Category | Functions |
-|----------|-----------|
-| **Security** | `csrf-defender.php`, `remove-xss.php`, `form-security.php` |
-| **Validation** | `email-validation.php`, `url-validation.php` |
-| **Plugins** | `plugin-helper.php`, `plugin-validator.php`, `invoke-plugin.php` |
-| **Formatting** | `escape-html.php`, `limit-word.php` |
-| **Media** | `invoke-frontimg.php`, `upload-video.php` |
-| **Session** | `turn-on-session.php`, `regenerate-session.php` |
+| Category       | Functions                                                        |
+| -------------- | ---------------------------------------------------------------- |
+| **Security**   | `csrf-defender.php`, `remove-xss.php`, `form-security.php`       |
+| **Validation** | `email-validation.php`, `url-validation.php`                     |
+| **Plugins**    | `plugin-helper.php`, `plugin-validator.php`, `invoke-plugin.php` |
+| **Formatting** | `escape-html.php`, `limit-word.php`                              |
+| **Media**      | `invoke-frontimg.php`, `upload-video.php`                        |
+| **Session**    | `turn-on-session.php`, `regenerate-session.php`                  |
 
 ### Image Handling Functions
 
@@ -3312,13 +3325,13 @@ define('APP_IMAGE_SMALL', APP_IMAGE . 'small' . DS);
 
 #### Image Functions
 
-| Function | Purpose | Location |
-|----------|---------|----------|
-| `invoke_webp_image()` | Returns WebP URL if available, else returns original | `lib/utility/invoke-webp-image.php` |
-| `invoke_frontimg()` | Primary function for displaying featured images | `lib/utility/invoke-frontimg.php` |
-| `invoke_responsive_image()` | Generates `<picture>` element with WebP support | `lib/utility/invoke-responsive-image.php` |
-| `invoke_hero_image()` | Hero/LCP images with fetchpriority="high" | `lib/utility/invoke-responsive-image.php` |
-| `invoke_gallery_image()` | Gallery images with lazy loading | `lib/utility/invoke-responsive-image.php` |
+| Function                    | Purpose                                              | Location                                  |
+| --------------------------- | ---------------------------------------------------- | ----------------------------------------- |
+| `invoke_webp_image()`       | Returns WebP URL if available, else returns original | `lib/utility/invoke-webp-image.php`       |
+| `invoke_frontimg()`         | Primary function for displaying featured images      | `lib/utility/invoke-frontimg.php`         |
+| `invoke_responsive_image()` | Generates `<picture>` element with WebP support      | `lib/utility/invoke-responsive-image.php` |
+| `invoke_hero_image()`       | Hero/LCP images with fetchpriority="high"            | `lib/utility/invoke-responsive-image.php` |
+| `invoke_gallery_image()`    | Gallery images with lazy loading                     | `lib/utility/invoke-responsive-image.php` |
 
 #### Function Signatures
 
@@ -3347,11 +3360,11 @@ invoke_gallery_image($media_filename, $alt = '')
 
 Two different numbers matter. `upload_photo()` generates the stored variants with a maximum size on the longest side. `invoke_responsive_image()` uses a separate map for the `width`/`height` attributes it writes into the `<img>` tag (layout hints for the browser).
 
-| Size | Stored variant (longest side) | `<img>` width/height attributes | Folder | Prefix |
-|------|-------------------------------|--------------------------------|--------|--------|
-| thumbnail | max 320 px | 640 x 450 | small/ | small_ |
-| medium | max 640 px | 730 x 486 | medium/ | medium_ |
-| large | max 770 px | 1200 x 630 | large/ | large_ |
+| Size      | Stored variant (longest side) | `<img>` width/height attributes | Folder  | Prefix   |
+| --------- | ----------------------------- | ------------------------------- | ------- | -------- |
+| thumbnail | max 320 px                    | 640 x 450                       | small/  | small\_  |
+| medium    | max 640 px                    | 730 x 486                       | medium/ | medium\_ |
+| large     | max 770 px                    | 1200 x 630                      | large/  | large\_  |
 
 #### Usage Examples
 
@@ -3372,16 +3385,35 @@ echo invoke_gallery_image('gallery-1.jpg', 'Gallery Image');
 #### Output Examples
 
 **With WebP support:**
+
 ```html
 <picture>
-    <source srcset="https://example.com/public/files/pictures/image123.webp" type="image/webp">
-    <img src="https://example.com/public/files/pictures/medium/medium_image123.jpg" alt="My Image" width="730" height="486" class="img-fluid" decoding="auto">
+  <source
+    srcset="https://example.com/public/files/pictures/image123.webp"
+    type="image/webp"
+  />
+  <img
+    src="https://example.com/public/files/pictures/medium/medium_image123.jpg"
+    alt="My Image"
+    width="730"
+    height="486"
+    class="img-fluid"
+    decoding="auto"
+  />
 </picture>
 ```
 
 **Without WebP (fallback):**
+
 ```html
-<img src="https://example.com/public/files/pictures/medium/medium_image123.jpg" alt="My Image" width="730" height="486" class="img-fluid" decoding="auto">
+<img
+  src="https://example.com/public/files/pictures/medium/medium_image123.jpg"
+  alt="My Image"
+  width="730"
+  height="486"
+  class="img-fluid"
+  decoding="auto"
+/>
 ```
 
 > **Image troubleshooting**: See `dev-docs/TROUBLESHOOTING.md` - [Image/Media Issues](TROUBLESHOOTING.md#imagemedia-issues).
@@ -3489,33 +3521,33 @@ This prevents duplicate HTML, "headers already sent" errors, and ensures proper 
 
 Templates are rendered by the `ThemeRenderer` (`lib/core/ThemeRenderer.php`), which loads `header.php`, then the content template, then `footer.php`. The `Dispatcher` selects the content template from the route key. Each route maps directly to `{routeKey}.php`; there is no `index.php` fallback chain.
 
-| Route | Template |
-|-------|----------|
-| `/` | `home.php` |
-| `/post/{id}/{slug}` | `single.php` |
-| `/page/{slug}` | `page.php` |
-| `/category/{slug}` | `category.php` |
-| `/tag/{tag}` | `tag.php` |
-| `/archive/{mm}/{yyyy}` | `archive.php` |
-| `/archives` | `archives.php` |
-| `/blog*` | `blog.php` |
-| `/search` | `search.php` |
-| `/privacy` | `privacy.php` |
-| `/download/{identifier}` | `download.php` |
+| Route                         | Template            |
+| ----------------------------- | ------------------- |
+| `/`                           | `home.php`          |
+| `/post/{id}/{slug}`           | `single.php`        |
+| `/page/{slug}`                | `page.php`          |
+| `/category/{slug}`            | `category.php`      |
+| `/tag/{tag}`                  | `tag.php`           |
+| `/archive/{mm}/{yyyy}`        | `archive.php`       |
+| `/archives`                   | `archives.php`      |
+| `/blog*`                      | `blog.php`          |
+| `/search`                     | `search.php`        |
+| `/privacy`                    | `privacy.php`       |
+| `/download/{identifier}`      | `download.php`      |
 | `/download/{identifier}/file` | `download_file.php` |
-| 404 | `404.php` |
+| 404                           | `404.php`           |
 
 ### Asset Locations
 
-| Type | Location |
-|------|----------|
-| Main CSS | `assets/css/style.sea.min.css` |
-| Custom/Cookie/Comment/Privacy/404/RTL CSS | `assets/css/*.min.css` |
-| Navigation CSS | `assets/css/sina-nav.min.css` |
-| Animation CSS | `assets/css/animate.min.css` |
-| Frontend JS | `assets/js/front.min.js` |
-| Feature JS (search, unlock, comments, cookie) | `assets/js/*.min.js` |
-| Vendor | `assets/vendor/{bootstrap,jquery,font-awesome,@fancyapps/fancybox,popper.js,jquery.cookie,prism}/` |
+| Type                                          | Location                                                                                           |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Main CSS                                      | `assets/css/style.sea.min.css`                                                                     |
+| Custom/Cookie/Comment/Privacy/404/RTL CSS     | `assets/css/*.min.css`                                                                             |
+| Navigation CSS                                | `assets/css/sina-nav.min.css`                                                                      |
+| Animation CSS                                 | `assets/css/animate.min.css`                                                                       |
+| Frontend JS                                   | `assets/js/front.min.js`                                                                           |
+| Feature JS (search, unlock, comments, cookie) | `assets/js/*.min.js`                                                                               |
+| Vendor                                        | `assets/vendor/{bootstrap,jquery,font-awesome,@fancyapps/fancybox,popper.js,jquery.cookie,prism}/` |
 
 ### Template Compliance
 
@@ -3584,43 +3616,43 @@ plugin_action = "my-plugin"
 class MyPlugin
 {
     private $pluginDir;
-    
+
     public function __construct()
     {
         $this->pluginDir = dirname(__FILE__);
     }
-    
+
     public function activate()
     {
         // Run on plugin activation
         // Create tables, set options, etc.
         return true;
     }
-    
+
     public function deactivate()
     {
         // Run on plugin deactivation
         return true;
     }
-    
+
     public function uninstall()
     {
         // Run on plugin deletion
         return true;
     }
-    
+
     public function adminPage()
     {
         // Render admin page
         return '<div class="box">...</div>';
     }
-    
+
     public function frontendDisplay($content = '')
     {
         // Modify frontend content
         return $content;
     }
-    
+
     public function getInfo()
     {
         $iniFile = $this->pluginDir . DIRECTORY_SEPARATOR . 'plugin.ini';
@@ -3678,13 +3710,13 @@ $result = clip('hook_name', 'original value');
 
 Available in `lib/utility/plugin-validator.php`:
 
-| Function | Description |
-|----------|-------------|
+| Function                                | Description                         |
+| --------------------------------------- | ----------------------------------- |
 | `validate_plugin_structure($pluginDir)` | Validate plugin directory structure |
-| `validate_plugin_zip($zipPath)` | Validate plugin ZIP before upload |
-| `get_plugin_info($pluginDir)` | Get plugin info from plugin.ini |
-| `get_plugin_sql_file($pluginDir)` | Get SQL file path |
-| `get_plugin_functions_file($pluginDir)` | Get functions.php path |
+| `validate_plugin_zip($zipPath)`         | Validate plugin ZIP before upload   |
+| `get_plugin_info($pluginDir)`           | Get plugin info from plugin.ini     |
+| `get_plugin_sql_file($pluginDir)`       | Get SQL file path                   |
+| `get_plugin_functions_file($pluginDir)` | Get functions.php path              |
 
 ---
 
@@ -3694,9 +3726,9 @@ Available in `lib/utility/plugin-validator.php`:
 
 ScriptLog provides a RESTful API that allows external applications to interact with blog content. The API follows OpenAPI 3.0 specification and returns JSON responses.
 
-| Environment | URL |
-|-------------|-----|
-| **Production** | `https://blogware.site/api/v1` |
+| Environment     | URL                            |
+| --------------- | ------------------------------ |
+| **Production**  | `https://blogware.site/api/v1` |
 | **Development** | `http://localhost:8080/api/v1` |
 
 > **NOTE:** The complete OpenAPI 3.0 specification is available at `/docs/API_OPENAPI.json` and `/docs/API_OPENAPI.yaml`.
@@ -3704,6 +3736,7 @@ ScriptLog provides a RESTful API that allows external applications to interact w
 ### API Version: v1
 
 **Latest Enhancements (API 1.1.2):**
+
 - **Rate Limiting**: File-based sliding window rate limiter with per-client tracking
 - **HATEOAS**: RFC 5988 Web Linking support - responses include `_links` for discoverable navigation
 - **Idempotency**: optional `Idempotency-Key` replay protection for mutating requests, backed by `tbl_api_idempotency`
@@ -3712,21 +3745,21 @@ ScriptLog provides a RESTful API that allows external applications to interact w
 
 API requests are rate limited to ensure fair usage and prevent abuse. Rate limiting is applied per-client using IP address, API key, or Bearer token as the identifier.
 
-| Endpoint Type | Limit | Window |
-|--------------|-------|--------|
-| **Read (GET)** | 60 requests | 60 seconds |
+| Endpoint Type                     | Limit       | Window     |
+| --------------------------------- | ----------- | ---------- |
+| **Read (GET)**                    | 60 requests | 60 seconds |
 | **Write (POST/PUT/DELETE/PATCH)** | 20 requests | 60 seconds |
 
 #### Rate Limit Headers
 
 All API responses include rate limit headers:
 
-| Header | Description |
-|--------|-------------|
-| `X-RateLimit-Limit` | Maximum requests allowed per window |
-| `X-RateLimit-Remaining` | Remaining requests in current window |
-| `X-RateLimit-Reset` | Unix timestamp when the rate limit resets |
-| `Retry-After` | Seconds to wait before retrying (only on 429 responses) |
+| Header                  | Description                                             |
+| ----------------------- | ------------------------------------------------------- |
+| `X-RateLimit-Limit`     | Maximum requests allowed per window                     |
+| `X-RateLimit-Remaining` | Remaining requests in current window                    |
+| `X-RateLimit-Reset`     | Unix timestamp when the rate limit resets               |
+| `Retry-After`           | Seconds to wait before retrying (only on 429 responses) |
 
 #### Rate Limit Exceeded Response
 
@@ -3744,6 +3777,7 @@ All API responses include rate limit headers:
 #### Client Identification
 
 Rate limits are tracked per client using the following priority:
+
 1. **API Key** (`X-API-Key` header) - if provided
 2. **Bearer Token** (`Authorization` header) - if provided
 3. **IP Address** (`REMOTE_ADDR`) - fallback
@@ -3778,25 +3812,25 @@ Every response includes a `_links` object:
 
 #### Common Link Relations
 
-| Relation | Description |
-|----------|-------------|
-| `self` | The current resource URL |
-| `collection` | The parent collection URL |
-| `first` | First page of paginated results |
-| `prev` | Previous page of paginated results |
-| `next` | Next page of paginated results |
-| `last` | Last page of paginated results |
-| `canonical` | The canonical HTML URL for the resource |
-| `comments` | Comments for a post |
-| `post` | The parent post for a comment |
-| `posts` | Posts in a category |
-| `year` | Year archive for a month |
-| `search` | Search endpoint (templated URL) |
-| `gdpr` | GDPR consent endpoint |
-| `languages` | Languages collection |
-| `translations` | Translations for a language |
-| `media` | Media upload endpoint |
-| `service-desc` | OpenAPI specification URL |
+| Relation       | Description                             |
+| -------------- | --------------------------------------- |
+| `self`         | The current resource URL                |
+| `collection`   | The parent collection URL               |
+| `first`        | First page of paginated results         |
+| `prev`         | Previous page of paginated results      |
+| `next`         | Next page of paginated results          |
+| `last`         | Last page of paginated results          |
+| `canonical`    | The canonical HTML URL for the resource |
+| `comments`     | Comments for a post                     |
+| `post`         | The parent post for a comment           |
+| `posts`        | Posts in a category                     |
+| `year`         | Year archive for a month                |
+| `search`       | Search endpoint (templated URL)         |
+| `gdpr`         | GDPR consent endpoint                   |
+| `languages`    | Languages collection                    |
+| `translations` | Translations for a language             |
+| `media`        | Media upload endpoint                   |
+| `service-desc` | OpenAPI specification URL               |
 
 #### Root API Links
 
@@ -3807,15 +3841,44 @@ The API root (`GET /api/v1/`) returns links to all available endpoints:
   "_links": {
     "self": { "href": "/api/v1", "rel": "self", "type": "GET" },
     "posts": { "href": "/api/v1/posts", "rel": "posts", "type": "GET" },
-    "categories": { "href": "/api/v1/categories", "rel": "categories", "type": "GET" },
-    "comments": { "href": "/api/v1/comments", "rel": "comments", "type": "GET" },
-    "archives": { "href": "/api/v1/archives", "rel": "archives", "type": "GET" },
-    "search": { "href": "/api/v1/search?q={query}", "rel": "search", "type": "GET", "templated": true },
+    "categories": {
+      "href": "/api/v1/categories",
+      "rel": "categories",
+      "type": "GET"
+    },
+    "comments": {
+      "href": "/api/v1/comments",
+      "rel": "comments",
+      "type": "GET"
+    },
+    "archives": {
+      "href": "/api/v1/archives",
+      "rel": "archives",
+      "type": "GET"
+    },
+    "search": {
+      "href": "/api/v1/search?q={query}",
+      "rel": "search",
+      "type": "GET",
+      "templated": true
+    },
     "gdpr": { "href": "/api/v1/gdpr/consent", "rel": "gdpr", "type": "GET" },
-    "languages": { "href": "/api/v1/languages", "rel": "languages", "type": "GET" },
-    "translations": { "href": "/api/v1/translations/en", "rel": "translations", "type": "GET" },
+    "languages": {
+      "href": "/api/v1/languages",
+      "rel": "languages",
+      "type": "GET"
+    },
+    "translations": {
+      "href": "/api/v1/translations/en",
+      "rel": "translations",
+      "type": "GET"
+    },
     "media": { "href": "/api/v1/media/upload", "rel": "media", "type": "POST" },
-    "openapi": { "href": "/api/v1/openapi.json", "rel": "service-desc", "type": "application/json" }
+    "openapi": {
+      "href": "/api/v1/openapi.json",
+      "rel": "service-desc",
+      "type": "application/json"
+    }
   }
 }
 ```
@@ -3856,107 +3919,107 @@ X-CSRF-Token: <token from GET /api/v1/csrf-token>
 
 Write endpoints check permissions per controller. The current checks are:
 
-| Capability | Allowed levels |
-|------------|----------------|
-| Create posts | administrator, editor, author |
-| Update posts | administrator, editor |
-| Delete posts | administrator |
-| Create/update categories | administrator, editor |
-| Delete categories | administrator |
-| Update/delete comments | administrator, editor |
-| Manage languages and translations | administrator |
-| Read endpoints | public (no authentication) |
+| Capability                        | Allowed levels                |
+| --------------------------------- | ----------------------------- |
+| Create posts                      | administrator, editor, author |
+| Update posts                      | administrator, editor         |
+| Delete posts                      | administrator                 |
+| Create/update categories          | administrator, editor         |
+| Delete categories                 | administrator                 |
+| Update/delete comments            | administrator, editor         |
+| Manage languages and translations | administrator                 |
+| Read endpoints                    | public (no authentication)    |
 
 ### API Endpoints
 
 #### Posts API
 
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| `GET` | `/api/v1/posts` | No | List published posts |
-| `GET` | `/api/v1/posts/{id}` | No | Get single post |
-| `GET` | `/api/v1/posts/{id}/comments` | No | Get post comments |
-| `POST` | `/api/v1/posts` | Yes | Create post |
-| `PUT` | `/api/v1/posts/{id}` | Yes | Update post |
-| `PATCH` | `/api/v1/posts/{id}` | Yes | Partially update post |
-| `DELETE` | `/api/v1/posts/{id}` | Yes | Delete post |
+| Method   | Endpoint                      | Auth | Description           |
+| -------- | ----------------------------- | ---- | --------------------- |
+| `GET`    | `/api/v1/posts`               | No   | List published posts  |
+| `GET`    | `/api/v1/posts/{id}`          | No   | Get single post       |
+| `GET`    | `/api/v1/posts/{id}/comments` | No   | Get post comments     |
+| `POST`   | `/api/v1/posts`               | Yes  | Create post           |
+| `PUT`    | `/api/v1/posts/{id}`          | Yes  | Update post           |
+| `PATCH`  | `/api/v1/posts/{id}`          | Yes  | Partially update post |
+| `DELETE` | `/api/v1/posts/{id}`          | Yes  | Delete post           |
 
 #### Categories API
 
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| `GET` | `/api/v1/categories` | No | List categories |
-| `GET` | `/api/v1/categories/{id}` | No | Get category |
-| `GET` | `/api/v1/categories/{id}/posts` | No | Get posts in category |
-| `POST` | `/api/v1/categories` | Yes | Create category |
-| `PUT` | `/api/v1/categories/{id}` | Yes | Update category |
-| `PATCH` | `/api/v1/categories/{id}` | Yes | Partially update category |
-| `DELETE` | `/api/v1/categories/{id}` | Yes | Delete category |
+| Method   | Endpoint                        | Auth | Description               |
+| -------- | ------------------------------- | ---- | ------------------------- |
+| `GET`    | `/api/v1/categories`            | No   | List categories           |
+| `GET`    | `/api/v1/categories/{id}`       | No   | Get category              |
+| `GET`    | `/api/v1/categories/{id}/posts` | No   | Get posts in category     |
+| `POST`   | `/api/v1/categories`            | Yes  | Create category           |
+| `PUT`    | `/api/v1/categories/{id}`       | Yes  | Update category           |
+| `PATCH`  | `/api/v1/categories/{id}`       | Yes  | Partially update category |
+| `DELETE` | `/api/v1/categories/{id}`       | Yes  | Delete category           |
 
 #### Comments API
 
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| `GET` | `/api/v1/comments` | No | List approved comments |
-| `GET` | `/api/v1/comments/{id}` | No | Get comment |
-| `POST` | `/api/v1/comments` | No | Submit comment |
-| `PUT` | `/api/v1/comments/{id}` | Yes | Update comment |
-| `PATCH` | `/api/v1/comments/{id}` | Yes | Partially update comment |
-| `DELETE` | `/api/v1/comments/{id}` | Yes | Delete comment |
+| Method   | Endpoint                | Auth | Description              |
+| -------- | ----------------------- | ---- | ------------------------ |
+| `GET`    | `/api/v1/comments`      | No   | List approved comments   |
+| `GET`    | `/api/v1/comments/{id}` | No   | Get comment              |
+| `POST`   | `/api/v1/comments`      | No   | Submit comment           |
+| `PUT`    | `/api/v1/comments/{id}` | Yes  | Update comment           |
+| `PATCH`  | `/api/v1/comments/{id}` | Yes  | Partially update comment |
+| `DELETE` | `/api/v1/comments/{id}` | Yes  | Delete comment           |
 
 #### Archives API
 
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| `GET` | `/api/v1/archives` | No | List archive dates |
-| `GET` | `/api/v1/archives/{year}` | No | Posts from year |
-| `GET` | `/api/v1/archives/{year}/{month}` | No | Posts from month |
+| Method | Endpoint                          | Auth | Description        |
+| ------ | --------------------------------- | ---- | ------------------ |
+| `GET`  | `/api/v1/archives`                | No   | List archive dates |
+| `GET`  | `/api/v1/archives/{year}`         | No   | Posts from year    |
+| `GET`  | `/api/v1/archives/{year}/{month}` | No   | Posts from month   |
 
 #### Other Endpoints
 
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| `POST` | `/api/v1/posts/{id}/unlock` | No | Verify a protected post password and return decrypted content |
-| `POST` | `/api/v1/posts/{id}/verify` | No | Verify a protected post password only |
-| `POST` | `/api/v1/media/upload` | Yes | Upload a media file |
-| `GET` | `/api/v1/search` | No | Search all content |
-| `GET` | `/api/v1/search/posts` | No | Search posts |
-| `GET` | `/api/v1/search/pages` | No | Search pages |
-| `GET` | `/api/v1/languages` | No | List active languages (paginated) |
-| `GET` | `/api/v1/languages/active` | No | Same handler as `/api/v1/languages` |
-| `GET` | `/api/v1/languages/default` | No | Default language |
-| `GET` | `/api/v1/languages/{code}` | No | Language details |
-| `POST` | `/api/v1/languages` | Yes | Create language |
-| `PUT`/`PATCH` | `/api/v1/languages/{code}` | Yes | Update language |
-| `DELETE` | `/api/v1/languages/{code}` | Yes | Delete language |
-| `PUT`/`PATCH` | `/api/v1/languages/{code}/default` | Yes | Set default language |
-| `GET` | `/api/v1/translations/{code}` | No | Translations for a language |
-| `GET` | `/api/v1/translations/{code}/export` | No | Export translations |
-| `GET` | `/api/v1/translations/{code}/{key}` | No | Single translation |
-| `POST` | `/api/v1/translations/{code}` | Yes | Create translation |
-| `PUT`/`PATCH` | `/api/v1/translations/{id}` | Yes | Update translation |
-| `DELETE` | `/api/v1/translations/{id}` | Yes | Delete translation |
-| `POST` | `/api/v1/translations/{code}/import` | Yes | Import translations |
-| `POST` | `/api/v1/translations/{code}/cache` | Yes | Rebuild translation cache |
-| `POST` | `/api/v1/gdpr/consent` | No | Record consent |
-| `GET` | `/api/v1/gdpr/consent` | No | Consent status |
-| `QUERY` | `/api/v1/query` | No | Query content with the HTTP QUERY method |
-| `QUERY` | `/api/v1/query/posts` | No | Query posts |
-| `QUERY` | `/api/v1/query/pages` | No | Query pages |
-| `GET` | `/api/v1/health` | No | Health probe (includes database connectivity) |
-| `GET` | `/api/v1/openapi.json` | No | Generated OpenAPI specification |
-| `GET` | `/api/v1/csrf-token` | No | CSRF token for session-authenticated writes |
+| Method        | Endpoint                             | Auth | Description                                                   |
+| ------------- | ------------------------------------ | ---- | ------------------------------------------------------------- |
+| `POST`        | `/api/v1/posts/{id}/unlock`          | No   | Verify a protected post password and return decrypted content |
+| `POST`        | `/api/v1/posts/{id}/verify`          | No   | Verify a protected post password only                         |
+| `POST`        | `/api/v1/media/upload`               | Yes  | Upload a media file                                           |
+| `GET`         | `/api/v1/search`                     | No   | Search all content                                            |
+| `GET`         | `/api/v1/search/posts`               | No   | Search posts                                                  |
+| `GET`         | `/api/v1/search/pages`               | No   | Search pages                                                  |
+| `GET`         | `/api/v1/languages`                  | No   | List active languages (paginated)                             |
+| `GET`         | `/api/v1/languages/active`           | No   | Same handler as `/api/v1/languages`                           |
+| `GET`         | `/api/v1/languages/default`          | No   | Default language                                              |
+| `GET`         | `/api/v1/languages/{code}`           | No   | Language details                                              |
+| `POST`        | `/api/v1/languages`                  | Yes  | Create language                                               |
+| `PUT`/`PATCH` | `/api/v1/languages/{code}`           | Yes  | Update language                                               |
+| `DELETE`      | `/api/v1/languages/{code}`           | Yes  | Delete language                                               |
+| `PUT`/`PATCH` | `/api/v1/languages/{code}/default`   | Yes  | Set default language                                          |
+| `GET`         | `/api/v1/translations/{code}`        | No   | Translations for a language                                   |
+| `GET`         | `/api/v1/translations/{code}/export` | No   | Export translations                                           |
+| `GET`         | `/api/v1/translations/{code}/{key}`  | No   | Single translation                                            |
+| `POST`        | `/api/v1/translations/{code}`        | Yes  | Create translation                                            |
+| `PUT`/`PATCH` | `/api/v1/translations/{id}`          | Yes  | Update translation                                            |
+| `DELETE`      | `/api/v1/translations/{id}`          | Yes  | Delete translation                                            |
+| `POST`        | `/api/v1/translations/{code}/import` | Yes  | Import translations                                           |
+| `POST`        | `/api/v1/translations/{code}/cache`  | Yes  | Rebuild translation cache                                     |
+| `POST`        | `/api/v1/gdpr/consent`               | No   | Record consent                                                |
+| `GET`         | `/api/v1/gdpr/consent`               | No   | Consent status                                                |
+| `QUERY`       | `/api/v1/query`                      | No   | Query content with the HTTP QUERY method                      |
+| `QUERY`       | `/api/v1/query/posts`                | No   | Query posts                                                   |
+| `QUERY`       | `/api/v1/query/pages`                | No   | Query pages                                                   |
+| `GET`         | `/api/v1/health`                     | No   | Health probe (includes database connectivity)                 |
+| `GET`         | `/api/v1/openapi.json`               | No   | Generated OpenAPI specification                               |
+| `GET`         | `/api/v1/csrf-token`                 | No   | CSRF token for session-authenticated writes                   |
 
 ### Query Parameters
 
 All list endpoints support:
 
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `page` | integer | 1 | Page number |
-| `per_page` | integer | 10 | Items per page (max: 100) |
-| `sort_by` | string | ID | Sort field |
-| `sort_order` | string | DESC | Sort direction (ASC/DESC) |
+| Parameter    | Type    | Default | Description               |
+| ------------ | ------- | ------- | ------------------------- |
+| `page`       | integer | 1       | Page number               |
+| `per_page`   | integer | 10      | Items per page (max: 100) |
+| `sort_by`    | string  | ID      | Sort field                |
+| `sort_order` | string  | DESC    | Sort direction (ASC/DESC) |
 
 ### Response Format
 
@@ -4004,19 +4067,19 @@ All list endpoints support:
 
 ### HTTP Status Codes
 
-| Code | Meaning |
-|------|---------|
-| 200 | OK |
-| 201 | Created |
-| 204 | No Content |
-| 400 | Bad Request |
-| 401 | Unauthorized |
-| 403 | Forbidden |
-| 404 | Not Found |
-| 409 | Conflict |
-| 422 | Unprocessable Entity |
-| 429 | Too Many Requests |
-| 500 | Internal Server Error |
+| Code | Meaning               |
+| ---- | --------------------- |
+| 200  | OK                    |
+| 201  | Created               |
+| 204  | No Content            |
+| 400  | Bad Request           |
+| 401  | Unauthorized          |
+| 403  | Forbidden             |
+| 404  | Not Found             |
+| 409  | Conflict              |
+| 422  | Unprocessable Entity  |
+| 429  | Too Many Requests     |
+| 500  | Internal Server Error |
 
 ### Creating API Controllers
 
@@ -4036,18 +4099,18 @@ use Scriptlog\Dao\MyResourceDao;
 final class MyResourceApiController extends ApiController
 {
     private $resourceDao;
-    
+
     public function __construct()
     {
         parent::__construct();
         $this->resourceDao = new MyResourceDao();
     }
-    
+
     public function index($params = [])
     {
         $this->requiresAuth = false;
         $pagination = $this->getPagination($params);
-        
+
         try {
             $resources = $this->resourceDao->findAll($pagination);
             $total = $this->resourceDao->count();
@@ -4056,42 +4119,42 @@ final class MyResourceApiController extends ApiController
             ApiResponse::error($e->getMessage(), 500, 'FETCH_ERROR');
         }
     }
-    
+
     public function show($params = [])
     {
         $id = isset($params[0]) ? (int)$params[0] : 0;
-        
+
         if (!$id) {
             ApiResponse::badRequest('ID is required');
             return;
         }
-        
+
         $resource = $this->resourceDao->findById($id);
-        
+
         if (!$resource) {
             ApiResponse::notFound('Resource not found');
             return;
         }
-        
+
         ApiResponse::success($resource);
     }
-    
+
     public function store($params = [])
     {
         $this->requiresAuth = true;
-        
+
         if (!$this->hasPermission(['administrator'])) {
             ApiResponse::forbidden('Permission denied');
             return;
         }
-        
+
         $validationErrors = $this->validateRequired($this->requestData, ['name']);
-        
+
         if ($validationErrors) {
             ApiResponse::unprocessableEntity('Validation failed', $validationErrors);
             return;
         }
-        
+
         $id = $this->resourceDao->create($this->requestData);
         ApiResponse::created(['id' => $id], 'Created successfully');
     }
@@ -4119,18 +4182,18 @@ $router->delete('resources/([0-9]+)', 'MyResourceApiController@destroy');
 
 This project uses two complementary testing approaches:
 
-| Tool | Purpose | Coverage |
-|------|---------|----------|
-| **PHPUnit** | Unit and integration testing | Functional correctness |
-| **PHPStan** | Static code analysis | Type safety, code quality |
+| Tool        | Purpose                      | Coverage                  |
+| ----------- | ---------------------------- | ------------------------- |
+| **PHPUnit** | Unit and integration testing | Functional correctness    |
+| **PHPStan** | Static code analysis         | Type safety, code quality |
 
 ### Test Suite Metrics
 
-| Metric | Value |
-|--------|-------|
-| **Test Files** | 285 (`find tests -name "*Test.php"`) |
-| **PHPUnit Version** | 9.6.39 |
-| **Target Coverage** | 40% |
+| Metric               | Value                                                                 |
+| -------------------- | --------------------------------------------------------------------- |
+| **Test Files**       | 285 (`find tests -name "*Test.php"`)                                  |
+| **PHPUnit Version**  | 9.6.39                                                                |
+| **Target Coverage**  | 40%                                                                   |
 | **Current Coverage** | Run `composer test:coverage` (requires Xdebug) for the current figure |
 
 Exact test, assertion, and pass counts change with every commit, so run the suite rather than trusting a stored number. A full run on 12 December 2026 (PHP 8.5.13) executed 3,250 tests with 14,918 assertions and reported 0 errors, 0 failures, 37 skipped, and 59 risky tests. The separate API suite added 212 tests and 1,616 assertions with no failures. Skips are environment-gated checks (for example smoke tests that require a live server at `TEST_BASE_URL`). Rerun the suite after changes to confirm the current state.
@@ -4141,37 +4204,37 @@ The test coverage plan is organized into phases:
 
 #### Phase Status
 
-| Phase | Priority | Status | Tests |
-|-------|----------|--------|-------|
-| Phase 1: DAO Integration | HIGH | ✅ Complete | 92 |
-| Phase 2: Service Layer | HIGH | ✅ Complete | 148 |
-| Phase 3: Core Classes | MEDIUM | ✅ Complete | 65 |
-| Phase 4: Controllers | MEDIUM | ✅ Complete | 34 |
-| Phase 5: Utilities | LOW | ✅ Complete | 68 |
-| Password Protected Posts | HIGH | ✅ Complete | 42 |
+| Phase                    | Priority | Status      | Tests |
+| ------------------------ | -------- | ----------- | ----- |
+| Phase 1: DAO Integration | HIGH     | ✅ Complete | 92    |
+| Phase 2: Service Layer   | HIGH     | ✅ Complete | 148   |
+| Phase 3: Core Classes    | MEDIUM   | ✅ Complete | 65    |
+| Phase 4: Controllers     | MEDIUM   | ✅ Complete | 34    |
+| Phase 5: Utilities       | LOW      | ✅ Complete | 68    |
+| Password Protected Posts | HIGH     | ✅ Complete | 42    |
 
 ### Test Categories
 
-| Category | Description |
-|----------|-------------|
-| **Unit Tests** (`tests/unit/`) | Utility function tests, validator/DTO tests, handler tests, class existence tests |
-| **Integration Tests** (`tests/integration/`) | Database CRUD operations using the `blogware_test` database |
-| **Service Tests** (`tests/service/`) | Service-layer behavior with mocked DAOs |
-| **API Tests** (`tests/api/`) | API DTOs, controllers, and integration tests |
-| **Smoke Tests** (`tests/smoke/`) | End-to-end HTTP checks against a running app (`TEST_BASE_URL`, default `http://127.0.0.1:8099`) |
+| Category                                     | Description                                                                                     |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| **Unit Tests** (`tests/unit/`)               | Utility function tests, validator/DTO tests, handler tests, class existence tests               |
+| **Integration Tests** (`tests/integration/`) | Database CRUD operations using the `blogware_test` database                                     |
+| **Service Tests** (`tests/service/`)         | Service-layer behavior with mocked DAOs                                                         |
+| **API Tests** (`tests/api/`)                 | API DTOs, controllers, and integration tests                                                    |
+| **Smoke Tests** (`tests/smoke/`)             | End-to-end HTTP checks against a running app (`TEST_BASE_URL`, default `http://127.0.0.1:8099`) |
 
 ### Security Testing
 
 PostDao security tests verify critical security features:
 
-| Test | Purpose |
-|------|---------|
-| `testFindPostsHasOnlyPublishedParameter` | Verifies default filters for published posts only |
-| `testFindPostHasOnlyPublishedParameter` | Verifies single post retrieval filters for published posts |
-| `testFindPostsHasAuthorParameter` | Verifies author filtering support |
-| `testFindPostsHasSanitizedOrderBy` | Verifies ORDER BY uses whitelist to prevent SQL injection |
-| `testFindPostsFiltersByStatusAndVisibility` | Verifies post_status and post_visibility filters |
-| `testFindPostFiltersByStatusAndVisibility` | Verifies single post respects status/visibility |
+| Test                                        | Purpose                                                    |
+| ------------------------------------------- | ---------------------------------------------------------- |
+| `testFindPostsHasOnlyPublishedParameter`    | Verifies default filters for published posts only          |
+| `testFindPostHasOnlyPublishedParameter`     | Verifies single post retrieval filters for published posts |
+| `testFindPostsHasAuthorParameter`           | Verifies author filtering support                          |
+| `testFindPostsHasSanitizedOrderBy`          | Verifies ORDER BY uses whitelist to prevent SQL injection  |
+| `testFindPostsFiltersByStatusAndVisibility` | Verifies post_status and post_visibility filters           |
+| `testFindPostFiltersByStatusAndVisibility`  | Verifies single post respects status/visibility            |
 
 **Location**: `tests/unit/PostDaoSecurityTest.php`
 
@@ -4179,26 +4242,27 @@ PostDao security tests verify critical security features:
 
 Comprehensive tests for the password-protected posts system:
 
-| Test File | Tests | Coverage |
-|-----------|-------|----------|
-| `tests/unit/ProtectedPostTest.php` | 11 | Core `protect_post()` / encryption / password hash & verify |
-| `tests/unit/ProtectedPostRateLimitTest.php` | 20 | Rate limiting & password strength |
-| `tests/unit/PostControllerProtectedPostTest.php` | 11 | Controller flow & validation |
+| Test File                                        | Tests | Coverage                                                    |
+| ------------------------------------------------ | ----- | ----------------------------------------------------------- |
+| `tests/unit/ProtectedPostTest.php`               | 11    | Core `protect_post()` / encryption / password hash & verify |
+| `tests/unit/ProtectedPostRateLimitTest.php`      | 20    | Rate limiting & password strength                           |
+| `tests/unit/PostControllerProtectedPostTest.php` | 11    | Controller flow & validation                                |
 
 **Total: 42 tests**
 
-| Test Category | Tests |
-|--------------|-------|
-| Rate Limiting Logic | 8 (5-attempt limit, old-attempt expiration, per-IP/per-post) |
-| Password Strength | 7 (length, uppercase, lowercase, number, special char) |
-| Encryption/Decryption + `protect_post()` | 7 |
-| Session Storage | 6 |
-| Password Hash & Verify | 6 |
-| Functions Existence | 3 |
-| Visibility Validation | 3 |
-| Required Fields | 2 |
+| Test Category                            | Tests                                                        |
+| ---------------------------------------- | ------------------------------------------------------------ |
+| Rate Limiting Logic                      | 8 (5-attempt limit, old-attempt expiration, per-IP/per-post) |
+| Password Strength                        | 7 (length, uppercase, lowercase, number, special char)       |
+| Encryption/Decryption + `protect_post()` | 7                                                            |
+| Session Storage                          | 6                                                            |
+| Password Hash & Verify                   | 6                                                            |
+| Functions Existence                      | 3                                                            |
+| Visibility Validation                    | 3                                                            |
+| Required Fields                          | 2                                                            |
 
 Run password-protected posts tests:
+
 ```bash
 php lib/vendor/bin/phpunit tests/unit/ProtectedPost*.php --bootstrap tests/bootstrap.php
 ```
@@ -4246,9 +4310,9 @@ PHPStan is a static analysis tool that finds bugs in your code without running i
 
 #### Configuration Files
 
-| File | Purpose |
-|------|---------|
-| `phpstan.neon` | Main configuration |
+| File                    | Purpose                            |
+| ----------------------- | ---------------------------------- |
+| `phpstan.neon`          | Main configuration                 |
 | `phpstan.baseline.neon` | Baseline of known issues to ignore |
 
 #### PHPStan Configuration
@@ -4331,7 +4395,7 @@ class MyTest extends TestCase
         $this->assertEquals(1, 1);
         $this->assertIsString('test');
     }
-    
+
     public function testWithFunction(): void
     {
         if (function_exists('some_function')) {
@@ -4360,9 +4424,9 @@ name: Tests
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
   workflow_dispatch:
 
 jobs:
@@ -4375,14 +4439,14 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.1'
+          php-version: "8.1"
           extensions: pdo, pdo_mysql, mbstring, json, curl, gd, fileinfo, openssl
           tools: composer:v2
 
       - name: Install dependencies
         run: composer install --no-interaction --prefer-dist --ignore-platform-reqs
         env:
-          COMPOSER_PLATFORM_CHECK: 'false'
+          COMPOSER_PLATFORM_CHECK: "false"
 
       - name: Run Unit Tests (no database required)
         run: lib/vendor/bin/phpunit --configuration phpunit.xml --testsuite "Unit Tests" --no-coverage --colors=never
@@ -4409,29 +4473,31 @@ lib/vendor/bin/phpunit
 
 #### PHPUnit Issues
 
-| Issue | Solution |
-|-------|----------|
+| Issue                                | Solution                          |
+| ------------------------------------ | --------------------------------- |
 | Tests fail with "Database not found" | Run `php tests/setup_test_db.php` |
-| Xdebug required for coverage | Install Xdebug or skip coverage |
+| Xdebug required for coverage         | Install Xdebug or skip coverage   |
 
 #### PHPStan Issues
 
-| Issue | Solution |
-|-------|----------|
-| Memory limit exceeded | Run with `--memory-limit=1G` |
-| Too many errors | Use baseline or increase level gradually |
-| False positives | Add to ignoreErrors in phpstan.neon |
-| Missing bleedingEdge.neon | Remove from includes in phpstan.neon |
+| Issue                     | Solution                                 |
+| ------------------------- | ---------------------------------------- |
+| Memory limit exceeded     | Run with `--memory-limit=1G`             |
+| Too many errors           | Use baseline or increase level gradually |
+| False positives           | Add to ignoreErrors in phpstan.neon      |
+| Missing bleedingEdge.neon | Remove from includes in phpstan.neon     |
 
 ### Test Files Worth Knowing
 
 #### Medoo and Membership Utilities Tests (April 2026)
+
 - `tests/unit/MedooinFunctionsTest.php` - Covers `db_build_where()` (plain conditions, operators, `IN` clauses, empty input), `is_db_database()`, `is_medoo_database()`, mocked app-settings helpers, and the app tagline query builder
 - `tests/integration/MedooinIntegrationTest.php` - Database selection and query helpers against the test database
 - `tests/unit/MembershipFunctionsTest.php` - Covers membership settings (JSON decoding, structure), registration logic, default-role logic, `is_membership_setting_available()` behavior, and ID sanitization
 - `tests/integration/MembershipIntegrationTest.php` - Membership settings against the test database
 
 #### PostDao Security Tests (April 2026)
+
 - `tests/unit/PostDaoSecurityTest.php` (6 tests) - Verifies SQL injection prevention and security filters
 
 ---
@@ -4459,14 +4525,15 @@ APP_DEBUG=true
 
 ### UI Asset Locations
 
-| Location | Purpose |
-|----------|---------|
-| `admin/assets/` | Admin panel CSS, JS, images |
-| `public/themes/blog/assets/` | Blog theme CSS, JS, images |
+| Location                     | Purpose                     |
+| ---------------------------- | --------------------------- |
+| `admin/assets/`              | Admin panel CSS, JS, images |
+| `public/themes/blog/assets/` | Blog theme CSS, JS, images  |
 
 ### Known Active Assets
 
 **Admin Panel (admin/assets/):**
+
 - `dist/css/AdminLTE.min.css` - Main theme
 - `dist/css/skins/scriptlog-skin.css` - Active skin
 - `dist/css/rtl.css` - RTL language support
@@ -4474,6 +4541,7 @@ APP_DEBUG=true
 - `components/font-awesome/css/font-awesome.min.css`
 
 **Blog Theme (public/themes/blog/assets/):**
+
 - `css/style.sea.min.css` - Main theme style (loaded with SRI)
 - `css/sina-nav.min.css` - Navigation styles
 - `vendor/@fancyapps/fancybox/jquery.fancybox.min.css` - Lightbox
@@ -4490,6 +4558,7 @@ APP_DEBUG=true
    - `public/themes/blog/footer.php` - Theme footer template
 
 2. **Search for references** using grep:
+
    ```bash
    grep -r "stylesheet\|script.*src" admin/ public/themes/
    ```
@@ -4500,12 +4569,14 @@ APP_DEBUG=true
    ```
 
 **Files that are safe to remove:**
+
 - Non-minified `.css`/`.js` files when minified versions exist
 - Duplicate libraries in different formats
 - Reference documentation files (e.g., `icons-reference/`)
 - License files in vendor directories
 
 **Files to NEVER remove without verification:**
+
 - Files referenced in layout templates
 - Minified versions (they're typically what's used)
 - Skin files actively used by the theme
@@ -4540,15 +4611,15 @@ APP_DEVELOPMENT    // true or false
 
 All classes live under `Scriptlog\*` namespaces (e.g., `Scriptlog\Core\Bootstrap`, `Scriptlog\Dao\PostDao`).
 
-| Category | Namespace | Classes |
-|----------|-----------|---------|
-| **Core** | `Scriptlog\Core` | Bootstrap, Dispatcher, DbFactory, Authentication, SessionMaker, Registry, FormValidator, Sanitize, View, Dao, Db, SearchFinder, CSRFGuard, BaseApp, BaseModel |
-| **DAO** | `Scriptlog\Dao` | PostDao, UserDao, CommentDao, ReplyDao, TopicDao, PostTopicDao, MediaDao, PageDao, MenuDao, PluginDao, ThemeDao, ConfigurationDao, ConsentDao, DataRequestDao, PrivacyLogDao, PrivacyPolicyDao, LanguageDao, TranslationDao, UserTokenDao, ApiIdempotencyDao |
-| **Service** | `Scriptlog\Service` | PostService, PostApplicationService, ProtectedPostService, ScheduledPostService, UserService, CommentService, ReplyService, TopicService, MediaService, PageService, MenuService, PluginService, ThemeService, ThemeLicenseService, ConfigurationService, ConsentService, DataRequestService, LanguageService, TranslationService, DownloadService, ExportService, MigrationService, FrontService, NotificationService, CacheVersionService |
-| **Controller** | `Scriptlog\Controller` | PostController, UserController, CommentController, ReplyController, TopicController, MediaController, PageController, MenuController, PluginController, ThemeController, ConfigurationController, DownloadController, DownloadAdminController, ExportController, ImportController, LanguageController, LocaleController, SearchController, TranslationController, ApiController |
-| **API Controller** | `Scriptlog\Controller\Api` | ApiController (info), PostsApiController, CategoriesApiController, CommentsApiController, ArchivesApiController, SearchApiController, GdprApiController, LanguagesApiController, TranslationsApiController, MediaApiController, ProtectedPostApiController, QueryApiController |
-| **Model** | `Scriptlog\Model` | PostModel, FrontContentModel, TopicModel, TagModel, PageModel, CommentModel, GalleryModel, ArchivesModel, DownloadModel |
-| **Handler** | `Scriptlog\Handler` | HandlerRegistry, FrontRequestHandler, AdminActionRegistry, AdminActionCommand, PostHandler, PageHandler, CategoryHandler, TagHandler, ArchiveHandler, PrivacyHandler, DownloadHandler, BlogHandler, HomeHandler |
+| Category           | Namespace                  | Classes                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Core**           | `Scriptlog\Core`           | Bootstrap, Dispatcher, DbFactory, Authentication, SessionMaker, Registry, FormValidator, Sanitize, View, Dao, Db, SearchFinder, CSRFGuard, BaseApp, BaseModel                                                                                                                                                                                                                                                                               |
+| **DAO**            | `Scriptlog\Dao`            | PostDao, UserDao, CommentDao, ReplyDao, TopicDao, PostTopicDao, MediaDao, PageDao, MenuDao, PluginDao, ThemeDao, ConfigurationDao, ConsentDao, DataRequestDao, PrivacyLogDao, PrivacyPolicyDao, LanguageDao, TranslationDao, UserTokenDao, ApiIdempotencyDao                                                                                                                                                                                |
+| **Service**        | `Scriptlog\Service`        | PostService, PostApplicationService, ProtectedPostService, ScheduledPostService, UserService, CommentService, ReplyService, TopicService, MediaService, PageService, MenuService, PluginService, ThemeService, ThemeLicenseService, ConfigurationService, ConsentService, DataRequestService, LanguageService, TranslationService, DownloadService, ExportService, MigrationService, FrontService, NotificationService, CacheVersionService |
+| **Controller**     | `Scriptlog\Controller`     | PostController, UserController, CommentController, ReplyController, TopicController, MediaController, PageController, MenuController, PluginController, ThemeController, ConfigurationController, DownloadController, DownloadAdminController, ExportController, ImportController, LanguageController, LocaleController, SearchController, TranslationController, ApiController                                                             |
+| **API Controller** | `Scriptlog\Controller\Api` | ApiController (info), PostsApiController, CategoriesApiController, CommentsApiController, ArchivesApiController, SearchApiController, GdprApiController, LanguagesApiController, TranslationsApiController, MediaApiController, ProtectedPostApiController, QueryApiController                                                                                                                                                              |
+| **Model**          | `Scriptlog\Model`          | PostModel, FrontContentModel, TopicModel, TagModel, PageModel, CommentModel, GalleryModel, ArchivesModel, DownloadModel                                                                                                                                                                                                                                                                                                                     |
+| **Handler**        | `Scriptlog\Handler`        | HandlerRegistry, FrontRequestHandler, AdminActionRegistry, AdminActionCommand, PostHandler, PageHandler, CategoryHandler, TagHandler, ArchiveHandler, PrivacyHandler, DownloadHandler, BlogHandler, HomeHandler                                                                                                                                                                                                                             |
 
 ## Global Functions
 
@@ -4584,23 +4655,23 @@ make_date($timestamp);             // Format date for display (frontend only, e.
 
 ### Required Packages
 
-| Package | Version | Purpose | Used By |
-|---------|---------|---------|---------|
-| `sinergi/browser-detector` | ^6.1 | Device/browser detection | `lib/utility/get-os.php`, `install/include/check-engine.php` |
-| `intervention/image` | ^2.5 | Image manipulation | `lib/utility/upload-photo.php` |
-| `ircmaxell/random-lib` | ^1.2 | Secure random generation | `lib/core/Authentication.php`, `lib/core/CSRFGuard.php`, `lib/core/Tokenizer.php` |
-| `egulias/email-validator` | ^2.1 | Email validation | `lib/utility/email-validation.php`, `lib/controller/UserController.php` |
-| `voku/anti-xss` | ^4.1 | XSS prevention | `lib/utility/remove-xss.php` |
-| `defuse/php-encryption` | ^2.2 | Data encryption | `lib/core/Authentication.php`, `lib/core/ScriptlogCryptonize.php` |
-| `filp/whoops` | ^2.9 | Error handling | `lib/utility/whoops-error.php` |
-| `psr/log` | ^1.1 | Logging interface | Dependency |
-| `melbahja/seo` | ^2.0 | SEO optimization | `lib/utility/on-page-optimization.php`, `lib/core/BlogSchema.php` |
-| `laminas/laminas-escaper` | ^2.12 | HTML escaping | `lib/utility/escape-html.php` |
-| `laminas/laminas-crypt` | ^3.3 | Cryptography | `lib/core/ScriptlogCryptonize.php` |
-| `laminas/laminas-feed` | ^2.17 | RSS/Atom feeds | `lib/core/AtomWriter.php` (`RSSWriter` uses `DOMDocument` instead) |
-| `symfony/mailer` | ^5.4 | Email delivery | `lib/service/NotificationService.php` |
-| `vlucas/phpdotenv` | ^5.6 | .env file loading | `lib/main.php`, `install/include/setup.php` |
-| `catfan/medoo` | ^2.1 | Database ORM | `lib/core/MedooInit.php` |
+| Package                    | Version | Purpose                  | Used By                                                                           |
+| -------------------------- | ------- | ------------------------ | --------------------------------------------------------------------------------- |
+| `sinergi/browser-detector` | ^6.1    | Device/browser detection | `lib/utility/get-os.php`, `install/include/check-engine.php`                      |
+| `intervention/image`       | ^2.5    | Image manipulation       | `lib/utility/upload-photo.php`                                                    |
+| `ircmaxell/random-lib`     | ^1.2    | Secure random generation | `lib/core/Authentication.php`, `lib/core/CSRFGuard.php`, `lib/core/Tokenizer.php` |
+| `egulias/email-validator`  | ^2.1    | Email validation         | `lib/utility/email-validation.php`, `lib/controller/UserController.php`           |
+| `voku/anti-xss`            | ^4.1    | XSS prevention           | `lib/utility/remove-xss.php`                                                      |
+| `defuse/php-encryption`    | ^2.2    | Data encryption          | `lib/core/Authentication.php`, `lib/core/ScriptlogCryptonize.php`                 |
+| `filp/whoops`              | ^2.9    | Error handling           | `lib/utility/whoops-error.php`                                                    |
+| `psr/log`                  | ^1.1    | Logging interface        | Dependency                                                                        |
+| `melbahja/seo`             | ^2.0    | SEO optimization         | `lib/utility/on-page-optimization.php`, `lib/core/BlogSchema.php`                 |
+| `laminas/laminas-escaper`  | ^2.12   | HTML escaping            | `lib/utility/escape-html.php`                                                     |
+| `laminas/laminas-crypt`    | ^3.3    | Cryptography             | `lib/core/ScriptlogCryptonize.php`                                                |
+| `laminas/laminas-feed`     | ^2.17   | RSS/Atom feeds           | `lib/core/AtomWriter.php` (`RSSWriter` uses `DOMDocument` instead)                |
+| `symfony/mailer`           | ^5.4    | Email delivery           | `lib/service/NotificationService.php`                                             |
+| `vlucas/phpdotenv`         | ^5.6    | .env file loading        | `lib/main.php`, `install/include/setup.php`                                       |
+| `catfan/medoo`             | ^2.1    | Database ORM             | `lib/core/MedooInit.php`                                                          |
 
 ### Package Usage Examples
 
@@ -4662,6 +4733,7 @@ if (false === $authenticator->userAccessControl(ActionConst::PRIVACY)) {
 ```
 
 Available permissions:
+
 - `ActionConst::PRIVACY` - Privacy settings, GDPR data requests, audit logs.
 - `ActionConst::USERS` - User management and profile deletion.
 
@@ -4670,6 +4742,7 @@ Available permissions:
 The GDPR system relies on three core tables for consent, requests, and auditing:
 
 **1. tbl_consents** - Stores user choices for cookies and tracking.
+
 ```sql
 CREATE TABLE tbl_consents (
     ID BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -4683,6 +4756,7 @@ CREATE TABLE tbl_consents (
 ```
 
 **2. tbl_data_requests** - Tracks data export and deletion requests.
+
 ```sql
 CREATE TABLE tbl_data_requests (
     ID BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -4698,6 +4772,7 @@ CREATE TABLE tbl_data_requests (
 ```
 
 **3. tbl_privacy_logs** - Automated audit trail for all privacy-related actions.
+
 ```sql
 CREATE TABLE tbl_privacy_logs (
     ID BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -4714,23 +4789,27 @@ CREATE TABLE tbl_privacy_logs (
 
 ### Core Components
 
-| Component | Location | Purpose |
-|-----------|----------|---------|
-| `ConsentService` | `lib/service/ConsentService.php` | Manages user consent records. |
-| `DataRequestService` | `lib/service/DataRequestService.php` | Handles data exports and anonymization logic. |
-| `NotificationService` | `lib/service/NotificationService.php` | Orchestrates automated compliance emails. |
-| `PrivacyLogDao` | `lib/dao/PrivacyLogDao.php` | Records audit trails for privacy actions. |
+| Component             | Location                              | Purpose                                       |
+| --------------------- | ------------------------------------- | --------------------------------------------- |
+| `ConsentService`      | `lib/service/ConsentService.php`      | Manages user consent records.                 |
+| `DataRequestService`  | `lib/service/DataRequestService.php`  | Handles data exports and anonymization logic. |
+| `NotificationService` | `lib/service/NotificationService.php` | Orchestrates automated compliance emails.     |
+| `PrivacyLogDao`       | `lib/dao/PrivacyLogDao.php`           | Records audit trails for privacy actions.     |
 
 ### Data Subject Requests
 
 #### 1. Data Export
+
 Administrators can process export requests via `DataRequestService::exportUserData()`. This method:
+
 - Aggregates user profile data, comments, posts, and activity logs.
 - Generates a structured JSON file for the user.
 - Logs the export event to the privacy audit trail.
 
 #### 2. Data Deletion & Anonymization
+
 To respect the "Right to be Forgotten," ScriptLog uses an anonymization approach rather than hard deletion to preserve database integrity:
+
 - **Comments**: Name, email, and IP are anonymized.
 - **Posts**: Reassigned to the primary administrator (ID: 1).
 - **Profile**: Email is changed to a unique placeholder (`deleted_ID@user.local`).
@@ -4739,6 +4818,7 @@ To respect the "Right to be Forgotten," ScriptLog uses an anonymization approach
 ### Automated Email Notifications
 
 The system sends automated notifications during the compliance lifecycle:
+
 - **Confirmation**: Sent to the user when a request is received.
 - **Admin Alert**: Notifies administrators of new pending requests.
 - **Completion**: Sent when data has been exported or anonymized.
@@ -4747,20 +4827,22 @@ The system sends automated notifications during the compliance lifecycle:
 ### Cookie Consent Banner
 
 The frontend provides a standard consent interface:
+
 - **Banner**: `public/themes/blog/cookie-consent.php`.
 - **Logic**: `public/themes/blog/assets/js/cookie-consent.js`.
 - **Persistence**: Choices are stored in both cookies (frontend) and `tbl_consents` (backend).
 
 ### GDPR API Endpoints
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `POST` | `/api/v1/gdpr/consent` | Record user consent choice. |
-| `GET` | `/api/v1/gdpr/consent` | Retrieve current consent status. |
+| Method | Endpoint               | Description                      |
+| ------ | ---------------------- | -------------------------------- |
+| `POST` | `/api/v1/gdpr/consent` | Record user consent choice.      |
+| `GET`  | `/api/v1/gdpr/consent` | Retrieve current consent status. |
 
 ### Implementation Workflow
 
 To add new compliance features:
+
 1.  **Define Table**: Add to `install/include/dbtable.php`.
 2.  **Service Logic**: Implement in `lib/service/`.
 3.  **Audit Trail**: Call `PrivacyLogDao::createLog()` for every sensitive action.
@@ -4784,6 +4866,7 @@ curl -I https://example.com/privacy
 ### Overview
 
 ScriptLog includes a comprehensive i18n system for multi-language support, including:
+
 - Language detection from browser, URL, or user preference
 - Database-driven translation management
 - RTL (Right-to-Left) language support
@@ -4827,16 +4910,16 @@ ScriptLog includes a comprehensive i18n system for multi-language support, inclu
 
 ### Core Components
 
-| Component | Location | Purpose |
-|-----------|----------|---------|
-| `I18nManager` | `lib/core/I18nManager.php` | Main i18n orchestrator |
-| `LocaleDetector` | `lib/core/LocaleDetector.php` | Language detection |
-| `LocaleRouter` | `lib/core/LocaleRouter.php` | URL-based routing |
-| `TranslationLoader` | `lib/core/TranslationLoader.php` | Translation loading/caching |
-| `LanguageDao` | `lib/dao/LanguageDao.php` | Language CRUD |
-| `TranslationDao` | `lib/dao/TranslationDao.php` | Translation CRUD |
-| `LanguageService` | `lib/service/LanguageService.php` | Language business logic |
-| `TranslationService` | `lib/service/TranslationService.php` | Translation business logic |
+| Component            | Location                             | Purpose                     |
+| -------------------- | ------------------------------------ | --------------------------- |
+| `I18nManager`        | `lib/core/I18nManager.php`           | Main i18n orchestrator      |
+| `LocaleDetector`     | `lib/core/LocaleDetector.php`        | Language detection          |
+| `LocaleRouter`       | `lib/core/LocaleRouter.php`          | URL-based routing           |
+| `TranslationLoader`  | `lib/core/TranslationLoader.php`     | Translation loading/caching |
+| `LanguageDao`        | `lib/dao/LanguageDao.php`            | Language CRUD               |
+| `TranslationDao`     | `lib/dao/TranslationDao.php`         | Translation CRUD            |
+| `LanguageService`    | `lib/service/LanguageService.php`    | Language business logic     |
+| `TranslationService` | `lib/service/TranslationService.php` | Translation business logic  |
 
 ### Database Tables
 
@@ -4924,23 +5007,23 @@ $isRtl = $i18nManager->isRtl();  // true for ar, he, fa, etc.
 
 ### i18n API Endpoints
 
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| `GET` | `/api/v1/languages` | No | List active languages |
-| `GET` | `/api/v1/languages/active` | No | Same handler as `/api/v1/languages` |
-| `GET` | `/api/v1/languages/default` | No | Get the default language |
-| `GET` | `/api/v1/languages/{code}` | No | Get language details |
-| `GET` | `/api/v1/translations/{code}` | No | Get translations for a language |
-| `GET` | `/api/v1/translations/{code}/export` | No | Export translations |
-| `POST` | `/api/v1/languages` | Yes | Create language |
-| `PUT`/`PATCH` | `/api/v1/languages/{code}` | Yes | Update language |
-| `PUT`/`PATCH` | `/api/v1/languages/{code}/default` | Yes | Set default language |
-| `DELETE` | `/api/v1/languages/{code}` | Yes | Delete language |
-| `POST` | `/api/v1/translations/{code}` | Yes | Create translation |
-| `PUT`/`PATCH` | `/api/v1/translations/{id}` | Yes | Update translation |
-| `DELETE` | `/api/v1/translations/{id}` | Yes | Delete translation |
-| `POST` | `/api/v1/translations/{code}/import` | Yes | Import translations |
-| `POST` | `/api/v1/translations/{code}/cache` | Yes | Rebuild translation cache |
+| Method        | Endpoint                             | Auth | Description                         |
+| ------------- | ------------------------------------ | ---- | ----------------------------------- |
+| `GET`         | `/api/v1/languages`                  | No   | List active languages               |
+| `GET`         | `/api/v1/languages/active`           | No   | Same handler as `/api/v1/languages` |
+| `GET`         | `/api/v1/languages/default`          | No   | Get the default language            |
+| `GET`         | `/api/v1/languages/{code}`           | No   | Get language details                |
+| `GET`         | `/api/v1/translations/{code}`        | No   | Get translations for a language     |
+| `GET`         | `/api/v1/translations/{code}/export` | No   | Export translations                 |
+| `POST`        | `/api/v1/languages`                  | Yes  | Create language                     |
+| `PUT`/`PATCH` | `/api/v1/languages/{code}`           | Yes  | Update language                     |
+| `PUT`/`PATCH` | `/api/v1/languages/{code}/default`   | Yes  | Set default language                |
+| `DELETE`      | `/api/v1/languages/{code}`           | Yes  | Delete language                     |
+| `POST`        | `/api/v1/translations/{code}`        | Yes  | Create translation                  |
+| `PUT`/`PATCH` | `/api/v1/translations/{id}`          | Yes  | Update translation                  |
+| `DELETE`      | `/api/v1/translations/{id}`          | Yes  | Delete translation                  |
+| `POST`        | `/api/v1/translations/{code}/import` | Yes  | Import translations                 |
+| `POST`        | `/api/v1/translations/{code}/cache`  | Yes  | Rebuild translation cache           |
 
 ### Creating i18n Features
 
@@ -4962,11 +5045,13 @@ Translations are cached for performance:
 When adding new features that need translation:
 
 1. Use translation functions in templates:
+
 ```php
 <h1><?= t('welcome_message'); ?></h1>
 ```
 
 2. Add translations via API:
+
 ```bash
 curl -X POST https://example.com/api/v1/translations \
   -H "Content-Type: application/json" \
@@ -4993,7 +5078,7 @@ Admin panel uses a **hybrid translation system** via `lib/utility/admin-translat
 
 ```
 Translation Request Flow:
-  admin_translate('key') 
+  admin_translate('key')
     → Check database (tbl_translations) first
     → If found, return database value
     → If not found, check hardcoded arrays
@@ -5018,6 +5103,7 @@ admin_is_rtl();        // Check RTL (true for Arabic)
 **Key format**: Dot-notation with underscore separators (e.g., `nav.dashboard`, `form.save`, `status.publish`)
 
 The hybrid approach allows translations to be:
+
 1. Managed via admin UI (Languages → Translations)
 2. Stored in database for easy editing
 3. Fallback to hardcoded arrays if not in database
@@ -5028,7 +5114,7 @@ The admin panel includes a translation editor at **Languages → Translations**:
 
 - **View**: Table listing all translations with filtering
 - **Add New**: Add new translation keys via modal form
-- **Edit**: Modify existing translations via modal form  
+- **Edit**: Modify existing translations via modal form
 - **Delete**: Remove translations (POST with CSRF protection)
 - **Export**: Download translations as JSON
 - **Import**: Upload translations from JSON
@@ -5050,6 +5136,7 @@ To add locale support to a new content type:
 ### Populating Languages and Translations
 
 The installer seeds:
+
 - 7 languages (en, ar, zh, fr, ru, es, id)
 - 165 translation keys across 16 contexts, inserted as 1,155 rows (165 keys x 7 languages) in `tbl_translations`
 - Translation editor in admin panel (Languages → Translations)
@@ -5070,6 +5157,7 @@ The 7 supported language codes are: `en`, `ar`, `zh`, `fr`, `ru`, `es`, `id`.
 ### Documentation
 
 For comprehensive API documentation and testing, see:
+
 - `I18N_ARCHITECTURE.md` - Full architecture documentation
 - `I18N_API.md` - API reference
 - `I18N_TESTING_GUIDE.md` - Testing guide
@@ -5094,38 +5182,38 @@ Comments (comment_parent_id = 0)
 
 The reply system uses the existing `tbl_comments` table structure:
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `ID` | BIGINT | Primary key |
-| `comment_post_id` | BIGINT | FK to tbl_posts |
-| `comment_parent_id` | BIGINT | Parent comment ID (0 for top-level comments) |
-| `comment_author_name` | VARCHAR(60) | Author's name |
-| `comment_author_ip` | VARCHAR(100) | Author's IP address |
-| `comment_author_email` | VARCHAR(100) | Author's email |
-| `comment_content` | text | Comment/reply content |
-| `comment_status` | VARCHAR(20) | Status: approved, pending, spam, draft |
-| `comment_date` | datetime | Creation timestamp |
+| Field                  | Type         | Description                                  |
+| ---------------------- | ------------ | -------------------------------------------- |
+| `ID`                   | BIGINT       | Primary key                                  |
+| `comment_post_id`      | BIGINT       | FK to tbl_posts                              |
+| `comment_parent_id`    | BIGINT       | Parent comment ID (0 for top-level comments) |
+| `comment_author_name`  | VARCHAR(60)  | Author's name                                |
+| `comment_author_ip`    | VARCHAR(100) | Author's IP address                          |
+| `comment_author_email` | VARCHAR(100) | Author's email                               |
+| `comment_content`      | text         | Comment/reply content                        |
+| `comment_status`       | VARCHAR(20)  | Status: approved, pending, spam, draft       |
+| `comment_date`         | datetime     | Creation timestamp                           |
 
 ### Core Components
 
-| Component | Location | Purpose |
-|----------|----------|---------|
-| `ReplyDao` | `lib/dao/ReplyDao.php` | Reply CRUD operations |
-| `ReplyService` | `lib/service/ReplyService.php` | Business logic for replies |
-| `ReplyController` | `lib/controller/ReplyController.php` | HTTP request handling |
-| `CommentDao` | `lib/dao/CommentDao.php` | Comment operations (includes `countReplies()`) |
-| `CommentService` | `lib/service/CommentService.php` | Comment business logic |
+| Component         | Location                             | Purpose                                        |
+| ----------------- | ------------------------------------ | ---------------------------------------------- |
+| `ReplyDao`        | `lib/dao/ReplyDao.php`               | Reply CRUD operations                          |
+| `ReplyService`    | `lib/service/ReplyService.php`       | Business logic for replies                     |
+| `ReplyController` | `lib/controller/ReplyController.php` | HTTP request handling                          |
+| `CommentDao`      | `lib/dao/CommentDao.php`             | Comment operations (includes `countReplies()`) |
+| `CommentService`  | `lib/service/CommentService.php`     | Comment business logic                         |
 
 ### Admin Panel Routing
 
-| Action | URL | Description |
-|--------|-----|-------------|
-| **List Comments** | `?load=comments` | View all comments |
-| **Edit Comment** | `?load=comments&action=editComment&Id={id}` | Edit a comment |
-| **Reply to Comment** | `?load=reply&action=reply&Id={parent_id}` | Create new reply |
-| **Edit Reply** | `?load=reply&action=editReply&Id={reply_id}` | Edit existing reply |
-| **Delete Reply** | `?load=reply&action=deleteReply&Id={reply_id}` | Delete reply |
-| **Delete Comment** | `?load=comments&action=deleteComment&Id={id}` | Delete comment (admin deletion removes only the comment row, not its replies) |
+| Action               | URL                                            | Description                                                                   |
+| -------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------- |
+| **List Comments**    | `?load=comments`                               | View all comments                                                             |
+| **Edit Comment**     | `?load=comments&action=editComment&Id={id}`    | Edit a comment                                                                |
+| **Reply to Comment** | `?load=reply&action=reply&Id={parent_id}`      | Create new reply                                                              |
+| **Edit Reply**       | `?load=reply&action=editReply&Id={reply_id}`   | Edit existing reply                                                           |
+| **Delete Reply**     | `?load=reply&action=deleteReply&Id={reply_id}` | Delete reply                                                                  |
+| **Delete Comment**   | `?load=comments&action=deleteComment&Id={id}`  | Delete comment (admin deletion removes only the comment row, not its replies) |
 
 ### Whitelisting Routes
 
@@ -5162,6 +5250,7 @@ const DELETEREPLY   = "deleteReply";
 ### Access Control
 
 Reply functionality requires `ActionConst::REPLY` permission, available to:
+
 - **administrator** - Full access
 - **manager** - Full access
 - **author** - Full access
@@ -5175,31 +5264,31 @@ class ReplyDao extends Dao
 {
     // Create a new reply
     public function createReply($bind);
-    
+
     // Find all replies for a parent comment
     public function findReplies($commentId, $orderBy = 'ID');
-    
+
     // Find all replies attached to a post
     public function findRepliesByPost($postId, $orderBy = 'ID');
 
     // Find a single reply by ID
     public function findReply($id, $sanitize);
-    
+
     // Update reply
     public function updateReply($sanitize, $bind, $ID);
-    
+
     // Delete reply
     public function deleteReply($id, $sanitize);
-    
+
     // Check if reply exists
     public function checkReplyId($id, $sanitize);
-    
+
     // Get parent comment info
     public function getParentComment($parentId, $sanitize);
-    
+
     // Count total replies
     public function totalReplyRecords($data = null, $parentId = null);
-    
+
     // Generate status dropdown
     public function dropDownReplyStatement($selected = '');
 }
@@ -5220,7 +5309,7 @@ class ReplyService
     public function setReplyContent($content);
     public function setReplyStatus($status);
     public function setReplyDate($created_at);
-    
+
     // Getters/Operations
     public function grabReplies($parentId, $orderBy = 'ID');
     public function grabReply($id);
@@ -5241,13 +5330,13 @@ class ReplyController extends BaseApp
 {
     // List all replies for a comment
     public function listItems($parentId = null);
-    
+
     // Create new reply (handles both GET for form and POST for submission)
     public function insert();
-    
+
     // Update existing reply
     public function update($id);
-    
+
     // Delete reply
     public function remove($id);
 }
@@ -5278,7 +5367,7 @@ try {
                 $replyController->insert();
             }
             break;
-            
+
         case ActionConst::EDITREPLY:
             // Edit existing reply
             if (false === $app->authenticator->userAccessControl(ActionConst::REPLY)) {
@@ -5289,7 +5378,7 @@ try {
                 direct_page('index.php?load=404&notfound=' . notfound_id(), 404);
             }
             break;
-            
+
         case ActionConst::DELETEREPLY:
             // Delete reply
             if (false === $app->authenticator->userAccessControl(ActionConst::REPLY)) {
@@ -5352,6 +5441,7 @@ Form for creating/editing replies:
 ### Deleting Comments with Replies
 
 When deleting a parent comment, consider whether to:
+
 1. Delete all child replies (cascade delete)
 2. Keep replies and reassign to a system account
 
@@ -5391,32 +5481,32 @@ The import system follows the project's standard layered pattern:
 
 ### Core Components
 
-| Component | Location | Purpose |
-| :--- | :--- | :--- |
-| `ImportController` | `lib/controller/ImportController.php` | Request handling and CSRF protection |
-| `MigrationService` | `lib/service/MigrationService.php` | Main import logic and DB operations |
-| `WordPressImporter` | `lib/utility/import-wordpress.php` | WXR (XML) parser |
-| `GhostImporter` | `lib/utility/import-ghost.php` | Ghost JSON parser |
-| `BlogspotImporter` | `lib/utility/import-blogspot.php` | Blogger XML parser |
-| `ScriptlogImporter` | `lib/utility/import-scriptlog.php` | Native JSON parser |
-| `ImportException` | `lib/core/ImportException.php` | Specialized import error handling |
+| Component           | Location                              | Purpose                              |
+| :------------------ | :------------------------------------ | :----------------------------------- |
+| `ImportController`  | `lib/controller/ImportController.php` | Request handling and CSRF protection |
+| `MigrationService`  | `lib/service/MigrationService.php`    | Main import logic and DB operations  |
+| `WordPressImporter` | `lib/utility/import-wordpress.php`    | WXR (XML) parser                     |
+| `GhostImporter`     | `lib/utility/import-ghost.php`        | Ghost JSON parser                    |
+| `BlogspotImporter`  | `lib/utility/import-blogspot.php`     | Blogger XML parser                   |
+| `ScriptlogImporter` | `lib/utility/import-scriptlog.php`    | Native JSON parser                   |
+| `ImportException`   | `lib/core/ImportException.php`        | Specialized import error handling    |
 
 ### Import Workflow
 
 1.  **Upload**: User selects source platform and uploads export file.
 2.  **Preview**: `MigrationService::previewImport()` parses the file and returns a summary and sample data.
 3.  **Import**:
-    *   Categories are created or mapped if they already exist.
-    *   Posts/Pages are created with unique slugs.
-    *   Comments are imported and linked to their respective posts.
-    *   Content is assigned to the selected author.
+    - Categories are created or mapped if they already exist.
+    - Posts/Pages are created with unique slugs.
+    - Comments are imported and linked to their respective posts.
+    - Content is assigned to the selected author.
 
 ### Security and Validation
 
-*   **CSRF Protection**: All import actions require a valid security token.
-*   **Access Control**: Only users with `administrator` level can access the import feature.
-*   **Sanitization**: Imported HTML is purified using `purify_dirty_html()` and input is sanitized via `prevent_injection()`.
-*   **Duplicate Prevention**: Existing posts with the same slug are skipped or renamed to ensure uniqueness.
+- **CSRF Protection**: All import actions require a valid security token.
+- **Access Control**: Only users with `administrator` level can access the import feature.
+- **Sanitization**: Imported HTML is purified using `purify_dirty_html()` and input is sanitized via `prevent_injection()`.
+- **Duplicate Prevention**: Existing posts with the same slug are skipped or renamed to ensure uniqueness.
 
 ### Adding New Importers
 
@@ -5425,7 +5515,7 @@ To add support for a new platform:
 1.  Create a new importer class in `lib/utility/` (e.g., `MediumImporter.php`).
 2.  Run `php generate-utility-list.php` to register the new utility.
 3.  Update `MigrationService.php` to include the new source constant and handle the new importer.
-4. Update the UI in `admin/ui/import/index.php` to add the new option.
+4.  Update the UI in `admin/ui/import/index.php` to add the new option.
 
 ---
 
@@ -5446,15 +5536,15 @@ The export system follows the project's standard layered pattern:
 
 ### Core Components
 
-| Component | Location | Purpose |
-| :--- | :--- | :--- |
-| `ExportController` | `lib/controller/ExportController.php` | Request handling |
-| `ExportService` | `lib/service/ExportService.php` | Main export logic and data retrieval |
-| `WordPressExporter` | `lib/utility/export-wordpress.php` | WXR (XML) generator |
-| `GhostExporter` | `lib/utility/export-ghost.php` | Ghost JSON generator |
-| `BlogspotExporter` | `lib/utility/export-blogspot.php` | Blogger XML generator |
-| `ScriptlogExporter` | `lib/utility/export-scriptlog.php` | Native JSON generator |
-| `ExportException` | `lib/core/ExportException.php` | Specialized export error handling |
+| Component           | Location                              | Purpose                              |
+| :------------------ | :------------------------------------ | :----------------------------------- |
+| `ExportController`  | `lib/controller/ExportController.php` | Request handling                     |
+| `ExportService`     | `lib/service/ExportService.php`       | Main export logic and data retrieval |
+| `WordPressExporter` | `lib/utility/export-wordpress.php`    | WXR (XML) generator                  |
+| `GhostExporter`     | `lib/utility/export-ghost.php`        | Ghost JSON generator                 |
+| `BlogspotExporter`  | `lib/utility/export-blogspot.php`     | Blogger XML generator                |
+| `ScriptlogExporter` | `lib/utility/export-scriptlog.php`    | Native JSON generator                |
+| `ExportException`   | `lib/core/ExportException.php`        | Specialized export error handling    |
 
 ### Export Workflow
 
@@ -5477,9 +5567,9 @@ This format is ideal for migrating between Scriptlog installations or creating b
 
 ### Security and Access Control
 
-*   **Access Control**: Only users with `administrator` level can access the export feature.
-*   **Admin Route Only**: Export is not exposed as a public route - it's accessed via `admin/index.php?load=export`.
-*   **Whitelist**: Export is registered in `lib/utility/admin-query.php` for admin routing.
+- **Access Control**: Only users with `administrator` level can access the export feature.
+- **Admin Route Only**: Export is not exposed as a public route - it's accessed via `admin/index.php?load=export`.
+- **Whitelist**: Export is registered in `lib/utility/admin-query.php` for admin routing.
 
 ### Adding New Exporters
 
@@ -5502,14 +5592,15 @@ ScriptLog manages UI assets (CSS, JavaScript, images) separately for the admin p
 
 ### Asset Locations
 
-| Location | Purpose |
-|----------|---------|
-| `admin/assets/` | Admin panel CSS, JS, images |
-| `public/themes/blog/assets/` | Blog theme CSS, JS, images |
+| Location                     | Purpose                     |
+| ---------------------------- | --------------------------- |
+| `admin/assets/`              | Admin panel CSS, JS, images |
+| `public/themes/blog/assets/` | Blog theme CSS, JS, images  |
 
 ### Active Admin Assets
 
 **Admin Panel (admin/assets/):**
+
 - `dist/css/AdminLTE.min.css` - Main admin theme
 - `dist/css/skins/scriptlog-skin.css` - Active admin skin
 - `dist/css/rtl.css` - RTL language support
@@ -5519,6 +5610,7 @@ ScriptLog manages UI assets (CSS, JavaScript, images) separately for the admin p
 ### Active Theme Assets
 
 **Blog Theme (public/themes/blog/assets/):**
+
 - `css/style.sea.min.css` - Main theme style (minified)
 - `css/sina-nav.min.css` - Navigation styles (minified)
 - `js/front.min.js` - Main theme logic (minified)
@@ -5531,21 +5623,24 @@ ScriptLog manages UI assets (CSS, JavaScript, images) separately for the admin p
 To maintain high performance (Target: 100/100 Lighthouse), follow these patterns:
 
 #### 1. Minification
+
 Always use minified versions of CSS and JS in production. A helper script `tmp/minify.php` can be used to generate `.min` versions of theme assets.
 
 **Theme Asset Minification Script:**
 
-| File | Purpose |
-|------|---------|
+| File             | Purpose                                                                 |
+| ---------------- | ----------------------------------------------------------------------- |
 | `tmp/minify.php` | Development utility to generate minified `.min.css` and `.min.js` files |
 
 **Usage:**
+
 ```bash
 php tmp/minify.php          # every theme under public/themes/
 php tmp/minify.php blog     # only public/themes/blog/
 ```
 
 **What it does:**
+
 - Scans each theme's `assets/css/` for `.css` files (skips `.min.css`)
 - Scans each theme's `assets/js/` for `.js` files (skips `.min.js`)
 - Generates corresponding `.min.css` and `.min.js` versions
@@ -5553,11 +5648,13 @@ php tmp/minify.php blog     # only public/themes/blog/
 - Recomputes the `sha384` integrity hashes in that theme's PHP templates so the SRI attributes match the regenerated assets
 
 **When to use:**
+
 - After modifying source CSS/JS files before deployment
 - During development when adding new non-minified assets
 - Before committing to ensure production uses optimized files
 
 **Workflow:**
+
 ```bash
 # 1. Edit source files in public/themes/blog/assets/css/ or js/
 # 2. Run minification for that theme
@@ -5571,12 +5668,15 @@ ls -la public/themes/blog/assets/js/*.min.js
 > **Note:** Minified versions are already committed to the repository. This script is for development workflow when adding or modifying theme assets.
 
 #### 2. Critical CSS
+
 Inline above-the-fold CSS in `header.php` to prevent render-blocking. Essential layout, navigation, and hero styles should be inlined within `<style>` tags.
 
 #### 3. Asset Deferral
+
 Use the `defer` attribute for all non-critical scripts in `footer.php`. This allows the browser to continue parsing HTML while scripts are being downloaded.
 
 #### 4. Compression & Caching
+
 Server-side compression (Gzip) and browser caching are configured in `.htaccess`. Ensure these rules are moved to the web server configuration (Nginx/Apache) for maximum efficiency.
 
 ### Performance Testing
@@ -5584,13 +5684,17 @@ Server-side compression (Gzip) and browser caching are configured in `.htaccess`
 To ensure optimizations are maintained, the project includes specific performance-related tests in the test suite.
 
 #### 1. Page Cache Testing
+
 Unit tests in `tests/unit/PageCacheTest.php` verify the full-page caching logic, ensuring that cache keys are generated correctly and that sensitive pages (search, logged-in sessions) are never cached.
 
 #### 2. DAO Eager Loading
+
 Integration tests in `tests/integration/PostDaoIntegrationTest.php` verify that the DAO layer uses efficient `INNER JOIN` queries and database indexes. This ensures minimal Time to First Byte (TTFB) by reducing the number of database round-trips.
 
 #### 3. Running Performance Tests
+
 Run the specific performance test suite using:
+
 ```bash
 lib/vendor/bin/phpunit --bootstrap tests/bootstrap_integration.php --filter "PostDaoIntegration|PageCache"
 ```
@@ -5605,6 +5709,7 @@ lib/vendor/bin/phpunit --bootstrap tests/bootstrap_integration.php --filter "Pos
    - `public/themes/blog/footer.php` - Theme footer template
 
 2. **Search for references** using grep:
+
    ```bash
    grep -r "asset-path" .
    grep -r "stylesheet\|script.*src" admin/ public/themes/
@@ -5616,6 +5721,7 @@ lib/vendor/bin/phpunit --bootstrap tests/bootstrap_integration.php --filter "Pos
    ```
 
 **Files that are safe to remove:**
+
 - Non-minified `.css`/`.js` files when minified versions exist
 - Duplicate libraries in different formats
 - Reference documentation files (e.g., `icons-reference/`)
@@ -5624,6 +5730,7 @@ lib/vendor/bin/phpunit --bootstrap tests/bootstrap_integration.php --filter "Pos
 - Non-minified theme CSS when `.min.css` versions are loaded
 
 **Files to NEVER remove without verification:**
+
 - Files referenced in layout templates
 - Minified versions (they're typically what's used)
 - Skin files actively used by the theme
@@ -5643,41 +5750,43 @@ The SMTP system integrates with the project's multi-layered architecture:
 
 1.  **UI Layer**: `admin/ui/setting/mail-setting.php` (configuration form).
 2.  **Controller Layer**: `ConfigurationController::updateMailSetting()` handles request processing, CSRF validation, and data persistence.
-3.  **Service Layer**: 
-    *   `ConfigurationService` manages the underlying `tbl_settings` operations.
-    *   `NotificationService` orchestrates email delivery using **Symfony Mailer**.
+3.  **Service Layer**:
+    - `ConfigurationService` manages the underlying `tbl_settings` operations.
+    - `NotificationService` orchestrates email delivery using **Symfony Mailer**.
 4.  **Data Layer**: `ConfigurationDao` interacts with `tbl_settings` using prepared statements.
 
 ### Core Components
 
-| Component | Location | Purpose |
-| :--- | :--- | :--- |
-| `NotificationService` | `lib/service/NotificationService.php` | Main email delivery service with database fallback. |
-| `ConfigurationController` | `lib/controller/ConfigurationController.php` | Handles SMTP setting updates in the admin panel. |
-| `MAIL_CONFIG` | `lib/core/ActionConst.php` | Action constant for mail configuration. |
-| `option-mail.php` | `admin/option-mail.php` | Admin entry point for mail settings. |
+| Component                 | Location                                     | Purpose                                             |
+| :------------------------ | :------------------------------------------- | :-------------------------------------------------- |
+| `NotificationService`     | `lib/service/NotificationService.php`        | Main email delivery service with database fallback. |
+| `ConfigurationController` | `lib/controller/ConfigurationController.php` | Handles SMTP setting updates in the admin panel.    |
+| `MAIL_CONFIG`             | `lib/core/ActionConst.php`                   | Action constant for mail configuration.             |
+| `option-mail.php`         | `admin/option-mail.php`                      | Admin entry point for mail settings.                |
 
 ### Configuration Keys (tbl_settings)
 
 The following keys are used in `tbl_settings` to store SMTP configuration:
 
-*   `smtp_host`: SMTP server hostname (e.g., `smtp.gmail.com`).
-*   `smtp_port`: SMTP server port (e.g., `587`, `465`).
-*   `smtp_encryption`: Encryption method (`tls`, `ssl`, or `none`).
-*   `smtp_username`: SMTP authentication username.
-*   `smtp_password`: SMTP authentication password.
-*   `smtp_from_email`: Default "From" email address.
-*   `smtp_from_name`: Default "From" name (e.g., `Blogware`).
+- `smtp_host`: SMTP server hostname (e.g., `smtp.gmail.com`).
+- `smtp_port`: SMTP server port (e.g., `587`, `465`).
+- `smtp_encryption`: Encryption method (`tls`, `ssl`, or `none`).
+- `smtp_username`: SMTP authentication username.
+- `smtp_password`: SMTP authentication password.
+- `smtp_from_email`: Default "From" email address.
+- `smtp_from_name`: Default "From" name (e.g., `Blogware`).
 
 ### Implementation Details
 
 #### 1. Configuration Priority
+
 `NotificationService` prioritizes settings found in the database. If a setting is missing or empty in `tbl_settings`, it gracefully falls back to the values defined in `config.php`.
 
 #### 2. Security
-*   **CSRF Protection**: All SMTP setting updates are protected by the project's built-in CSRF defender.
-*   **Password Handling**: SMTP passwords are submitted via secure POST requests and stored in the database.
-*   **Input Validation**: Ports are validated as numeric, and "From" addresses are validated as legitimate email formats.
+
+- **CSRF Protection**: All SMTP setting updates are protected by the project's built-in CSRF defender.
+- **Password Handling**: SMTP passwords are submitted via secure POST requests and stored in the database.
+- **Input Validation**: Ports are validated as numeric, and "From" addresses are validated as legitimate email formats.
 
 ### Usage Example
 
@@ -5695,11 +5804,11 @@ $notification->send('user@example.com', 'Subject', 'Email body');
 
 The search system provides three complementary paths for finding published content:
 
-| Path | Route | Controller | Output |
-|------|-------|-----------|--------|
-| **Full page** | `/search?q=keyword` (permalinks ON) or `?q=keyword` on the app root (permalinks OFF) | `SearchController` (both paths; `HandleRequest` falls back to `deliverQuerySearch()` only if the controller class is unavailable) | Renders `search.php` template |
-| **AJAX inline** | `GET /api/v1/search?q=keyword` | `SearchApiController` | JSON response consumed by `search.js` |
-| **HTMX inline** | `hx-get="/search"` on the search input (Valdur theme) | `SearchController` | HTML fragment (`partials/search-results.php`) swapped into `#search-suggestions` |
+| Path            | Route                                                                                | Controller                                                                                                                        | Output                                                                           |
+| --------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| **Full page**   | `/search?q=keyword` (permalinks ON) or `?q=keyword` on the app root (permalinks OFF) | `SearchController` (both paths; `HandleRequest` falls back to `deliverQuerySearch()` only if the controller class is unavailable) | Renders `search.php` template                                                    |
+| **AJAX inline** | `GET /api/v1/search?q=keyword`                                                       | `SearchApiController`                                                                                                             | JSON response consumed by `search.js`                                            |
+| **HTMX inline** | `hx-get="/search"` on the search input (Valdur theme)                                | `SearchController`                                                                                                                | HTML fragment (`partials/search-results.php`) swapped into `#search-suggestions` |
 
 The full-page path is permalink-aware: with SEO-friendly permalinks enabled the Dispatcher routes the `/search` path to `SearchController`; with permalinks disabled the query-string router (`HandleRequest::deliverQueryString()`) dispatches the `q` key on the app root to `SearchController::search()` as well. `HandleRequest::deliverQuerySearch()` (which calls `SearchFinder::searchAll()` directly) is only the fallback for bootstrap contexts where the controller class is unavailable. Use the `theme_search_url()` theme helper (`public/themes/blog/functions-post.php`) to build the search form action / JS `search_url` so it matches the active scheme instead of hard-coding `/search`.
 
@@ -5707,20 +5816,20 @@ All three paths delegate to the same `SearchFinder` engine.
 
 ### Key Files
 
-| File | Purpose |
-|------|---------|
-| `lib/core/SearchFinder.php` | Core search engine - MySQL FULLTEXT `MATCH ... AGAINST` against `tbl_posts` |
-| `lib/controller/SearchController.php` | Frontend controller for `/search` - rate-limited, `type`+`page` dispatch, full page or HTMX fragment |
-| `lib/controller/api/SearchApiController.php` | REST API controller (`/api/v1/search`) |
-| `public/themes/blog/search.php` | Search results page template |
-| `public/themes/blog/sidebar.php` | Search form in sidebar |
-| `public/themes/blog/assets/js/search.js` | AJAX autocomplete JS (300 ms debounce) |
-| `public/themes/blog/lang/en.json` | Search i18n keys (`search.*`) |
-| `lib/core/Dispatcher.php` | Routes `/search` to `SearchController` (permalinks ON) |
-| `lib/core/HandleRequest.php` | `deliverQuerySearch()` - fallback for `?q=` on app root (permalinks OFF) via `SearchFinder::searchAll()`; normal path delegates to `SearchController` |
-| `lib/core/Bootstrap.php` | Route definition: `'search' => "/search"` |
-| `public/themes/blog/functions-post.php` | `theme_search_url()` - permalink-aware search URL builder |
-| `index.php` + `lib/utility/api-request.php` | Front-controller hand-off for `/api/*` when the web server has no explicit API rewrite (nginx/DDEV, PHP built-in server) - see `TROUBLESHOOTING.md` issue 55 |
+| File                                         | Purpose                                                                                                                                                      |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `lib/core/SearchFinder.php`                  | Core search engine - MySQL FULLTEXT `MATCH ... AGAINST` against `tbl_posts`                                                                                  |
+| `lib/controller/SearchController.php`        | Frontend controller for `/search` - rate-limited, `type`+`page` dispatch, full page or HTMX fragment                                                         |
+| `lib/controller/api/SearchApiController.php` | REST API controller (`/api/v1/search`)                                                                                                                       |
+| `public/themes/blog/search.php`              | Search results page template                                                                                                                                 |
+| `public/themes/blog/sidebar.php`             | Search form in sidebar                                                                                                                                       |
+| `public/themes/blog/assets/js/search.js`     | AJAX autocomplete JS (300 ms debounce)                                                                                                                       |
+| `public/themes/blog/lang/en.json`            | Search i18n keys (`search.*`)                                                                                                                                |
+| `lib/core/Dispatcher.php`                    | Routes `/search` to `SearchController` (permalinks ON)                                                                                                       |
+| `lib/core/HandleRequest.php`                 | `deliverQuerySearch()` - fallback for `?q=` on app root (permalinks OFF) via `SearchFinder::searchAll()`; normal path delegates to `SearchController`        |
+| `lib/core/Bootstrap.php`                     | Route definition: `'search' => "/search"`                                                                                                                    |
+| `public/themes/blog/functions-post.php`      | `theme_search_url()` - permalink-aware search URL builder                                                                                                    |
+| `index.php` + `lib/utility/api-request.php`  | Front-controller hand-off for `/api/*` when the web server has no explicit API rewrite (nginx/DDEV, PHP built-in server) - see `TROUBLESHOOTING.md` issue 55 |
 
 ### Architecture
 
@@ -5774,6 +5883,7 @@ All three paths delegate to the same `SearchFinder` engine.
 ```
 
 > **Diagram notes (verified against the codebase):**
+>
 > - `search.js` always requests `type=all`; the API `posts`/`pages` endpoints (`SearchApiController@posts`/`@pages`) map to `searchPost`/`searchPage`.
 > - Both `SearchController` and `SearchApiController` dispatch on `type` (`all`/`posts`/`pages`) - all three `SearchFinder` methods serve **both** JSON and HTML outputs; the output format depends on the entry controller, not the method.
 > - The permalinks-OFF query-string path (`?q=` on app root) is dispatched by `HandleRequest` to `SearchController::search()`; `deliverQuerySearch()` is only a fallback when the controller class is unavailable.
@@ -5781,18 +5891,18 @@ All three paths delegate to the same `SearchFinder` engine.
 
 ### Search API Endpoints
 
-| Endpoint | Method | Description |
-|---------|--------|-------------|
-| `/api/v1/search` | GET | Search all content (posts + pages) |
-| `/api/v1/search/posts` | GET | Search posts only |
-| `/api/v1/search/pages` | GET | Search pages only |
+| Endpoint               | Method | Description                        |
+| ---------------------- | ------ | ---------------------------------- |
+| `/api/v1/search`       | GET    | Search all content (posts + pages) |
+| `/api/v1/search/posts` | GET    | Search posts only                  |
+| `/api/v1/search/pages` | GET    | Search pages only                  |
 
 ### Search API Parameters
 
-| Parameter | Type | Required | Description |
-|-----------|------|----------|-------------|
-| `q` | string | Yes | Search keyword (min 2, max 100 chars) |
-| `type` | string | No | `all`, `posts`, or `pages` (default: `all`) |
+| Parameter | Type   | Required | Description                                 |
+| --------- | ------ | -------- | ------------------------------------------- |
+| `q`       | string | Yes      | Search keyword (min 2, max 100 chars)       |
+| `type`    | string | No       | `all`, `posts`, or `pages` (default: `all`) |
 
 ### Example Request
 
@@ -5852,22 +5962,24 @@ $totalRows = $searchResults['totalRows'] ?? 0;
 
 ### Security Features
 
-| Feature | Implementation |
-|---------|---------------|
-| **XSS Prevention** | Server-side sanitization via `SearchFinder::sanitizeKeyword()` + `theme_escape_html()` in template + `escapeHtml()` on all widget fields with reflected keyword/count escaped before HTML interpolation |
-| **SQL Injection** | Uses PDO prepared statements |
-| **Bot Protection** | `search_verify` honeypot field on the HTML form plus 30 req/60 s per IP rate limiting on `SearchController` and `SearchApiController` (GET search forms carry no CSRF token) |
-| **Input Validation** | Keyword length limits (min 2, max 100 characters), non-string rejection |
+| Feature              | Implementation                                                                                                                                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **XSS Prevention**   | Server-side sanitization via `SearchFinder::sanitizeKeyword()` + `theme_escape_html()` in template + `escapeHtml()` on all widget fields with reflected keyword/count escaped before HTML interpolation |
+| **SQL Injection**    | Uses PDO prepared statements                                                                                                                                                                            |
+| **Bot Protection**   | `search_verify` honeypot field on the HTML form plus 30 req/60 s per IP rate limiting on `SearchController` and `SearchApiController` (GET search forms carry no CSRF token)                            |
+| **Input Validation** | Keyword length limits (min 2, max 100 characters), non-string rejection                                                                                                                                 |
 
 ### URL Format Support
 
 The search results support both SEO-friendly and query string URLs based on permalink settings:
 
 **SEO-Friendly URLs (when permalinks enabled):**
+
 - Posts: `/post/ID/slug`
 - Pages: `/page/slug`
 
 **Query String URLs (when permalinks disabled):**
+
 - Posts: `?p=ID`
 - Pages: `?pg=ID`
 
@@ -5931,12 +6043,12 @@ $totalRows = $searchResults['totalRows'] ?? 0;
 
 ```json
 {
-    "search.title": "Search",
-    "search.found_results": "Found %count% result(s) for \"%keyword%\"",
-    "search.no_results": "No results found for \"%keyword%\"",
-    "search.enter_keyword": "Please enter a search keyword to find content.",
-    "search.try_different_keywords": "No results found. Please try different keywords.",
-    "search.read_more": "Read More"
+  "search.title": "Search",
+  "search.found_results": "Found %count% result(s) for \"%keyword%\"",
+  "search.no_results": "No results found for \"%keyword%\"",
+  "search.enter_keyword": "Please enter a search keyword to find content.",
+  "search.try_different_keywords": "No results found. Please try different keywords.",
+  "search.read_more": "Read More"
 }
 ```
 
@@ -5950,13 +6062,13 @@ Scriptlog follows a specific design language for system interfaces (Installer, A
 
 ### Core Principles
 
-| Principle | Implementation |
-|-----------|----------------|
-| **Color Palette** | High-contrast **Navy Dark Blue (#000080)** and **Chartreuse (#7FFF00)**. |
-| **Typography** | Primary font: **'Outfit'** (Google Fonts). Use variable weights (300 to 800). |
-| **Glassmorphism** | Translucent cards with `backdrop-filter: blur(25px)` for depth. |
-| **Motion** | Subtle `fadeInUp` animations for entrance and hover state transitions. |
-| **Focus** | Single-column centered layouts for long-form content to maximize readability. |
+| Principle         | Implementation                                                                |
+| ----------------- | ----------------------------------------------------------------------------- |
+| **Color Palette** | High-contrast **Navy Dark Blue (#000080)** and **Chartreuse (#7FFF00)**.      |
+| **Typography**    | Primary font: **'Outfit'** (Google Fonts). Use variable weights (300 to 800). |
+| **Glassmorphism** | Translucent cards with `backdrop-filter: blur(25px)` for depth.               |
+| **Motion**        | Subtle `fadeInUp` animations for entrance and hover state transitions.        |
+| **Focus**         | Single-column centered layouts for long-form content to maximize readability. |
 
 ### Implementation Example (Frontend)
 
@@ -5971,27 +6083,33 @@ When applying this pattern to a frontend page (like `privacy.php`), follow these
 
 ```css
 .privacy-card {
-    background: var(--glass-bg);
-    backdrop-filter: blur(25px);
-    -webkit-backdrop-filter: blur(25px);
-    border: 1px solid rgba(255, 255, 255, 0.4);
-    border-radius: 20px;
-    padding: 3rem;
-    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.05);
-    animation: fadeInUp 0.8s ease-out;
+  background: var(--glass-bg);
+  backdrop-filter: blur(25px);
+  -webkit-backdrop-filter: blur(25px);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 20px;
+  padding: 3rem;
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.05);
+  animation: fadeInUp 0.8s ease-out;
 }
 
 @keyframes fadeInUp {
-    from { opacity: 0; transform: translateY(30px); }
-    to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 ```
 
 ### Best Practices
 
-*   **Preload Fonts**: Ensure 'Outfit' is preloaded in `header.php` to prevent FOUT (Flash of Unstyled Text).
-*   **Keep Logic Separate**: Do not mix premium UI markup with complex PHP logic; keep templates clean.
-*   **Mobile-First**: Test all glassmorphism effects on mobile; ensure borders and shadows don't create visual clutter on small screens.
+- **Preload Fonts**: Ensure 'Outfit' is preloaded in `header.php` to prevent FOUT (Flash of Unstyled Text).
+- **Keep Logic Separate**: Do not mix premium UI markup with complex PHP logic; keep templates clean.
+- **Mobile-First**: Test all glassmorphism effects on mobile; ensure borders and shadows don't create visual clutter on small screens.
 
 ---
 
@@ -6003,14 +6121,14 @@ ScriptLog includes a secure password-protected posts system that allows users to
 
 ### Security Features
 
-| Feature | Implementation |
-|---------|---------------|
-| **Database-only storage** | All password hashes stored in database, no credential files |
-| **Bcrypt hashing** | Passwords verified against bcrypt hash |
-| **AES-256-CBC encryption** | Post content encrypted with unique passphrase |
-| **Rate limiting** | Max 5 failed attempts per 15 minutes per post/IP |
-| **XSS protection** | Content sanitized with htmLawed after decryption |
-| **Inline style stripping** | Removes Word paste formatting artifacts |
+| Feature                    | Implementation                                              |
+| -------------------------- | ----------------------------------------------------------- |
+| **Database-only storage**  | All password hashes stored in database, no credential files |
+| **Bcrypt hashing**         | Passwords verified against bcrypt hash                      |
+| **AES-256-CBC encryption** | Post content encrypted with unique passphrase               |
+| **Rate limiting**          | Max 5 failed attempts per 15 minutes per post/IP            |
+| **XSS protection**         | Content sanitized with htmLawed after decryption            |
+| **Inline style stripping** | Removes Word paste formatting artifacts                     |
 
 ### Architecture
 
@@ -6024,7 +6142,7 @@ Frontend User Flow:
 
 Admin Flow:
 1. Admin edits protected post → content auto-decrypted for editing
-2. Admin saves → 
+2. Admin saves →
    - IF password changed: content encrypted with NEW passphrase
    - IF password NOT changed: content re-encrypted with EXISTING passphrase (fix: prevents transaction rollback)
 3. Tags/categories/content now save correctly in both cases
@@ -6034,36 +6152,37 @@ Admin Flow:
 
 **tbl_posts columns used for protection:**
 
-| Column | Purpose |
-|--------|---------|
-| `post_visibility` | Set to `protected` for protected posts |
-| `post_password` | Bcrypt hash of the password |
-| `passphrase` | SHA-256 hash used for encryption: `hash('sha256', app_key() . password)` |
-| `post_content` | AES-encrypted content |
+| Column            | Purpose                                                                  |
+| ----------------- | ------------------------------------------------------------------------ |
+| `post_visibility` | Set to `protected` for protected posts                                   |
+| `post_password`   | Bcrypt hash of the password                                              |
+| `passphrase`      | SHA-256 hash used for encryption: `hash('sha256', app_key() . password)` |
+| `post_content`    | AES-encrypted content                                                    |
 
 ### Key Files
 
-| File | Purpose |
-|------|---------|
-| `lib/controller/api/ProtectedPostApiController.php` | API controller with unlock/verify endpoints |
-| `lib/utility/protected-post.php` | `decrypt_post()`, `decrypt_post_admin()`, rate limiting functions |
-| `lib/utility/encrypt-decrypt.php` | `encrypt()`, `decrypt()` using AES-256-CBC |
-| `lib/service/ProtectedPostService.php` | `resolve()`, `sanitizeContent()` - decrypts and sanitizes protected post content |
-| `public/themes/blog/assets/js/unlock-post.js` | AJAX form handler |
-| `public/themes/blog/single.php` | Uses AJAX unlock for protected posts |
-| `admin/ui/posts/edit-post.php` | Decrypts content for admin editing |
-| `api/index.php` | Routes: POST `/api/v1/posts/{id}/verify`, POST `/api/v1/posts/{id}/unlock` |
+| File                                                | Purpose                                                                          |
+| --------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `lib/controller/api/ProtectedPostApiController.php` | API controller with unlock/verify endpoints                                      |
+| `lib/utility/protected-post.php`                    | `decrypt_post()`, `decrypt_post_admin()`, rate limiting functions                |
+| `lib/utility/encrypt-decrypt.php`                   | `encrypt()`, `decrypt()` using AES-256-CBC                                       |
+| `lib/service/ProtectedPostService.php`              | `resolve()`, `sanitizeContent()` - decrypts and sanitizes protected post content |
+| `public/themes/blog/assets/js/unlock-post.js`       | AJAX form handler                                                                |
+| `public/themes/blog/single.php`                     | Uses AJAX unlock for protected posts                                             |
+| `admin/ui/posts/edit-post.php`                      | Decrypts content for admin editing                                               |
+| `api/index.php`                                     | Routes: POST `/api/v1/posts/{id}/verify`, POST `/api/v1/posts/{id}/unlock`       |
 
 ### API Endpoints
 
-| Endpoint | Method | Auth | Description |
-|----------|--------|------|-------------|
-| `/api/v1/posts/{id}/verify` | POST | None | Verify password (returns success/fail only) |
-| `/api/v1/posts/{id}/unlock` | POST | None | Verify password AND return decrypted content |
+| Endpoint                    | Method | Auth | Description                                  |
+| --------------------------- | ------ | ---- | -------------------------------------------- |
+| `/api/v1/posts/{id}/verify` | POST   | None | Verify password (returns success/fail only)  |
+| `/api/v1/posts/{id}/unlock` | POST   | None | Verify password AND return decrypted content |
 
 ### Request/Response Examples
 
 **Unlock Request:**
+
 ```json
 POST /api/v1/posts/3/unlock
 {
@@ -6072,6 +6191,7 @@ POST /api/v1/posts/3/unlock
 ```
 
 **Unlock Response (success):**
+
 ```json
 {
   "success": true,
@@ -6083,6 +6203,7 @@ POST /api/v1/posts/3/unlock
 ```
 
 **Unlock Response (rate limited):**
+
 ```json
 {
   "success": false,
@@ -6096,24 +6217,25 @@ POST /api/v1/posts/3/unlock
 
 ### Rate Limiting Functions
 
-| Function | Purpose |
-|----------|---------|
-| `is_unlock_rate_limited($postId)` | Check if IP has exceeded max attempts |
-| `track_failed_unlock_attempt($postId)` | Record failed attempt (clears after 15 min) |
-| `clear_failed_unlock_attempts($postId)` | Clear attempts after successful unlock |
-| `get_failed_unlock_attempts($postId)` | Get current attempt count |
+| Function                                | Purpose                                     |
+| --------------------------------------- | ------------------------------------------- |
+| `is_unlock_rate_limited($postId)`       | Check if IP has exceeded max attempts       |
+| `track_failed_unlock_attempt($postId)`  | Record failed attempt (clears after 15 min) |
+| `clear_failed_unlock_attempts($postId)` | Clear attempts after successful unlock      |
+| `get_failed_unlock_attempts($postId)`   | Get current attempt count                   |
 
 ### Unit Tests
 
 **Total: 42 tests across 3 files**
 
-| Test File | Tests | Coverage |
-|-----------|-------|----------|
-| `tests/unit/ProtectedPostTest.php` | 11 | Core `protect_post()` / encryption / password hash & verify |
-| `tests/unit/ProtectedPostRateLimitTest.php` | 20 | Rate limiting & password strength |
-| `tests/unit/PostControllerProtectedPostTest.php` | 11 | Controller flow & validation |
+| Test File                                        | Tests | Coverage                                                    |
+| ------------------------------------------------ | ----- | ----------------------------------------------------------- |
+| `tests/unit/ProtectedPostTest.php`               | 11    | Core `protect_post()` / encryption / password hash & verify |
+| `tests/unit/ProtectedPostRateLimitTest.php`      | 20    | Rate limiting & password strength                           |
+| `tests/unit/PostControllerProtectedPostTest.php` | 11    | Controller flow & validation                                |
 
 Run tests:
+
 ```bash
 lib/vendor/bin/phpunit tests/unit/ProtectedPost*.php --bootstrap tests/bootstrap.php
 ```
@@ -6128,12 +6250,12 @@ Summernote WYSIWYG editor includes AJAX image upload functionality for inserting
 
 ### Implementation Details
 
-| Component | Location | Purpose |
-|-----------|----------|---------|
-| Upload Endpoint | `admin/media-upload.php` | Direct upload handler with session auth |
-| AJAX Handler | `admin/admin-layout.php` | jQuery AJAX configuration |
-| Media DAO | `lib/dao/MediaDao.php` | Database storage for media metadata |
-| Upload Utility | `lib/utility/upload-photo.php` | Image processing (resize + WebP) |
+| Component       | Location                       | Purpose                                 |
+| --------------- | ------------------------------ | --------------------------------------- |
+| Upload Endpoint | `admin/media-upload.php`       | Direct upload handler with session auth |
+| AJAX Handler    | `admin/admin-layout.php`       | jQuery AJAX configuration               |
+| Media DAO       | `lib/dao/MediaDao.php`         | Database storage for media metadata     |
+| Upload Utility  | `lib/utility/upload-photo.php` | Image processing (resize + WebP)        |
 
 ### Authentication Flow
 
@@ -6154,11 +6276,11 @@ The upload uses admin session authentication instead of API authentication:
 
 ### Key Files Modified
 
-| File | Change |
-|------|--------|
-| `lib/core/Authentication.php` | Changed `COOKIE_PATH` from `APP_ADMIN` to `/` |
-| `admin/media-upload.php` | New - direct upload endpoint with session auth |
-| `admin/admin-layout.php` | Updated AJAX URL and `withCredentials` setting |
+| File                          | Change                                         |
+| ----------------------------- | ---------------------------------------------- |
+| `lib/core/Authentication.php` | Changed `COOKIE_PATH` from `APP_ADMIN` to `/`  |
+| `admin/media-upload.php`      | New - direct upload endpoint with session auth |
+| `admin/admin-layout.php`      | Updated AJAX URL and `withCredentials` setting |
 
 ### admin/media-upload.php
 
@@ -6241,37 +6363,38 @@ sendJsonResponse(201, true, null, null, [
 
 ```javascript
 var formData = new FormData();
-formData.append('image', file);
-formData.append('csrfToken', $('#csrf-token').val());
+formData.append("image", file);
+formData.append("csrfToken", $("#csrf-token").val());
 
-var postId = $('#post_id').val() || null;
+var postId = $("#post_id").val() || null;
 if (postId) {
-    formData.append('post_id', postId);
+  formData.append("post_id", postId);
 }
 
 $.ajax({
-    url: '/admin/media-upload.php',  // Direct admin endpoint
-    method: 'POST',
-    data: formData,
-    processData: false,
-    contentType: false,
-    xhrFields: {
-        withCredentials: true  // Send cookies with request
-    },
-    success: function(response) {
-        if (response.success && response.data && response.data.url) {
-            $('#summernote').summernote('insertImage', response.data.url);
-        }
-    },
-    error: function(xhr, status, error) {
-        alert('Failed to upload image: ' + error);
+  url: "/admin/media-upload.php", // Direct admin endpoint
+  method: "POST",
+  data: formData,
+  processData: false,
+  contentType: false,
+  xhrFields: {
+    withCredentials: true, // Send cookies with request
+  },
+  success: function (response) {
+    if (response.success && response.data && response.data.url) {
+      $("#summernote").summernote("insertImage", response.data.url);
     }
+  },
+  error: function (xhr, status, error) {
+    alert("Failed to upload image: " + error);
+  },
 });
 ```
 
 ### Database Schema
 
 **tbl_media** - Image metadata:
+
 ```
 - media_filename: Unique filename
 - media_type: 'image'
@@ -6280,6 +6403,7 @@ $.ajax({
 ```
 
 **tbl_mediameta** - Post linkage:
+
 ```
 - media_id: Links to tbl_media
 - meta_key: 'post_id'
@@ -6289,6 +6413,7 @@ $.ajax({
 ### Response Format
 
 **Success (201 Created):**
+
 ```json
 {
   "success": true,
@@ -6302,6 +6427,7 @@ $.ajax({
 ```
 
 **Error (401 Unauthorized):**
+
 ```json
 {
   "success": false,
@@ -6323,7 +6449,6 @@ $.ajax({
    - Database: `tbl_media` and `tbl_mediameta` have new records
    - Editor: Image inserted into content
 
-
 ---
 
 ## Contributing
@@ -6342,4 +6467,4 @@ This project is licensed under the MIT License.
 
 ---
 
-*Last Updated: December 2026 | Version 1.16.1*
+_Last Updated: December 2026 | Version 1.17.0_
