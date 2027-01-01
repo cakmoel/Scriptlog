@@ -46,6 +46,7 @@ prepared_release() {
     remove_build_only_files >/dev/null
     mkdir -p "$RELEASE_DIR/lib/vendor"
     touch "$RELEASE_DIR/lib/vendor/autoload.php"
+    chmod 644 "$RELEASE_DIR/lib/vendor/autoload.php"
     validate_final_structure >/dev/null
 }
 
@@ -116,9 +117,9 @@ commit_all() { git add -A && git commit -qm change; }
 
 @test "include_path accepts production paths" {
     load_script
-    for p in index.php .htaccess admin/a.php api/a.php install/index.php \
+    for p in index.php admin/a.php api/a.php install/index.php \
              lib/x/y.php public/index.php \
-             public/cache/a public/log/a public/files/a \
+             public/cache/a public/cache/.htaccess public/log/a public/files/a \
              public/themes/blog/a.php composer-runtime.json composer-runtime.lock \
              patches/intervention-image-php84.patch; do
         include_path "$p" || { echo "rejected: $p"; return 1; }
@@ -127,8 +128,8 @@ commit_all() { git add -A && git commit -qm change; }
 
 @test "include_path rejects everything else" {
     load_script
-    for p in config.php .env tests/a.php docs/a.md bin/preload.php \
-             bin/scriptlog bin/.htaccess composer.json composer.lock \
+    for p in config.php .env .htaccess README.md tests/a.php docs/a.md \
+             bin/preload.php bin/scriptlog bin/.htaccess composer.json composer.lock \
              lib/vendor lib/vendor/autoload.php lib/console/Placeholder.php \
              patches/other.patch \
              public/other.php public/themes/valdur/a.php \
@@ -224,6 +225,13 @@ commit_all() { git add -A && git commit -qm change; }
     [[ "$output" == *"not tracked by Git: robots.txt"* ]]
 }
 
+@test "root .htaccess and README.md are not required source files" {
+    rm .htaccess README.md
+    load_script
+    run check_source_manifests
+    [ "$status" -eq 0 ]
+}
+
 @test "dirty tree warns by default and fails with --require-clean" {
     echo change >> index.php
     load_script
@@ -263,6 +271,9 @@ commit_all() { git add -A && git commit -qm change; }
     [ -f "$RELEASE_DIR/composer-runtime.json" ]
     [ -f "$RELEASE_DIR/composer-runtime.lock" ]
     [ -f "$RELEASE_DIR/patches/intervention-image-php84.patch" ]
+    [ -f "$RELEASE_DIR/public/cache/.htaccess" ]
+    [ ! -e "$RELEASE_DIR/.htaccess" ]
+    [ ! -e "$RELEASE_DIR/README.md" ]
     [ ! -e "$RELEASE_DIR/bin" ]
     [ ! -e "$RELEASE_DIR/lib/console" ]
     [ ! -e "$RELEASE_DIR/composer.json" ]
@@ -429,7 +440,8 @@ commit_all() { git add -A && git commit -qm change; }
 
 @test "validate_exclusions: root dev files and socrates-blade" {
     stage_release
-    for item in AGENTS.md package.json deepshit.sh .env composer.json composer.lock; do
+    for item in AGENTS.md package.json deepshit.sh .env composer.json composer.lock \
+                .htaccess README.md; do
         touch "$RELEASE_DIR/$item"
         run validate_exclusions
         [ "$status" -eq 1 ]
@@ -448,6 +460,15 @@ commit_all() { git add -A && git commit -qm change; }
     run validate_exclusions
     [ "$status" -eq 1 ]
     [[ "$output" == *"Environment file in release: lib/.env.production"* ]]
+}
+
+@test "validate_exclusions: environment file inside vendor is refused" {
+    stage_release
+    mkdir -p "$RELEASE_DIR/lib/vendor/pkg"
+    touch "$RELEASE_DIR/lib/vendor/pkg/.env"
+    run validate_exclusions
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Environment file in release: lib/vendor/pkg/.env"* ]]
 }
 
 @test "validate_exclusions: git metadata inside vendor is refused" {
@@ -504,6 +525,30 @@ commit_all() { git add -A && git commit -qm change; }
     manifest_uses_patches patches.json
     manifest_uses_patches patches-file.json
     manifest_uses_patches plugin.json
+}
+
+@test "manifest_uses_patches rejects malformed nested sections" {
+    load_script
+    echo '{"extra":"not-an-object","require":"not-an-object"}' > malformed.json
+    ! manifest_uses_patches malformed.json
+    echo '[]' > list.json
+    ! manifest_uses_patches list.json
+}
+
+@test "validate_runtime_lock requires production-only lock metadata" {
+    load_script
+    RELEASE_DIR="$BATS_TEST_TMPDIR/r"
+    mkdir -p "$RELEASE_DIR"
+    run validate_runtime_lock
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"lock file is missing"* ]]
+    echo '{"packages":[],"packages-dev":[{"name":"dev/pkg"}]}' > "$RELEASE_DIR/composer-runtime.lock"
+    run validate_runtime_lock
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"development packages"* ]]
+    echo '{"packages":[],"packages-dev":[]}' > "$RELEASE_DIR/composer-runtime.lock"
+    run validate_runtime_lock
+    [ "$status" -eq 0 ]
 }
 
 @test "root build with patches requires COMPOSER_ALLOW_SUPERUSER" {
@@ -633,6 +678,26 @@ commit_all() { git add -A && git commit -qm change; }
     [[ "$output" == *"Forbidden archive entry: docs/"* ]]
 }
 
+@test "validate_archive rejects an unexpected root entry" {
+    prepared_release
+    echo stray > "$RELEASE_DIR/stray.txt"
+    chmod 644 "$RELEASE_DIR/stray.txt"
+    create_archive >/dev/null
+    run validate_archive
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Unexpected archive entry: stray.txt"* ]]
+}
+
+@test "validate_archive rejects group-writable file modes" {
+    prepared_release
+    touch "$RELEASE_DIR/lib/group.php"
+    chmod 664 "$RELEASE_DIR/lib/group.php"
+    create_archive >/dev/null
+    run validate_archive
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Unsafe ZIP entry mode: lib/group.php"* ]]
+}
+
 @test "validate_archive requires every production entry" {
     stage_release
     rm "$RELEASE_DIR/openapi.json"
@@ -651,7 +716,10 @@ commit_all() { git add -A && git commit -qm change; }
     grep -Fxq index.php <<<"$entries"
     grep -Fxq lib/vendor/autoload.php <<<"$entries"
     grep -Fxq public/themes/blog/index.php <<<"$entries"
-    run ! grep -Eq '^(\./|release/|tests/|docs/|config\.php$)|valdur|valgus|preload|\.env$|AGENTS\.md$|package\.json$|deepshit\.sh$|socrates-blade/|tastybites|restoblog' <<<"$entries"
+    grep -Fxq public/cache/.htaccess <<<"$entries"
+    run ! grep -Fxq .htaccess <<<"$entries"
+    run ! grep -Fxq README.md <<<"$entries"
+    run ! grep -Eq '^(\./|release/|tests/|docs/|config\.php$|README\.md$|\.htaccess$)|valdur|valgus|preload|\.env$|AGENTS\.md$|package\.json$|deepshit\.sh$|socrates-blade/|tastybites|restoblog' <<<"$entries"
     run ! grep -Eq '^(bin/|lib/console/|patches/|composer\.json$|composer\.lock$|composer-runtime\.json$|composer-runtime\.lock$)' <<<"$entries"
 }
 
