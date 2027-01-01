@@ -1,6 +1,6 @@
 # Developer Guide - Scriptlog
 
-**Version:** 1.17.0 | **Last Updated:** December 2026
+**Version:** 1.18.0 | **Last Updated:** January 2027
 
 ---
 
@@ -6467,4 +6467,4 @@ This project is licensed under the MIT License.
 
 ---
 
-_Last Updated: December 2026 | Version 1.17.0_
+_Last Updated: January 2027 | Version 1.18.0_
