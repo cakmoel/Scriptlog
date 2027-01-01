@@ -51,8 +51,8 @@
 #   PHP_FPM_VERSION=8.5     (SAPI that serves the live site)
 #   PHP_LEGACY_VERSION=8.4  (stale Xdebug block cleanup target)
 #   PHP_CLI_VERSION=8.5
-#   PHP_ETC_DIR=/etc         (parent of the php/<version> config trees; also
-#                             the BATS sandbox root)
+#   PHP_ETC_DIR=/etc        (parent of the php/<version> config trees; also the BATS sandbox root)
+#   WEB_USER=www-data       (owner of the profiler output directory)
 #   PROFILE_POLL_TRIES=20   (Phase 1: polls for the cachegrind file)
 #   PROFILE_POLL_INTERVAL=0.1
 #
@@ -90,13 +90,16 @@ XD_MODE_SCRIPT="${XD_MODE_SCRIPT:-}"
 PROFILE_POLL_TRIES="${PROFILE_POLL_TRIES:-20}"
 PROFILE_POLL_INTERVAL="${PROFILE_POLL_INTERVAL:-0.1}"
 
-# Parent of the php/<version> PHP ini trees. Exists as an override (rather
-# than a hardcoded /etc) so the FPM drop-in and legacy-ini paths can be
-# redirected - which is what lets the BATS suite exercise the config-writing
-# phases without ever touching the live host's PHP configuration. The path
-# builders below append /php/<version>/..., so the default must be the parent
-# of that segment, not /etc/php itself.
+# Parent of the PHP ini trees. The path builders append /php/<version>/...,
+# so the default is /etc (not /etc/php). Exists as an override so the FPM
+# drop-in and legacy-ini paths can be redirected - which is what lets the BATS
+# suite exercise the config-writing phases without ever touching the live
+# host's PHP configuration.
 PHP_ETC_DIR="${PHP_ETC_DIR:-/etc}"
+
+# Owner of the profiler output directory. Debian/Ubuntu PHP-FPM runs as
+# www-data; override this on hosts that use a different web user.
+WEB_USER="${WEB_USER:-www-data}"
 
 # PHP versions from the verified environment.
 PHP_FPM_VERSION="${PHP_FPM_VERSION:-8.5}"
@@ -112,15 +115,8 @@ RUN_DIR=""
 BACKUP_DIR=""
 MAIN_LOG=""
 
-declare -a CLEANUP_FILES=()
-
 cleanup() {
     local rc=$?
-    for f in "${CLEANUP_FILES[@]:-}"; do
-        if [[ -n "$f" && -f "$f" ]]; then
-            rm -f -- "$f"
-        fi
-    done
     if [[ -n "${MAIN_LOG:-}" ]]; then
         if (( rc == 0 )); then
             log_success "Finished successfully. Log: $MAIN_LOG"
@@ -250,6 +246,7 @@ Environment:
   PHP_LEGACY_VERSION=$PHP_LEGACY_VERSION
   PHP_CLI_VERSION=$PHP_CLI_VERSION
   PHP_ETC_DIR=$PHP_ETC_DIR
+  WEB_USER=$WEB_USER
   PROFILE_POLL_TRIES=$PROFILE_POLL_TRIES
   PROFILE_POLL_INTERVAL=$PROFILE_POLL_INTERVAL
 EOF
@@ -259,7 +256,13 @@ confirm() {
     local prompt="$1"
     (( DRY_RUN )) && { log_info "DRY-RUN: would ask: $prompt"; return 0; }
     (( ASSUME_YES )) && return 0
-    read -r -p "$prompt [y/N] " answer
+    local answer=""
+    # EOF on stdin (piped/closed input without --yes) means "no", not a crash:
+    # read returns non-zero and set -e would otherwise abort the whole run.
+    if ! read -r -p "$prompt [y/N] " answer; then
+        printf '\n'
+        return 1
+    fi
     [[ "$answer" =~ ^[Yy]([Ee][Ss])?$ ]]
 }
 
@@ -275,17 +278,6 @@ run_cmd() {
         return 0
     fi
     "$@" 2>&1 | tee -a "$MAIN_LOG"
-    return "${PIPESTATUS[0]}"
-}
-
-run_shell() {
-    log INFO "RUN: $*"
-    if (( DRY_RUN )); then
-        local IFS=' '
-        printf '%bDRY-RUN%b %s\n' "$C_DIM" "$C_RESET" "$*"
-        return 0
-    fi
-    bash -c "$*" 2>&1 | tee -a "$MAIN_LOG"
     return "${PIPESTATUS[0]}"
 }
 
@@ -421,7 +413,7 @@ validate_positive_integer() {
 # anything else up front so a typo fails fast instead of turning into a siege
 # usage error in the middle of Phase 4.
 validate_duration() {
-    [[ "$1" =~ ^([1-9][0-9]*[smhd]?|[1-9][0-9]*)$ ]]
+    [[ "$1" =~ ^[1-9][0-9]*[smhd]?$ ]]
 }
 
 validate_inputs() {
@@ -442,23 +434,28 @@ check_environment() {
 
     require_cmd bash
     require_cmd curl
-    require_cmd systemctl
 
     log_info "Site: $SITE_URL"
     log_info "Profiler output: $PROFILE_DIR"
     log_info "Results: $RUN_DIR"
     log_info "Web SAPI: PHP $PHP_FPM_VERSION via PHP-FPM ($(fpm_service))"
 
-    if curl -fsS --connect-timeout 5 --max-time 15 -o /dev/null "$SITE_URL/"; then
+    # -k matches Phase 1's trigger requests, so a self-signed local target is
+    # reported consistently instead of "unreachable" here and profiled there.
+    if curl -kfsS --connect-timeout 5 --max-time 15 -o /dev/null "$SITE_URL/"; then
         log_success "Site is reachable."
     else
         log_warn "Site could not be reached from this machine. Profiling/load phases may fail."
     fi
 
-    if systemctl is-active --quiet "$(fpm_service)" 2>/dev/null; then
-        log_success "FPM service active: $(fpm_service)"
+    if need_cmd systemctl; then
+        if systemctl is-active --quiet "$(fpm_service)" 2>/dev/null; then
+            log_success "FPM service active: $(fpm_service)"
+        else
+            log_warn "FPM service not active: $(fpm_service)"
+        fi
     else
-        log_warn "FPM service not active: $(fpm_service)"
+        log_warn "systemctl not found; cannot verify $(fpm_service) status."
     fi
 
     local fpm_php
@@ -518,9 +515,9 @@ ensure_profiler_dir() {
         return 0
     fi
     sudo mkdir -p "$PROFILE_DIR"
-    sudo chown www-data:www-data "$PROFILE_DIR"
+    sudo chown "$WEB_USER:$WEB_USER" "$PROFILE_DIR"
     sudo chmod 0775 "$PROFILE_DIR"
-    log_success "Profiler directory ready: $PROFILE_DIR (owner www-data, mode 0775)"
+    log_success "Profiler directory ready: $PROFILE_DIR (owner $WEB_USER, mode 0775)"
 }
 
 cleanup_stale_legacy_block() {
@@ -727,6 +724,8 @@ phase1() {
         before="$(find "$PROFILE_DIR" -maxdepth 1 -type f -printf '%f\n' 2>/dev/null | sort || true)"
         since="$(newest_profile_mtime || true)"
 
+        # curl -w already prints 000 on transport failure; only fall back to
+        # 000 when curl produced no output at all (e.g. a mock or a hard error).
         http_code="$(
             curl -ksS \
                 --connect-timeout 5 \
@@ -734,8 +733,9 @@ phase1() {
                 -o /dev/null \
                 -w '%{http_code}' \
                 -H 'Cookie: XDEBUG_PROFILE=1' \
-                "$SITE_URL$endpoint" || printf '000'
+                "$SITE_URL$endpoint" || true
         )"
+        http_code="${http_code:-000}"
 
         newest="$(await_profile_file "$since" "$before" || true)"
 
@@ -849,7 +849,7 @@ phase4() {
     mkdir -p "$load_dir"
 
     # Verify the target before generating load.
-    if ! curl -fsS --connect-timeout 5 --max-time 15 -o /dev/null "$SITE_URL/"; then
+    if ! curl -kfsS --connect-timeout 5 --max-time 15 -o /dev/null "$SITE_URL/"; then
         die "Target health check failed. Refusing to start load tests."
     fi
 
