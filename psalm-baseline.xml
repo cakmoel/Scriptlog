@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<files psalm-version="6.21.4@72023213487628df0bc5b2e02d68cbac614b7ef5">
+<files psalm-version="6.20.4@e53db692e6600cf729c88190b892bcf96e1c550e">
   <file src="lib/common.php">
     <InvalidScalarArgument>
       <code><![CDATA[substr(PHP_OS, 0, 3) == 'DAR']]></code>
@@ -380,9 +380,7 @@
       <code><![CDATA[$args]]></code>
     </ParamNameMismatch>
     <PossiblyUnusedMethod>
-      <code><![CDATA[__construct]]></code>
       <code><![CDATA[clearStatementCache]]></code>
-      <code><![CDATA[getTablePrefix]]></code>
       <code><![CDATA[prepare]]></code>
     </PossiblyUnusedMethod>
   </file>
@@ -398,7 +396,6 @@
       <code><![CDATA[dbDelete]]></code>
       <code><![CDATA[dbInsert]]></code>
       <code><![CDATA[dbLastInsertId]]></code>
-      <code><![CDATA[dbQuery]]></code>
       <code><![CDATA[dbReplace]]></code>
       <code><![CDATA[dbRollBack]]></code>
       <code><![CDATA[dbTransaction]]></code>

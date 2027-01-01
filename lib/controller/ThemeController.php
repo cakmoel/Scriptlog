@@ -464,9 +464,12 @@ final class ThemeController extends BaseApp
                 }
 
                 $this->themeService->setThemeId($id);
-                $this->themeService->removeTheme();
-                $_SESSION['status'] = "themeDeleted";
-                direct_page('index.php?load=templates&status=themeDeleted', 302);
+                if ($this->themeService->removeTheme()) {
+                    $_SESSION['status'] = "themeDeleted";
+                    direct_page('index.php?load=templates&status=themeDeleted', 302);
+                }
+                $_SESSION['error'] = "themeNotFound";
+                direct_page('index.php?load=templates&error=themeNotFound', 404);
             } catch (\Throwable $th) {
                 LogError::setStatusCode(http_response_code());
                 LogError::exceptionHandler($th);

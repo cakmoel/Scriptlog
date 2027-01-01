@@ -129,7 +129,7 @@ class ThemeDao extends Dao
     public function deleteTheme($id, $sanitize)
     {
         $cleanId = $this->filteringId($sanitize, $id, 'sql');
-        $this->deleteRecord("tbl_themes", ['ID' => (int)$cleanId]);
+        return (bool) $this->deleteRecord("tbl_themes", ['ID' => (int)$cleanId]);
     }
 
     /**

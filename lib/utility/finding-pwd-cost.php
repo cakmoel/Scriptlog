@@ -26,8 +26,12 @@ function finding_pwd_cost($target, $cost)
     do {
         $cost++;
         $start = microtime(true);
-        password_hash("scriptlog", PASSWORD_BCRYPT, ["cost" => $cost]);
+        $hash = password_hash("scriptlog", PASSWORD_BCRYPT, ["cost" => $cost]);
         $end = microtime(true);
+
+        if ($hash === false) {
+            throw new \RuntimeException('Unable to hash password for cost benchmark');
+        }
     } while (($end - $start) < $target);
 
     return $cost;

@@ -256,7 +256,7 @@ final class KeyRotationService
         $this->replaceInFile(
             $this->envPath,
             '/^DEFUSE_KEY_PATH=.*$/m',
-            function (array $matches) use ($keyPath): string {
+            function (array $_matches) use ($keyPath): string {
                 return 'DEFUSE_KEY_PATH=' . $this->envEscape($keyPath);
             },
             'DEFUSE_KEY_PATH=' . $this->envEscape($keyPath)

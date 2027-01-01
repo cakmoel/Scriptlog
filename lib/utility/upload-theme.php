@@ -49,6 +49,11 @@ function upload_theme($file_name, $file_location, $blacklist)
         scriptlog_error("Path traversal attempt detected.");
     }
 
+    // 5. Check the detected MIME type against the whitelist
+    if (false === check_mime_type($whitelist_mime_types, $file_location)) {
+        scriptlog_error("Invalid file type. Only .zip files are allowed.");
+    }
+
     // Generate unique filename for upload
     $rename_file = rename_file(md5(rand(000, 999) . $file_basename));
     $slug = make_slug($file_basename);

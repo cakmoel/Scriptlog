@@ -494,7 +494,7 @@ final class ThemeService
             delete_directory($this->resolveThemeDirectoryPath($theme_directory));
         }
 
-        return $this->themeDao->deleteTheme($this->theme_id, $this->sanitize);
+        return (bool) $this->themeDao->deleteTheme($this->theme_id, $this->sanitize);
     }
 
     /**
