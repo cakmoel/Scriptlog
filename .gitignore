@@ -135,6 +135,9 @@ legacy/
 .aider.*
 check-headers.php
 
+# --- Local release announcements (not published with the repository) ---
+/release-notes/
+
 # OpenCode agent definitions are part of the project; only local dependencies
 # and caches inside .opencode are ignored (see .opencode/.gitignore).
 .opencode/node_modules/
