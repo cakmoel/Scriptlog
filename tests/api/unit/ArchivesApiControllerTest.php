@@ -147,8 +147,9 @@ class ArchivesApiControllerTest extends ApiTestCase
     public function testMonthReturns404ForEmptyMonth()
     {
         $year = (string)date('Y');
+        $emptyMonth = ((int)date('n') === 1) ? '2' : '1';
 
-        $result = $this->runController(self::CONTROLLER, 'month', ['year' => $year, 'month' => '1']);
+        $result = $this->runController(self::CONTROLLER, 'month', ['year' => $year, 'month' => $emptyMonth]);
 
         $body = $this->assertApiResponse($result, 404, false);
         $this->assertSame('NOT_FOUND', $body['error']['code'] ?? null);
