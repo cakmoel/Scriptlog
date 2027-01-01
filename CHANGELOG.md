@@ -8,12 +8,50 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## Quick Links
 
-- [Latest Release](#1170---2026-12-24)
+- [Latest Release](#1180---2027-01-01)
 - [All Releases](#releases)
 
 ---
 
 ## Releases
+
+## [1.18.0] - 2027-01-01
+
+### Added
+- **Release tooling**: production build script (`build-release.sh`) with BATS coverage for release packaging.
+- **Installer**: setup checks now require the `curl` and `openssl` PHP extensions.
+
+### Changed
+- **Installer**: hardened installer flow, runtime directory permissions, and release/build handling.
+- **Dependencies**: bumped `voku/anti-xss` to 4.2.3 and refreshed the runtime lock; bumped `phpstan/phpstan` to 2.4.1 (dev).
+
+### Fixed
+- **Core**: show a friendly page when required PHP extensions are missing.
+- **Installer**: invalidate the OPcache entry when purging the installer, and handle Windows permission checks during directory preparation.
+- **Console**: synced CLI hardening and validation fixes.
+- **Utility**: clear the stat cache after repairing session save-path permissions.
+- **Perf tooling**: corrected `deepshit.sh` `PHP_ETC_DIR` default and phase 3 coverage command.
+
+### Removed
+- **Repository**: removed tracked `report/` directory from version control.
+
+### Security
+- **Web server rules**: hardened `.htaccess` by blocking `bin/` and `public/files/cache/` from web access.
+
+### Deprecated
+- None
+
+### Notes
+Minor release for v1.17.0. Hardens installer and web-server rules, adds a production build script and installer extension checks, and includes CLI/runtime fixes. No database schema changes.
+
+### Codename
+**Maleo Senkawor** (retained)
+
+### Comparison
+- **Previous release**: v1.17.0
+- **Full comparison**: `v1.17.0...v1.18.0`
+
+---
 
 ## [1.17.0] - 2026-12-24
 
