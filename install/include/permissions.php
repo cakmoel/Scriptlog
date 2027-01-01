@@ -120,20 +120,32 @@ function installer_prepare_directories($baseDir, array $relativePaths)
             $created = true;
         }
 
+        $isWindows = (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN');
+
         $changed = false;
         $perms = @fileperms($path);
-        if ($perms === false || ($perms & 0777) !== $targetMode) {
+        if (!$isWindows && ($perms === false || ($perms & 0777) !== $targetMode)) {
             @chmod($path, $targetMode);
             $changed = true;
             clearstatcache(true, $path);
         }
 
         $perms = @fileperms($path);
-        if (!is_dir($path) || !is_writable($path)
-            || $perms === false || ($perms & 0777) !== $targetMode
-        ) {
-            $result['failed'][] = $relative;
-            continue;
+        if ($isWindows) {
+            // On Windows, chmod() cannot set Unix-style mode bits (0775/0755).
+            // Writability is governed by NTFS ACLs, so rely on is_writable()
+            // instead of the Unix permission-bit comparison.
+            if (!is_dir($path) || !is_writable($path)) {
+                $result['failed'][] = $relative;
+                continue;
+            }
+        } else {
+            if (!is_dir($path) || !is_writable($path)
+                || $perms === false || ($perms & 0777) !== $targetMode
+            ) {
+                $result['failed'][] = $relative;
+                continue;
+            }
         }
 
         if ($created) {
