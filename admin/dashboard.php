@@ -14,6 +14,33 @@ try {
             if (false === $app->authenticator->userAccessControl(ActionConst::DASHBOARD)) {
                 direct_page('index.php?load=403&forbidden=' . forbidden_id(), 403);
             } else {
+                $checklistItems = array();
+                if (class_exists('DashboardChecklistService')) {
+                    $postDao = class_exists('PostDao') ? new PostDao() : null;
+                    $topicDao = class_exists('TopicDao') ? new TopicDao() : null;
+                    $configDao = class_exists('ConfigurationDao') ? new ConfigurationDao() : null;
+                    $configService = (class_exists('ConfigurationService') && null !== $configDao)
+                        ? new ConfigurationService($configDao, $app->validator, $app->sanitizer)
+                        : null;
+                    $policyDao = class_exists('PrivacyPolicyDao') ? new PrivacyPolicyDao() : null;
+
+                    if (null !== $postDao && null !== $topicDao && null !== $configService && null !== $policyDao) {
+                        $checklistService = new DashboardChecklistService($postDao, $topicDao, $configService, $policyDao);
+
+                        if (isset($_GET['dismiss'])) {
+                            $dismissKey = (string) $_GET['dismiss'];
+                            if ($checklistService->isItemKey($dismissKey)) {
+                                $cookieName = DashboardChecklistService::DISMISSED_COOKIE_PREFIX . $dismissKey;
+                                if (!isset($_COOKIE[$cookieName])) {
+                                    setcookie($cookieName, '1', time() + 31536000, '/');
+                                }
+                            }
+                        }
+
+                        $checklistItems = $checklistService->getVisibleChecklistItems($_COOKIE);
+                    }
+                }
+                $displayWall->setChecklistItems($checklistItems);
                 $displayWall->listItems($app->authenticator, $user_login);
             }
     }

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<files psalm-version="6.20.4@e53db692e6600cf729c88190b892bcf96e1c550e">
+<files psalm-version="6.21.4@72023213487628df0bc5b2e02d68cbac614b7ef5">
   <file src="lib/common.php">
     <InvalidScalarArgument>
       <code><![CDATA[substr(PHP_OS, 0, 3) == 'DAR']]></code>
@@ -681,6 +681,11 @@
       <code><![CDATA[SessionMakerException]]></code>
     </UnusedClass>
   </file>
+  <file src="lib/core/SettingMeta.php">
+    <UnusedClass>
+      <code><![CDATA[SettingMeta]]></code>
+    </UnusedClass>
+  </file>
   <file src="lib/core/SitemapService.php">
     <InvalidArrayAccess>
       <code><![CDATA[$pages[$key]]]></code>
@@ -903,7 +908,6 @@
       <code><![CDATA[insertPostApi]]></code>
       <code><![CDATA[searchPostsApi]]></code>
       <code><![CDATA[setPostTopics]]></code>
-      <code><![CDATA[totalPostRecords]]></code>
       <code><![CDATA[updatePost]]></code>
       <code><![CDATA[updatePostApi]]></code>
     </PossiblyUnusedMethod>
@@ -915,6 +919,19 @@
     <UnusedClass>
       <code><![CDATA[PostTopicDao]]></code>
     </UnusedClass>
+  </file>
+  <file src="lib/dao/PrivacyPolicyDao.php">
+    <PossiblyUnusedMethod>
+      <code><![CDATA[clearDefaultPolicy]]></code>
+      <code><![CDATA[createPolicy]]></code>
+      <code><![CDATA[deletePolicy]]></code>
+      <code><![CDATA[fetchAll]]></code>
+      <code><![CDATA[findById]]></code>
+      <code><![CDATA[findByLocale]]></code>
+      <code><![CDATA[policyExists]]></code>
+      <code><![CDATA[setAsDefaultPolicy]]></code>
+      <code><![CDATA[updatePolicy]]></code>
+    </PossiblyUnusedMethod>
   </file>
   <file src="lib/dao/PrivacyLogDao.php">
     <PossiblyUnusedMethod>
@@ -930,11 +947,6 @@
     <PossiblyUnusedReturnValue>
       <code><![CDATA[int]]></code>
     </PossiblyUnusedReturnValue>
-  </file>
-  <file src="lib/dao/PrivacyPolicyDao.php">
-    <UnusedClass>
-      <code><![CDATA[PrivacyPolicyDao]]></code>
-    </UnusedClass>
   </file>
   <file src="lib/dao/ReplyDao.php">
     <PossiblyUnusedMethod>
@@ -980,7 +992,6 @@
       <code><![CDATA[findTopicBySlug]]></code>
       <code><![CDATA[findTopicWithPostCount]]></code>
       <code><![CDATA[insertTopicApi]]></code>
-      <code><![CDATA[totalTopicRecords]]></code>
       <code><![CDATA[updateTopic]]></code>
       <code><![CDATA[updateTopicApi]]></code>
     </PossiblyUnusedMethod>
@@ -1234,6 +1245,11 @@
     <PossiblyUnusedReturnValue>
       <code><![CDATA[int|bool]]></code>
     </PossiblyUnusedReturnValue>
+  </file>
+  <file src="lib/service/DashboardChecklistService.php">
+    <UnusedClass>
+      <code><![CDATA[DashboardChecklistService]]></code>
+    </UnusedClass>
   </file>
   <file src="lib/service/DataRequestService.php">
     <InvalidArgument>

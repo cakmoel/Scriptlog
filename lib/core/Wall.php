@@ -18,6 +18,13 @@ defined('SCRIPTLOG') || die("Direct access not permitted");
 class Wall extends Dashboard
 {
     /**
+     * Checklist items passed to the home-admin view.
+     *
+     * @var array|null
+     */
+    private $checklistItems;
+
+    /**
      * list Items
      *
      * @method listItems()
@@ -49,6 +56,16 @@ class Wall extends Dashboard
     }
 
     /**
+     * Set the checklist items that the home-admin view receives.
+     *
+     * @param array $checklistItems
+     */
+    public function setChecklistItems(array $checklistItems)
+    {
+        $this->checklistItems = $checklistItems;
+    }
+
+    /**
      * Welcome Admin
      *
      * @param string $pageTitle
@@ -59,6 +76,9 @@ class Wall extends Dashboard
         $this->setView('home-admin');
         $this->setPageTitle($pageTitle);
         $this->view->set('pageTitle', $this->getPageTitle());
+        if ($this->checklistItems !== null) {
+            $this->view->set('checklistItems', $this->checklistItems);
+        }
         return $this->view->render();
     }
 

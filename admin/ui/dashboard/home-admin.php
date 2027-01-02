@@ -19,11 +19,7 @@ if (!defined('SCRIPTLOG')) {
 
   <!-- Main content -->
   <section class="content">
-
-    <!--------------------------
-        | Your Page Content Here |
-        -------------------------->
-
+    <?php include __DIR__ . '/checklist.php'; ?>
   </section>
   <!-- /.content -->
 </div>

@@ -66,53 +66,23 @@ $action = (isset($formAction)) ? $formAction : null;
           <?php
             if (is_array($settings)) :
                 $i = 0;
+                $settings = \Scriptlog\Core\SettingMeta::sortByTask($settings);
                 foreach ($settings as $s) :
-                    switch ($s['setting_name']) {
-                        default:
-                        case 'app_key':
-                            $setting_name = "Application Key";
-
-                            break;
-
-                        case 'app_url':
-                            $setting_name = "Site Address(URL)";
-
-                            break;
-
-                        case 'site_name':
-                            $setting_name = "Site Title";
-
-                            break;
-
-                        case 'site_tagline':
-                            $setting_name = "Tagline";
-
-                            break;
-
-                        case 'site_description':
-                            $setting_name = "Description";
-
-                            break;
-
-                        case 'site_keywords':
-                            $setting_name = "Keywords";
-
-                            break;
-
-                        case 'site_email':
-                            $setting_name = "Administration Email Address";
-
-                            break;
+                    $meta = \Scriptlog\Core\SettingMeta::meta($s['setting_name']);
+                    if ($meta === null) {
+                        continue;
                     }
-
-                    ?>
+                    $setting_name = $meta['label'];
+                    $setting_description = $meta['description'];
+?>
             <tr>
               <th>
-              <label for="<?=(isset($s['setting_name'])) ? safe_html($s['setting_name']) : ""; ?>"> <?=(isset($setting_name) ? safe_html($setting_name) : ""); ?></label>
+              <label for="<?=(isset($s['setting_name'])) ? safe_html($s['setting_name']) : ""; ?>"><?= safe_html($setting_name); ?></label>
+              <br><small><?= safe_html($setting_description); ?></small>
               </th>
               <td>
                 <input type="hidden" name="<?= 'setting_id[' . $s['ID'] . ']'; ?>" value="<?= safe_html((int)$s['ID']);?>">
-                <input type="text" name="<?= 'setting_value[' . $s['ID'] . ']' ?>" class="form-control" id="<?=(isset($s['setting_name'])) ? safe_html($s['setting_name']) : ""; ?>" value="<?= safe_html($s['setting_value']); ?>" maxlength="255" >
+                <input type="text" name="<?= 'setting_value[' . $s['ID'] . ']' ?>" class="form-control" id="<?=(isset($s['setting_name'])) ? safe_html($s['setting_name']) : ""; ?>" value="<?= safe_html($s['setting_value']); ?>" maxlength="255" <?= (!empty($meta['secret']) || !empty($meta['readOnly'])) ? 'readonly' : ''; ?> >
               </td>
             </tr>
              
