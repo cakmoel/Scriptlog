@@ -3,7 +3,7 @@
 **Empowering Your Personal Weblog**
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.md)
-[![PHP Version](https://img.shields.io/badge/PHP-8.3%2B-777BB4.svg)](https://www.php.net/)
+[![PHP Version](https://img.shields.io/badge/PHP-7.4%2B-777BB4.svg)](https://www.php.net/)
 [![MySQL Version](https://img.shields.io/badge/MySQL-5.7%2B-4479A1.svg)](https://www.mysql.com/)
 [![MariaDB Version](https://img.shields.io/badge/MariaDB-10.3%2B-003545.svg)](https://mariadb.org/)
 [![Tests](https://github.com/cakmoel/Scriptlog/actions/workflows/tests.yml/badge.svg)](https://github.com/cakmoel/Scriptlog/actions/workflows/tests.yml)
@@ -29,7 +29,7 @@ Scriptlog is not designed to replace full-scale CMS frameworks. Instead, it is m
 ## Requirements
 
 Ensure your hosting environment meets the following requirements:
-- **PHP:** 8.3+ (with extensions: `pdo`, `pdo_mysql`, `mbstring`, `iconv`, `fileinfo`, `gd`, `curl`, `openssl`, `json`)
+- **PHP:** >=7.4 (8.3+ recommended runtime; with extensions: `pdo`, `pdo_mysql`, `mbstring`, `iconv`, `fileinfo`, `gd`, `curl`, `openssl`, `json`)
 - **Web Server:** Apache (with `mod_rewrite` enabled) or Nginx
 - **Database:** MySQL 5.7+ or MariaDB 10.3+
 - **Composer:** Latest (required only for the developer installation option below)

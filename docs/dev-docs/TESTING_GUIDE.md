@@ -34,15 +34,15 @@ This project uses two complementary testing approaches:
 
 | Metric | Value |
 |--------|-------|
-| **Total Tests** | 3,462 (3,250 default suite + 212 API suite) |
-| **Test Files** | 285 |
-| **Assertions** | 16,534 (14,918 default suite + 1,616 API suite) |
-| **Failures / Skipped / Risky** | 0 failures, 0 errors, 37 skipped (environment-gated), 59 risky |
+| **Total Tests** | Run the suite to get the current number (default suite plus API suite) |
+| **Test Files** | Count of `*Test.php` files under `tests/` |
+| **Assertions** | Run the suite to get the current number |
+| **Failures / Skipped / Risky** | Run the suite to get the current numbers |
 | **PHPUnit Version** | 9.6.39 |
-| **Target Coverage** | 40% reached; 90% plan in progress |
-| **Current Coverage** | **46.98% lines overall** (14,985/31,897), **48.52% first-party** (14,596/30,085), 42.73% methods (1,128/2,640) |
+| **Target Coverage** | 40% (90% plan in progress) |
+| **Current Coverage** | Run `composer test:coverage` (requires Xdebug) for the current figure |
 
-> Measured 2026-12-22 with subprocess and bootstrap coverage merged (see the coverage pipeline below); the 2026-12-10 run measured 44.04% overall and 45.60% first-party. The parent-only measurement, which cannot see subprocess tests, was 35.62% (10,153/28,507). Rerun the suite to refresh these totals.
+> Coverage totals change with every commit, so rerun the coverage command to refresh them.
 
 ### Test Categories
 
@@ -180,8 +180,6 @@ Fill gaps in utility function testing.
 
 **New tests added in phases 1-5**: 407
 **Cumulative total after phases 1-5**: 1,240
-**Total Suite at plan time**: 2,664 tests across 203 files, 8,890 assertions
-**Total Suite now (2026-12-12)**: 3,462 tests across 285 files, 16,534 assertions
 
 > The table records the original coverage plan and its completion status. The password-protected batch (42 tests) was recorded separately, so its row does not continue the cumulative column. The current totals come from the measured run described in section 2; these numbers move with every commit, so rerun the suite to refresh them.
 

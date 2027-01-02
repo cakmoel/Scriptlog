@@ -51,7 +51,7 @@
 
 | Requirement       | Version                    | Purpose               |
 | ----------------- | -------------------------- | --------------------- |
-| **PHP**           | 8.3+                       | Server-side runtime   |
+| **PHP**           | >=7.4                      | Server-side runtime   |
 | **MySQL/MariaDB** | MySQL 5.7+ / MariaDB 10.3+ | Database server       |
 | **Apache/Nginx**  | Latest                     | Web server            |
 | **Composer**      | Latest                     | Dependency management |
@@ -4191,12 +4191,12 @@ This project uses two complementary testing approaches:
 
 | Metric               | Value                                                                 |
 | -------------------- | --------------------------------------------------------------------- |
-| **Test Files**       | 285 (`find tests -name "*Test.php"`)                                  |
+| **Test Files**       | Count of `*Test.php` files under `tests/` (run `find tests -name "*Test.php"`) |
 | **PHPUnit Version**  | 9.6.39                                                                |
 | **Target Coverage**  | 40%                                                                   |
 | **Current Coverage** | Run `composer test:coverage` (requires Xdebug) for the current figure |
 
-Exact test, assertion, and pass counts change with every commit, so run the suite rather than trusting a stored number. A full run on 12 December 2026 (PHP 8.5.13) executed 3,250 tests with 14,918 assertions and reported 0 errors, 0 failures, 37 skipped, and 59 risky tests. The separate API suite added 212 tests and 1,616 assertions with no failures. Skips are environment-gated checks (for example smoke tests that require a live server at `TEST_BASE_URL`). Rerun the suite after changes to confirm the current state.
+Exact test, assertion, and pass counts change with every commit, so run the suite to get the current numbers. Skips are environment-gated checks (for example smoke tests that require a live server at `TEST_BASE_URL`). Rerun the suite after changes to confirm the current state.
 
 ### Test Coverage Plan
 
