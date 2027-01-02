@@ -95,6 +95,20 @@ The PHPUnit bootstrap automatically uses the disposable `blogware_test`
 database (see `tests/test-environment.php`), so tests never touch the live
 site database. Seed it once with `php tests/setup_test_db.php` if needed.
 
+### Git Hooks
+
+The repository ships pre-commit hooks in `.githooks/`. After cloning, run:
+
+```bash
+composer install
+```
+
+Composer registers a `post-install-cmd` that runs `bin/setup-git-hooks.php`, which sets `git config core.hooksPath .githooks` (it skips silently when the repository has no `.githooks` directory). To enable the hooks manually:
+
+```bash
+git config core.hooksPath .githooks
+```
+
 ## Documentation
 
 Contributions to documentation are welcome:
